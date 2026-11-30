@@ -485,6 +485,8 @@ if not o:
     sys.exit(0)
 entry = float(o["filled_avg_price"])
 T_IN = f"{now():%H:%M}"
+T_FILL = time.time()   # Nov 30 (Titi): SPX positions are held at least 15 minutes from the fill
+SPX15 = SYM.startswith("SPXW")
 WIN1 = now().hour * 60 + now().minute <= 750
 # Nov 10 (Titi): EOD entries from 15:30 ET (the 15:30 and 15:50 entries). -50% stop, no +100% cap, no trims or trails,
 # take +500%, otherwise out at 15:59 ET. Nov 9 7555P: 15:30 entry 0.67, dipped -40%, peaked +646% at 15:59.
@@ -544,7 +546,7 @@ while True:
         bid, spy = None, None
     if spy:
         spy_best = spy if spy_best is None else (max(spy_best, spy) if DIR == 1 else min(spy_best, spy))
-    if spy and SPY_STOP and (spy - SPY_STOP) * DIR <= 0 and not REV_HOLD and not WIN1 and not LATE:   # Nov 4 (Titi): morning trades skip Belle's SPY stop (only -50%)
+    if spy and SPY_STOP and (spy - SPY_STOP) * DIR <= 0 and not REV_HOLD and not WIN1 and not LATE and not (SPX15 and time.time() - T_FILL < 900):   # Nov 4 (Titi): morning trades skip Belle's SPY stop (only -50%)
         reason = "stop"
         break
     if FIB and spy and not LATE:
@@ -644,7 +646,7 @@ while True:
             if m5 % 5 == 0 and m5 != EMA_MIN:   # a 5m candle just closed
                 EMA_MIN = m5
                 side_now = ema200_side()
-                if side_now == -DIR and EMA_PREV == DIR and not WIN1 and not LATE:   # Nov 4 (Titi): no 200 EMA exit on morning trades
+                if side_now == -DIR and EMA_PREV == DIR and not WIN1 and not LATE and not (SPX15 and time.time() - T_FILL < 900):   # Nov 4 (Titi): no 200 EMA exit on morning trades
                     reason = "200 EMA"
                     break
                 if side_now is not None:
@@ -678,7 +680,10 @@ while True:
                 if "aft100" not in said:
                     said.add("aft100")
                     post(f"{LABEL} +100%\n\nHolding. Sells if it drops 20% from its best")
-        if CT:   # Nov 25 (Titi): scalp against the daily trend. -30% stop, all out at +30%
+        HOLD15 = SPX15 and time.time() - T_FILL < 900
+        if HOLD15:   # Nov 30 (Titi): "hold all SPX positions at least 15m, they are selling too soon". No stop, trail or take profit in the first 15 minutes; only a -70% emergency stop
+            stop, trail = entry * 0.30, None
+        if CT and not HOLD15:   # Nov 25 (Titi): scalp against the daily trend. -30% stop, all out at +30%
             stop, trail = entry * 0.70, None
             if bid >= entry * 1.30:
                 reason = "scalp +30%"
