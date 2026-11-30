@@ -117,7 +117,7 @@ def opposite_alert_since(t0):
     return False
 
 
-EXIT_MIN = 957   # Nov 6 (Titi): out by 15:57 ET (was 15:59, Oct 25). The last spike comes 15:50 to 15:55 and fades by the close
+EXIT_MIN = 959   # Nov 30 (Titi): every trade is out by 15:59 ET (was 15:57 since Nov 6; the Nov 30 7360P ran +800% from 15:55 to 15:59). Nov 6: out by 15:57 ET (was 15:59, Oct 25). The last spike comes 15:50 to 15:55 and fades by the close
 # Nov 25 (Titi): half days. The close time comes from Alpaca's calendar; everything is out 5 minutes before it (12:55 ET on a 13:00 close)
 CLOSE = 960
 try:
@@ -127,8 +127,8 @@ try:
         CLOSE = int(_cal[0]["close"][:2]) * 60 + int(_cal[0]["close"][3:5])
 except Exception:
     CLOSE = 960
-EXIT_MIN = min(EXIT_MIN, CLOSE - 5)
-LATE_OUT = min(959, CLOSE - 5)
+EXIT_MIN = min(EXIT_MIN, CLOSE - 1)   # Nov 30 (Titi): out 1 minute before the close (15:59, 12:59 on a half day)
+LATE_OUT = min(959, CLOSE - 1)
 LAST10 = CLOSE - 10
 EOD = "EOD" in LABEL or "SCALP" in LABEL
 CT = LABEL.endswith(" CT")   # Nov 25 (Titi): against the daily trend = scalp, take profit +30%, stop -30%
