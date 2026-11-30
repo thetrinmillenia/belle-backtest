@@ -134,6 +134,8 @@ while mins() < END:
             if sym.startswith("SPY") and 0 < entry_min(sym) < 810:
                 continue   # Nov 12 (Titi): morning SPY belongs to Penny (her scale out and runner). Sage sold these runners early
             peak[sym] = max(peak.get(sym, entry), b)
+            if sym.startswith("SPXW") and m < CLOSE - 5 and m - entry_min(sym) < 15:
+                continue   # Nov 30 (Titi): every SPX position is held at least 15 minutes (Penny keeps a -70% emergency stop)
             if entry_min(sym) >= 810:   # Nov 12 (Titi): afternoon (13:30 ET on), same exit as Penny. Sage is her backup here
                 if m >= min(959, CLOSE - 5):
                     sell(p, "1559")
