@@ -151,12 +151,12 @@ export default async function handler(req, res) {
     const mins = t.h * 60 + t.min;
     const ymd = `${t.y.slice(2)}${t.m}${t.d}`;
     // same windows as Belle v42 (by candle close): W1 10:00 to 12:30, W2 13:45 to 15:00, W3 15:00 to 15:50 ET
-    const inWin = t.wd !== 'Sat' && t.wd !== 'Sun' && ((mins >= 600 && mins <= 750) || (mins >= 810 && mins <= 955)); // Nov 2 (Titi): EOD window starts 13:30 ET (12:30 CT) so the 13:30 to 14:00 entry is never missed. EOD runs to 15:55 so the 15:50 candle counts (Titi, Oct 27)
+    const inWin = t.wd !== 'Sat' && t.wd !== 'Sun' && ((mins >= 600 && mins <= 750) || (mins >= 810 && mins <= 957)); // Nov 30 (Titi): entries until 15:57 ET, everything out by 15:59. Nov 2 (Titi): EOD window starts 13:30 ET (12:30 CT) so the 13:30 to 14:00 entry is never missed. EOD runs to 15:55 so the 15:50 candle counts (Titi, Oct 27)
 
     // Nov 3 (Titi): no trades are blocked for Penny. She takes every alert from 09:30 to 15:55 ET so she keeps learning.
     // The holding rule, the range guard and the lunch chop box no longer block her (Pearl keeps her own rules).
     const PENNY_BLOCKS = false;
-    const pennyWin = t.wd !== 'Sat' && t.wd !== 'Sun' && mins >= 570 && mins <= 955;
+    const pennyWin = t.wd !== 'Sat' && t.wd !== 'Sun' && mins >= 570 && mins <= 957;
     // Nov 25 (Titi): half days (13:00 ET close). No alerts and no trades in the last 30 minutes or after the close.
     let closeMin = 960;
     try { const cj = await (await fetch(`${TRADE}/v2/calendar?start=${t.y}-${t.m}-${t.d}&end=${t.y}-${t.m}-${t.d}`, { headers: H() })).json(); if (Array.isArray(cj) && cj[0] && cj[0].close) { const [ch, cm] = cj[0].close.split(':').map(Number); closeMin = ch * 60 + cm; } } catch (e) { }
@@ -174,7 +174,7 @@ export default async function handler(req, res) {
       for (let i = db.length - 1; i >= 0; i--) { const c = db[i].c > db[i].o ? 1 : -1; if (!dTrend) dTrend = c; if (c !== dTrend) break; dCount++; }
       if (dCount < 2) dTrend = 0;
     } catch (e) { dTrend = 0; }
-    const ctr = dTrend !== 0 && dTrend !== (cp === 'C' ? 1 : -1);   // against the daily trend
+    const ctr = mins < 900 && dTrend !== 0 && dTrend !== (cp === 'C' ? 1 : -1);   // against the daily trend
     // Penny rule (Titi, Oct 16): holding one side and Belle fires the other side -> no new trade.
     // Discord still gets the alert; Penny tightens the open trade's stop (signal = empty watchlist penny-flip-C/P-time).
     let holding = null;
@@ -272,7 +272,7 @@ export default async function handler(req, res) {
       try { const pos = await (await fetch(`${TRADE}/v2/positions`, { headers: H() })).json(); held = new Set((Array.isArray(pos) ? pos : []).map(p => p.symbol)); } catch (e) { }
       // Nov 20 (Titi): Window 4 limit. 2 entries at most from 15:00 ET, 15 minutes apart. SPX + SPY bought together count as one entry.
       let w4Stop = '';
-      if (mins >= 900) {
+      if (mins >= 900 && !/(HOD|LOD) sweep/.test(String(a.why || ''))) {   // Nov 30 (Titi): the high / low of day sweep is not part of the Window 4 limit
         try {
           const od = await (await fetch(`${TRADE}/v2/orders?status=all&after=${t.y}-${t.m}-${t.d}T12:00:00Z&direction=asc&limit=500`, { headers: H() })).json();
           const buys = (Array.isArray(od) ? od : []).filter(o => o.side === 'buy' && /^penny-/.test(String(o.client_order_id || '')) && Number(o.filled_qty) > 0).map(o => { const e = et(new Date(o.created_at)); return e.h * 60 + e.min; }).filter(m => m >= 900);
@@ -370,7 +370,7 @@ export default async function handler(req, res) {
       } catch (e) { }
     }
     // BELLE DRAFTS, Windows 3 and 4 (Titi, Nov 12): the SPX strike for every alert from 13:30 ET, same private channel and format.
-    if (process.env.STUDENT_WEBHOOK_URL && a.spx && mins >= 810 && mins <= 955 && !notes.some(n => /^Window 4/.test(n))) {
+    if (process.env.STUDENT_WEBHOOK_URL && a.spx && mins >= 810 && mins <= 957 && !notes.some(n => /^Window 4/.test(n))) {
       try {
         // Nov 20 (Titi): never "check the ask". Penny's pick, or a fresh $100 to $250 search, always with the real price
         let p = picked.SPX;
