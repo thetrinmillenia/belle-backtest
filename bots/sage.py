@@ -25,7 +25,7 @@ TRADE = "https://paper-api.alpaca.markets"   # PAPER endpoint only
 DATA = "https://data.alpaca.markets"
 H = {"APCA-API-KEY-ID": os.environ["ALPACA_KEY_ID"].strip(), "APCA-API-SECRET-KEY": os.environ["ALPACA_SECRET_KEY"].strip()}
 TP, SL = 2.00, 0.50          # +100% and -50% of the entry price
-LAST10, OUT = 950, 957       # 15:50 and 15:57 ET
+LAST10, OUT = 950, 959       # 15:50 and 15:59 ET (Nov 30, Titi: out by 15:59, was 15:57)
 
 
 def now():
@@ -51,7 +51,7 @@ if not cal or cal[0].get("date") != str(now().date()):
     sys.exit(0)
 # Nov 25 (Titi): half days. Out 5 minutes before the real close (12:55 ET on a 13:00 close)
 CLOSE = int(cal[0]["close"][:2]) * 60 + int(cal[0]["close"][3:5]) if cal[0].get("close") else 960
-OUT, LAST10 = min(OUT, CLOSE - 5), min(LAST10, CLOSE - 10)
+OUT, LAST10 = min(OUT, CLOSE - 1), min(LAST10, CLOSE - 10)   # Nov 30 (Titi): out 1 minute before the close
 END = min(END, CLOSE)
 
 
@@ -134,10 +134,10 @@ while mins() < END:
             if sym.startswith("SPY") and 0 < entry_min(sym) < 810:
                 continue   # Nov 12 (Titi): morning SPY belongs to Penny (her scale out and runner). Sage sold these runners early
             peak[sym] = max(peak.get(sym, entry), b)
-            if sym.startswith("SPXW") and m < CLOSE - 5 and m - entry_min(sym) < (30 if entry_min(sym) < 810 else (15 if entry_min(sym) < 900 else 5)):
+            if sym.startswith("SPXW") and m < CLOSE - 1 and m - entry_min(sym) < (30 if entry_min(sym) < 810 else (15 if entry_min(sym) < 900 else 5)):
                 continue   # Nov 30 (Titi): SPX hold: Windows 1 and 2 (before 13:30 ET) 30 min, Window 3 (13:30 to 15:00) 15 min, Window 4 (15:00 on) 5 min (Penny keeps a -70% emergency stop)
             if entry_min(sym) >= 810:   # Nov 12 (Titi): afternoon (13:30 ET on), same exit as Penny. Sage is her backup here
-                if m >= min(959, CLOSE - 5):
+                if m >= min(959, CLOSE - 1):
                     sell(p, "1559")
                 elif peak[sym] >= entry * 2.0 and b <= peak[sym] * 0.80:
                     sell(p, "trail20")   # past +100%: 20% below the best
