@@ -487,7 +487,7 @@ entry = float(o["filled_avg_price"])
 T_IN = f"{now():%H:%M}"
 T_FILL = time.time()   # Nov 30 (Titi): SPX positions are held at least 15 minutes from the fill
 SPX15 = SYM.startswith("SPXW")
-HOLD_SECS = 1800 if now().hour * 60 + now().minute < 900 else 900   # Nov 30 (Titi): SPX held 30 minutes in Windows 1 and 2 (before 15:00 ET), 15 minutes from 15:00 ET
+HOLD_SECS = (lambda m: 1800 if m < 810 else (900 if m < 900 else 300))(now().hour * 60 + now().minute)   # Nov 30 (Titi): SPX hold: Windows 1 and 2 (before 13:30 ET) 30 min, Window 3 (13:30 to 15:00) 15 min, Window 4 (15:00 on) 5 min
 WIN1 = now().hour * 60 + now().minute <= 750
 # Nov 10 (Titi): EOD entries from 15:30 ET (the 15:30 and 15:50 entries). -50% stop, no +100% cap, no trims or trails,
 # take +500%, otherwise out at 15:59 ET. Nov 9 7555P: 15:30 entry 0.67, dipped -40%, peaked +646% at 15:59.
