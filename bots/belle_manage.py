@@ -547,7 +547,7 @@ while True:
         bid, spy = None, None
     if spy:
         spy_best = spy if spy_best is None else (max(spy_best, spy) if DIR == 1 else min(spy_best, spy))
-    if spy and SPY_STOP and (spy - SPY_STOP) * DIR <= 0 and not REV_HOLD and not WIN1 and not LATE and not (SPX15 and time.time() - T_FILL < HOLD_SECS):   # Nov 4 (Titi): morning trades skip Belle's SPY stop (only -50%)
+    if spy and SPY_STOP and (spy - SPY_STOP) * DIR <= 0 and not REV_HOLD and not WIN1 and not LATE and not (SPX15 and time.time() - T_FILL < HOLD_SECS and peak < entry * 2.0):   # Nov 4 (Titi): morning trades skip Belle's SPY stop (only -50%)
         reason = "stop"
         break
     if FIB and spy and not LATE:
@@ -647,7 +647,7 @@ while True:
             if m5 % 5 == 0 and m5 != EMA_MIN:   # a 5m candle just closed
                 EMA_MIN = m5
                 side_now = ema200_side()
-                if side_now == -DIR and EMA_PREV == DIR and not WIN1 and not LATE and not (SPX15 and time.time() - T_FILL < HOLD_SECS):   # Nov 4 (Titi): no 200 EMA exit on morning trades
+                if side_now == -DIR and EMA_PREV == DIR and not WIN1 and not LATE and not (SPX15 and time.time() - T_FILL < HOLD_SECS and peak < entry * 2.0):   # Nov 4 (Titi): no 200 EMA exit on morning trades
                     reason = "200 EMA"
                     break
                 if side_now is not None:
@@ -681,7 +681,7 @@ while True:
                 if "aft100" not in said:
                     said.add("aft100")
                     post(f"{LABEL} +100%\n\nHolding. Sells if it drops 20% from its best")
-        HOLD15 = SPX15 and time.time() - T_FILL < HOLD_SECS
+        HOLD15 = SPX15 and time.time() - T_FILL < HOLD_SECS and peak < entry * 2.0   # Dec 1 (Titi): the hold ends once the trade reaches +100%, so the 30% trail is live (Dec 1 SPX 7300P passed +100% during the hold and gave it back)
         if HOLD15:   # Nov 30 (Titi): "hold all SPX positions at least 15m, they are selling too soon". No stop, trail or take profit in the first 15 minutes; only a -70% emergency stop
             stop, trail = entry * 0.30, None
         if CT and not HOLD15:   # Nov 25 (Titi): scalp against the daily trend. -30% stop, all out at +30%
