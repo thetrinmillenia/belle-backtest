@@ -118,3 +118,4 @@ date,time_et,side,contract,entry,reason
 2026-12-01,15:35,CALLS,SPXW261201C07425000,0.58,Window 4: last trade 10 minutes ago
 2026-12-01,15:35,CALLS,SPY261201C00741000,0.13,Window 4: last trade 10 minutes ago
 2026-12-02,12:05,PUTS,SPXW261202P07390000,4.88,not enough buying power
+2026-12-02,15:00,CALLS,SPY261202C00742000,0.15,no contract under the price cap
