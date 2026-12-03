@@ -1,33 +1,33 @@
 # Belle backtest results
 
-Data: Yahoo Finance, last 60d. Run 2026-12-02.
+Data: Yahoo Finance, last 60d. Run 2026-12-03.
 
 ## 5 minute signals
 
-Signals: 70 (8.0 per week). Entry = the sweep candle's close.
+Signals: 75 (8.0 per week). Entry = the sweep candle's close.
 
 **How far SPX moved after the signal (best point before 15:59), in SPX points: 25th / median / 75th percentile**
 
 | Group | Signals | Move |
 | --- | --- | --- |
-| All | 70 | 5 / 10 / 18 |
-| window = W1 | 38 | 6 / 11 / 24 |
-| window = W2 | 32 | 4 / 8 / 13 |
-| direction = calls | 36 | 5 / 8 / 14 |
+| All | 75 | 5 / 9 / 18 |
+| window = W1 | 41 | 6 / 10 / 22 |
+| window = W2 | 34 | 4 / 8 / 13 |
+| direction = calls | 41 | 5 / 8 / 13 |
 | direction = puts | 34 | 6 / 11 / 33 |
-| W1 calls | 20 | 6 / 10 / 16 |
+| W1 calls | 23 | 6 / 10 / 16 |
 | W1 puts | 18 | 6 / 23 / 35 |
-| W2 calls | 16 | 3 / 7 / 10 |
+| W2 calls | 18 | 3 / 7 / 10 |
 | W2 puts | 16 | 5 / 10 / 19 |
 
 **Strike went in the money by 15:59, by distance out of the money**
 
 | Group | 10 pts | 15 pts | 20 pts | 25 pts |
 | --- | --- | --- | --- | --- |
-| All | 40% | 27% | 19% | 16% |
-| W1 calls | 35% | 20% | 5% | 0% |
+| All | 39% | 25% | 17% | 15% |
+| W1 calls | 35% | 17% | 4% | 0% |
 | W1 puts | 61% | 56% | 50% | 44% |
-| W2 calls | 25% | 0% | 0% | 0% |
+| W2 calls | 22% | 0% | 0% | 0% |
 | W2 puts | 38% | 31% | 19% | 19% |
 
 **Score notes (never block a trade): share reaching ITM at 15 pts**
@@ -39,22 +39,22 @@ Signals: 70 (8.0 per week). Entry = the sweep candle's close.
 | pool_swept = 9:30 open | 2 | 50% |
 | pool_swept = bearish FVG CE | 16 | 38% |
 | pool_swept = bearish order block opening | 6 | 17% |
-| pool_swept = bullish FVG CE | 8 | 12% |
+| pool_swept = bullish FVG CE | 11 | 9% |
 | pool_swept = bullish order block opening | 11 | 9% |
 | pool_swept = equal lows | 3 | 0% |
-| pool_swept = rejection block | 13 | 38% |
+| pool_swept = rejection block | 15 | 33% |
 | pool_swept = swing high | 2 | 100% |
-| with_4h_bias = False | 27 | 15% |
-| with_4h_bias = True | 43 | 35% |
-| confirmed_next_candle = False | 28 | 21% |
-| confirmed_next_candle = True | 42 | 31% |
-| failed_2 = False | 57 | 26% |
+| with_4h_bias = False | 29 | 14% |
+| with_4h_bias = True | 46 | 33% |
+| confirmed_next_candle = False | 29 | 21% |
+| confirmed_next_candle = True | 46 | 28% |
+| failed_2 = False | 62 | 24% |
 | failed_2 = True | 13 | 31% |
-| smt = False | 70 | 27% |
-| h1 = green | 37 | 16% |
-| h1 = red | 33 | 39% |
-| h4 = green | 33 | 18% |
-| h4 = red | 37 | 35% |
+| smt = False | 75 | 25% |
+| h1 = green | 40 | 15% |
+| h1 = red | 35 | 37% |
+| h4 = green | 37 | 16% |
+| h4 = red | 38 | 34% |
 
 **Answer key check**
 
@@ -66,18 +66,18 @@ Signals: 70 (8.0 per week). Entry = the sweep candle's close.
 
 ## 15 minute signals
 
-Signals: 41 (5.9 per week). Entry = the sweep candle's close.
+Signals: 42 (5.8 per week). Entry = the sweep candle's close.
 
 **How far SPX moved after the signal (best point before 15:59), in SPX points: 25th / median / 75th percentile**
 
 | Group | Signals | Move |
 | --- | --- | --- |
-| All | 41 | 6 / 9 / 16 |
-| window = W1 | 25 | 5 / 12 / 17 |
+| All | 42 | 6 / 9 / 15 |
+| window = W1 | 26 | 5 / 11 / 17 |
 | window = W2 | 16 | 7 / 8 / 12 |
-| direction = calls | 24 | 7 / 10 / 14 |
+| direction = calls | 25 | 6 / 9 / 14 |
 | direction = puts | 17 | 5 / 7 / 25 |
-| W1 calls | 15 | 6 / 12 / 14 |
+| W1 calls | 16 | 5 / 10 / 14 |
 | W1 puts | 10 | 6 / 13 / 24 |
 | W2 calls | 9 | 8 / 9 / 12 |
 | W2 puts | 7 | 4 / 6 / 17 |
@@ -86,8 +86,8 @@ Signals: 41 (5.9 per week). Entry = the sweep candle's close.
 
 | Group | 10 pts | 15 pts | 20 pts | 25 pts |
 | --- | --- | --- | --- | --- |
-| All | 37% | 20% | 12% | 5% |
-| W1 calls | 33% | 7% | 0% | 0% |
+| All | 36% | 19% | 12% | 5% |
+| W1 calls | 31% | 6% | 0% | 0% |
 | W1 puts | 50% | 40% | 30% | 0% |
 | W2 calls | 33% | 11% | 0% | 0% |
 | W2 puts | 29% | 29% | 29% | 29% |
@@ -97,26 +97,26 @@ Signals: 41 (5.9 per week). Entry = the sweep candle's close.
 | Note | Signals | ITM at 15 pts |
 | --- | --- | --- |
 | pool_swept = 13:30 candle high | 7 | 29% |
-| pool_swept = 13:30 candle low | 11 | 0% |
+| pool_swept = 13:30 candle low | 10 | 0% |
 | pool_swept = 9:30 open | 1 | 0% |
 | pool_swept = bearish FVG CE | 4 | 75% |
 | pool_swept = bearish order block opening | 2 | 50% |
-| pool_swept = bullish FVG CE | 4 | 0% |
+| pool_swept = bullish FVG CE | 5 | 0% |
 | pool_swept = bullish order block opening | 2 | 100% |
-| pool_swept = rejection block | 7 | 0% |
+| pool_swept = rejection block | 8 | 0% |
 | pool_swept = swing high | 1 | 0% |
 | pool_swept = swing low | 2 | 0% |
-| with_4h_bias = False | 13 | 0% |
+| with_4h_bias = False | 14 | 0% |
 | with_4h_bias = True | 28 | 29% |
-| confirmed_next_candle = False | 16 | 19% |
+| confirmed_next_candle = False | 17 | 18% |
 | confirmed_next_candle = True | 25 | 20% |
 | failed_2 = False | 30 | 20% |
-| failed_2 = True | 11 | 18% |
-| smt = False | 38 | 21% |
+| failed_2 = True | 12 | 17% |
+| smt = False | 39 | 21% |
 | smt = True | 3 | 0% |
-| h1 = green | 23 | 9% |
+| h1 = green | 24 | 8% |
 | h1 = red | 18 | 33% |
-| h4 = green | 23 | 9% |
+| h4 = green | 24 | 8% |
 | h4 = red | 18 | 33% |
 
 **Answer key check**
