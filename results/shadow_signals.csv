@@ -136,3 +136,5 @@ date,time_et,side,contract,entry,reason
 2026-12-04,12:10,PUTS,SPXW261204P07315000,8.91,not enough buying power
 2026-12-04,13:50,CALLS,SPXW261204C07340000,1.17,not enough buying power
 2026-12-04,13:50,CALLS,SPY261204C00733000,0.16,not enough buying power
+2026-12-04,15:35,CALLS,SPXW261204C07300000,1.83,Window 4 limit: 3 trades already
+2026-12-04,15:35,CALLS,SPY261204C00729000,0.35,Window 4 limit: 3 trades already
