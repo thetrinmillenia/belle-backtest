@@ -64,3 +64,4 @@ date,open,high,low,close,range,net,morning_range,lunch_range,afternoon_range,lun
 2026-12-01,7378,7424,7357,7414,68,36,61,21,20,inside the morning range,1,7357,7424,68,normal,"bullish 7217 (11-27 09:30), flips below 7342","bullish 7302 (11-27 09:30), flips below 6976"
 2026-12-02,7402,7435,7390,7411,45,9,45,29,22,inside the morning range,2,7357,7435,78,consolidation,"bullish 7217 (11-27 09:30), flips below 7390","bullish 7302 (11-27 09:30), flips below 6976"
 2026-12-03,7353,7429,7352,7412,77,59,65,33,23,failed sweep of the high,3,7352,7435,83,consolidation,"bearish 7390 (12-03 09:30), flips above 7429","bullish 7302 (11-27 09:30), flips below 6976"
+2026-12-04,7364,7384,7279,7303,105,-61,72,51,43,broke the low,1,7279,7384,105,expansion,"bearish 7390 (12-03 09:30), flips above 7416","bullish 7302 (11-27 09:30), flips below 6976"
