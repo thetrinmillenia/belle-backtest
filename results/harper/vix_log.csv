@@ -20,3 +20,4 @@ date,vix1d,vix,priced_pts,actual_pts,used_pct,close_inside,am_pts,day_type,right
 2026-12-02,11.88,19.48,55.4,45.6,82,yes,45.6,choppy,6,12
 2026-12-03,14.33,19.96,66.8,76.3,114,yes,64.3,choppy,5,11
 2026-12-04,14.57,20.01,68.0,102.9,151,no,70.0,choppy,7,13
+2026-12-07,16.26,23.16,74.8,65.0,87,yes,51.0,choppy,1,6
