@@ -150,3 +150,5 @@ date,time_et,side,contract,entry,reason
 2026-12-07,13:50,PUTS,SPXW261207P07185000,1.53,not enough buying power
 2026-12-07,14:10,CALLS,SPXW261207C07250000,1.03,not enough buying power
 2026-12-07,14:10,CALLS,SPY261207C00724000,0.16,not enough buying power
+2026-12-07,15:00,CALLS,SPXW261207C07215000,2.48,not enough buying power
+2026-12-07,15:00,CALLS,SPY261207C00721000,0.22,not enough buying power
