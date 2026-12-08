@@ -1,4 +1,10 @@
 Date,Who,Ticker,Bias,Setup,Tags,P/L,Lesson,Note
+2026-12-08,Penny,SPX,Bearish,,Window 1,325.0,"Big runner: same setup, same patience. Let the trail work.","Alpaca fill. SPX 7175P x1, first entry 10:30 ET, 2.25 to 5.50 (144%)."
+2026-12-08,Penny,SPX,Bearish,,Window 1,190.0,"Repeat it: same window, same setup.","Alpaca fill. SPX 7165P x1, first entry 10:05 ET, 2.50 to 4.40 (76%)."
+2026-12-08,Penny,SPX,Bullish,,Window 2,120.0,"Repeat it: same window, same setup.","Alpaca fill. SPX 7270C x4, first entry 13:45 ET, 1.05 to 1.35 (29%)."
+2026-12-08,Penny,SPX,Bullish,,"Window 1, Lunch 11:30 to 13:45",115.0,"Repeat it: same window, same setup.","Alpaca fill. SPX 7250C x1, first entry 11:45 ET, 2.45 to 3.60 (47%)."
+2026-12-08,Penny,SPY,Bearish,,Window 1,32.0,"Repeat it: same window, same setup.","Alpaca fill. SPY 718P x6, first entry 10:05 ET, 0.51 to 0.56 (11%)."
+2026-12-08,Penny,SPY,Bullish,,Window 2,12.0,"Repeat it: same window, same setup.","Alpaca fill. SPY 725C x9, first entry 13:45 ET, 0.34 to 0.36 (4%)."
 2026-12-04,Penny,SPX,Bearish,,Window 3 EOD,405.0,"Big runner: same setup, same patience. Let the trail work.","Alpaca fill. SPX 7275P x1, first entry 15:00 ET, 2.15 to 6.20 (188%)."
 2026-12-04,Penny,SPX,Bearish,,Window 1,255.0,"Repeat it: same window, same setup.","Alpaca fill. SPX 7225P x1, first entry 10:00 ET, 2.45 to 5.00 (104%)."
 2026-12-04,Penny,SPY,Bearish,,Window 3 EOD,114.0,"EOD worked: key level failed, trail tight, out by 15:58.","Alpaca fill. SPY 726P x3, first entry 15:00 ET, 0.26 to 0.64 (146%)."
