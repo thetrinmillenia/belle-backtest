@@ -27,13 +27,13 @@ date,open,high,low,close,range,net,morning_range,lunch_range,afternoon_range,lun
 2026-10-07,7781,7802,7759,7795,43,14,25,30,11,broke the high,2,7759,7839,80,consolidation,,
 2026-10-08,7772,7794,7728,7762,66,-10,23,66,28,took both sides,2,7728,7802,74,normal,"bearish 7759 (10-08 12:30), flips above 7794",
 2026-10-09,7786,7817,7775,7808,42,23,26,20,14,broke the high,3,7728,7817,90,consolidation,"bullish 7794 (10-09 10:30), flips below 7728",
-2026-10-12,7811,7817,7794,7804,23,-7,18,17,12,failed sweep of the low,4,7728,7817,90,consolidation,"bearish 7799 (10-12 13:30), flips above 7817",
-2026-10-13,7797,7811,7783,7804,28,7,27,20,20,failed sweep of the low,5,7728,7817,90,consolidation,"bearish 7799 (10-12 13:30), flips above 7811",
-2026-10-14,7773,7786,7690,7720,96,-53,51,38,30,broke the low,1,7690,7786,96,normal,"bearish 7799 (10-12 13:30), flips above 7809","bearish 7728 (10-14 09:30), flips above 7817"
-2026-10-15,7686,7752,7667,7741,85,55,68,29,37,broke the high,1,7667,7752,85,normal,"bullish 7735 (10-15 14:30), flips below 7667","bearish 7728 (10-14 09:30), flips above 7817"
-2026-10-16,7754,7755,7629,7656,126,-98,47,69,47,broke the low,1,7629,7755,126,expansion,"bearish 7667 (10-16 12:30), flips above 7755","bearish 7728 (10-14 09:30), flips above 7817"
-2026-10-19,7696,7727,7681,7689,46,-7,44,34,24,failed sweep of the high,1,7681,7727,46,consolidation,"bearish 7667 (10-16 12:30), flips above 7727","bearish 7728 (10-14 09:30), flips above 7755"
-2026-10-20,7680,7746,7666,7714,80,34,80,18,22,inside the morning range,2,7666,7746,80,normal,"bullish 7727 (10-20 09:30), flips below 7666","bearish 7728 (10-14 09:30), flips above 7755"
+2026-10-12,7811,7817,7794,7804,23,-7,18,17,12,failed sweep of the low,2,7775,7817,42,consolidation,"bearish 7799 (10-12 13:30), flips above 7817",
+2026-10-13,7797,7811,7783,7804,28,7,27,20,20,failed sweep of the low,3,7775,7817,42,consolidation,"bearish 7799 (10-12 13:30), flips above 7811",
+2026-10-14,7773,7786,7690,7720,96,-53,51,38,30,broke the low,1,7690,7786,96,normal,"bearish 7799 (10-12 13:30), flips above 7809",
+2026-10-15,7686,7752,7667,7741,85,55,68,29,37,broke the high,1,7667,7752,85,normal,"bullish 7735 (10-15 14:30), flips below 7667",
+2026-10-16,7754,7755,7629,7656,126,-98,47,69,47,broke the low,1,7629,7755,126,expansion,"bearish 7667 (10-16 12:30), flips above 7755",
+2026-10-19,7696,7727,7681,7689,46,-7,44,34,24,failed sweep of the high,1,7681,7727,46,consolidation,"bearish 7667 (10-16 12:30), flips above 7727",
+2026-10-20,7680,7746,7666,7714,80,34,80,18,22,inside the morning range,2,7666,7746,80,normal,"bullish 7727 (10-20 09:30), flips below 7666",
 2026-10-21,7735,7767,7707,7754,60,19,38,23,39,broke the high,1,7707,7767,60,normal,"bullish 7727 (10-20 09:30), flips below 7701","bullish 7755 (10-21 09:30), flips below 7666"
 2026-10-22,7686,7700,7635,7663,65,-23,55,36,29,inside the morning range,1,7635,7700,65,normal,"bearish 7701 (10-22 09:30), flips above 7767","bearish 7666 (10-22 09:30), flips above 7767"
 2026-10-23,7622,7657,7610,7621,48,-1,48,35,20,failed sweep of the high,2,7610,7700,90,consolidation,"bearish 7701 (10-22 09:30), flips above 7657","bearish 7666 (10-22 09:30), flips above 7767"
@@ -65,3 +65,4 @@ date,open,high,low,close,range,net,morning_range,lunch_range,afternoon_range,lun
 2026-12-02,7402,7435,7390,7411,45,9,45,29,22,inside the morning range,2,7357,7435,78,consolidation,"bullish 7217 (11-27 09:30), flips below 7390","bullish 7302 (11-27 09:30), flips below 6976"
 2026-12-03,7353,7429,7352,7412,77,59,65,33,23,failed sweep of the high,3,7352,7435,83,consolidation,"bearish 7390 (12-03 09:30), flips above 7429","bullish 7302 (11-27 09:30), flips below 6976"
 2026-12-04,7364,7384,7279,7303,105,-61,72,51,43,broke the low,1,7279,7384,105,expansion,"bearish 7390 (12-03 09:30), flips above 7416","bullish 7302 (11-27 09:30), flips below 6976"
+2026-12-07,7269,7278,7211,7233,67,-37,53,35,25,failed sweep of the low,1,7211,7278,67,normal,"bearish 7390 (12-03 09:30), flips above 7416","bullish 7302 (11-27 09:30), flips below 6976"
