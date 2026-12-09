@@ -160,3 +160,5 @@ date,time_et,side,contract,entry,reason
 2026-12-09,13:30,CALLS,SPY261209C00727000,1.05,no contract under the price cap
 2026-12-09,13:45,PUTS,SPXW261209P07210000,9.79,no contract under the price cap
 2026-12-09,13:45,PUTS,SPY261209P00719000,0.98,no contract under the price cap
+2026-12-09,15:15,PUTS,SPXW261209P07200000,5.73,EOD hold: already one entry in the 15:00 ET window
+2026-12-09,15:15,PUTS,SPY261209P00719000,0.95,EOD hold: already one entry in the 15:00 ET window
