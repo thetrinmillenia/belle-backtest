@@ -242,8 +242,12 @@ export default async function handler(req, res) {
     //     of day (calls) or high of day (puts) in the last 20 minutes and is back past the old one (Dec 9 15:20 low sweep, 15:25 calls)
     //  3. two entries per window, 3 EOD entries a day at most
     const EOD_WIN = [[810, 839, '13:30'], [840, 869, '14:00'], [880, 899, '14:40'], [900, 929, '15:00'], [930, 957, '15:30']];
+    // Dec 9 (Titi): on news days no EOD alert may be skipped. Fed rate decision days (14:00 ET), from the Fed's
+    // Nov 12 2026 schedule. Oct 27 2027 has no decision; Dec 2027 was moved to Nov 17. Add other news days here.
+    const NEWS_DAYS = ['2027-01-27', '2027-03-17', '2027-04-28', '2027-06-09', '2027-07-28', '2027-09-15', '2027-11-17'];
+    const newsDay = NEWS_DAYS.includes(`${t.y}-${t.m}-${t.d}`);
     let eodDrop = '', eodSweep = false;
-    if (mins >= 810 && mins <= 957) {
+    if (!newsDay && mins >= 810 && mins <= 957) {
       const win = EOD_WIN.find(([lo, hi]) => mins >= lo && mins <= hi);
       if (!win) eodDrop = `EOD: ${String(t.h).padStart(2, '0')}:${String(t.min).padStart(2, '0')} ET is between entry windows`;
       if (!eodDrop) {
