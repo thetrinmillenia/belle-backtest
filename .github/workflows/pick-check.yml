@@ -1,0 +1,20 @@
+name: Pick check (read-only strike picker test)
+on:
+  workflow_dispatch:
+    inputs:
+      spy: {default: "720"}
+      spx: {default: "7205"}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "20"}
+      - run: node tools/pick_check.mjs
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          SPY: ${{ inputs.spy }}
+          SPX: ${{ inputs.spx }}
