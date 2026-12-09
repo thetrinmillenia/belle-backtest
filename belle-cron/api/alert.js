@@ -250,7 +250,9 @@ export default async function handler(req, res) {
       '2027-08-11', '2027-09-14', '2027-10-14', '2027-11-10', '2027-12-10'];
     const newsDay = NEWS_DAYS.includes(`${t.y}-${t.m}-${t.d}`);
     let eodDrop = '', eodSweep = false;
-    if (!newsDay && mins >= 810 && mins <= 957) {
+    // Dec 9 evening (Titi): "stop skipping trades". The EOD drop filter is OFF; Belle's own settings (8 a day, 15 min apart) set the count.
+    const EOD_FILTER_ON = false;
+    if (EOD_FILTER_ON && !newsDay && mins >= 810 && mins <= 957) {
       const win = EOD_WIN.find(([lo, hi]) => mins >= lo && mins <= hi);
       if (!win) eodDrop = `EOD: ${String(t.h).padStart(2, '0')}:${String(t.min).padStart(2, '0')} ET is between entry windows`;
       if (!eodDrop) {
