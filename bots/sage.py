@@ -139,8 +139,12 @@ while mins() < END:
             if entry_min(sym) >= 810:   # Nov 12 (Titi): afternoon (13:30 ET on), same exit as Penny. Sage is her backup here
                 if m >= min(959, CLOSE - 1):
                     sell(p, "1559")
-                elif peak[sym] >= entry * 2.0 and b <= peak[sym] * 0.80:
-                    sell(p, "trail20")   # past +100%: 20% below the best
+                elif sym.startswith("SPY") and peak[sym] >= entry * 3.0 and b <= peak[sym] * 0.70:
+                    sell(p, "trail30")   # Dec 9 (Titi): SPY from +200%, 30% below the best
+                elif sym.startswith("SPY") and peak[sym] >= entry * 2.0 and b <= entry:
+                    sell(p, "be")        # Dec 9 (Titi): SPY breakeven from +100%
+                elif not sym.startswith("SPY") and peak[sym] >= entry * 2.0 and b <= peak[sym] * 0.80:
+                    sell(p, "trail20")   # past +100%: 20% below the best (SPX)
                 elif b <= entry * SL:
                     sell(p, "sl50")
                 continue

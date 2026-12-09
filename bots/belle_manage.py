@@ -689,6 +689,18 @@ while True:
             if bid >= entry * 1.30:
                 reason = "scalp +30%"
                 break
+        if SYM.startswith("SPY") and not CT:   # Dec 9 (Titi): SPY stop, all day: -50% to start, breakeven at +100%,
+            # from +200% trail hard 30% below the best. Replaces the older SPY stops above. The opposite-alert tightening
+            # and the last-ten-minutes rule still apply.
+            stop = entry * 0.50
+            if peak >= entry * 2.0:
+                stop = max(stop, entry)
+            if peak >= entry * 3.0:
+                stop = max(stop, peak * 0.70)
+            if warned and not WIN1:
+                stop = max(stop, warn_stop)
+            if n.hour * 60 + n.minute >= LAST10 and peak >= entry * 1.2:
+                stop = max(stop, peak * 0.90)
         if peak >= entry * 16.0:   # Nov 25 (Titi): past +1,500% the stop never goes under +1,000%
             stop = max(stop, entry * 11.0)
         # keep the broker stop at the floor, only ever moving it up
