@@ -1,4 +1,12 @@
 Date,Who,Ticker,Bias,Setup,Tags,P/L,Lesson,Note
+2026-12-09,Penny,SPX,Bearish,,"Window 1, Lunch 11:30 to 13:45",-105.0,"Lunch chop: wait for a range high or low sweep, or skip it.","Alpaca fill. SPX 7135P x1, first entry 11:30 ET, 2.10 to 1.05 (-50%)."
+2026-12-09,Penny,SPX,Bearish,,"Window 1, Lunch 11:30 to 13:45",-95.0,"Lunch chop: wait for a range high or low sweep, or skip it.","Alpaca fill. SPX 7130P x1, first entry 11:45 ET, 1.80 to 0.85 (-53%)."
+2026-12-09,Penny,SPY,Bullish,,"Window 1, Lunch 11:30 to 13:45",-63.0,"Lunch chop: wait for a range high or low sweep, or skip it.","Alpaca fill. SPY 730C x3, first entry 12:25 ET, 0.51 to 0.30 (-41%)."
+2026-12-09,Penny,SPX,Bullish,,"Window 1, Lunch 11:30 to 13:45",-175.0,"Lunch chop: wait for a range high or low sweep, or skip it.","Alpaca fill. SPX 7330C x1, first entry 12:25 ET, 2.30 to 0.55 (-76%)."
+2026-12-09,Penny,SPX,Bullish,,Window 2,-105.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPX 7345C x1, first entry 13:55 ET, 1.50 to 0.45 (-70%)."
+2026-12-09,Penny,SPY,Bullish,,Window 2,-36.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPY 731C x3, first entry 13:59 ET, 0.35 to 0.23 (-34%)."
+2026-12-09,Penny,SPX,Bullish,,Window 3 EOD,-75.0,EOD loss: puts are favored EOD. Check the EOD STALL CHECK and the PDC side before calls.,"Alpaca fill. SPX 7265C x1, first entry 15:00 ET, 1.40 to 0.65 (-54%)."
+2026-12-09,Penny,SPY,Bullish,,Window 3 EOD,-51.0,EOD loss: puts are favored EOD. Check the EOD STALL CHECK and the PDC side before calls.,"Alpaca fill. SPY 724C x3, first entry 15:00 ET, 0.38 to 0.21 (-45%)."
 2026-12-08,Penny,SPY,Bearish,,Window 1,-60.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPY 714P x3, first entry 10:45 ET, 0.48 to 0.28 (-42%)."
 2026-12-08,Penny,SPX,Bearish,,Window 1,-165.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPX 7125P x1, first entry 10:45 ET, 2.45 to 0.80 (-67%)."
 2026-12-08,Penny,SPY,Bearish,,Window 1,-42.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPY 716P x3, first entry 11:25 ET, 0.40 to 0.26 (-35%)."
