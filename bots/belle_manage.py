@@ -591,10 +591,15 @@ while True:
             levels = ((0.20, "+20%"), (0.50, "+50%"), (1.00, "+100%"))
         if LATE:   # Nov 12: afternoon trades never trim, the +100% post is made by the afternoon exit below
             levels = ((0.20, "+20%"), (0.50, "+50%"))
+        if SYM.startswith("SPY") and not CT and 1.00 not in [x[0] for x in levels]:   # Dec 9: every SPY trade checks +100%
+            levels = tuple(levels) + ((1.00, "+100%"),)
         for lvl, msg in levels:
             if gain >= lvl and lvl not in said:
                 said.add(lvl)
-                if lvl in ((1.00, 2.00) if EOD else (1.00,)) and left >= 2 and not FIB and not LATE and not CT:
+                # Dec 9 (Titi): SPY sells 1 at +50% and 1 at +100%, the last one is the runner (all windows, ORB included).
+                # A sale already made (an ORB fib target) counts, so the runner is always kept. Scalps keep their +30% rule.
+                spy_trim = SYM.startswith("SPY") and not CT and lvl in (0.50, 1.00) and left >= 2 and (QTY - left) < (1 if lvl == 0.50 else 2)
+                if spy_trim or (not SYM.startswith("SPY") and lvl in ((1.00, 2.00) if EOD else (1.00,)) and left >= 2 and not FIB and not LATE and not CT):
                     n_sell = 1   # Nov 25 (Titi): SPY sells 1 at +100%, the other 2 ride (10 trades Nov 12 to 25: +$780; the 709C ran +1,967% after 2 were sold at +104%)
                     px = sell(n_sell)
                     if px:
