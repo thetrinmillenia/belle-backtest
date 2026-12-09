@@ -14,7 +14,7 @@ import os
 import sys
 import time
 
-from penny_common import (DRY, REPLAY, already_traded, w1_loss_streak, buy, ct, dispatch, hm, holding, market_day, now, pdc_spy,
+from penny_common import (DRY, REPLAY, already_traded, w1_loss_streak, buy, ct, dispatch, hm, market_day, now, pdc_spy,
                           pick, post, spx_ratio, spy_bars, tick)
 
 SPX_MIN, SPX_MAX = 0.70, 2.50   # Nov 5 (Titi): SPX is never skipped. Was 1.50: the 10:30 ET puts jumped from over $2.50 to under $1.50 one strike apart
@@ -75,9 +75,7 @@ def trade(d, kind, last, orh, orl, stop):
     notes = []
     if DRY:
         notes.append("test run, no orders")
-    elif holding():
-        notes.append("Penny already holds an option, no new trade")
-    else:
+    else:   # Dec 9 (Titi): no trade is ever blocked for holding (was: "Penny already holds an option, no new trade")
         c = pick(day, "SPXW", cp, last["c"], SPX_MIN, SPX_MAX, 5)
         if c:
             lim = tick(c["ask"], "SPX")

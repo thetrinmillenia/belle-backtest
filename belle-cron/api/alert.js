@@ -184,7 +184,7 @@ export default async function handler(req, res) {
     // Penny rule (Titi, Oct 16): holding one side and Belle fires the other side -> no new trade.
     // Discord still gets the alert; Penny tightens the open trade's stop (signal = empty watchlist penny-flip-C/P-time).
     let holding = null;
-    if (PENNY_BLOCKS && inWin && mins < 810) {   // Oct 30: Window 3 is never blocked, holding or not
+    if (false && PENNY_BLOCKS && inWin && mins < 810) {   // Dec 9 (Titi): no trade is ever blocked for holding (the account is big enough). Was: Oct 30 holding block before 13:30
       try {
         const pos = await (await fetch(`${TRADE}/v2/positions`, { headers: H() })).json();
         holding = (Array.isArray(pos) ? pos : []).find(p => /^(SPY|SPXW)\d{6}[CP]\d{8}$/.test(p.symbol) && p.symbol.slice(-9, -8) !== cp && Number(p.qty) > 0) || null;
@@ -244,7 +244,10 @@ export default async function handler(req, res) {
     const EOD_WIN = [[810, 839, '13:30'], [840, 869, '14:00'], [880, 899, '14:40'], [900, 929, '15:00'], [930, 957, '15:30']];
     // Dec 9 (Titi): on news days no EOD alert may be skipped. Fed rate decision days (14:00 ET), from the Fed's
     // Nov 12 2026 schedule. Oct 27 2027 has no decision; Dec 2027 was moved to Nov 17. Add other news days here.
-    const NEWS_DAYS = ['2027-01-27', '2027-03-17', '2027-04-28', '2027-06-09', '2027-07-28', '2027-09-15', '2027-11-17'];
+    // CPI days (8:30 ET, from the BLS schedule) count as news days too (Titi, Dec 9).
+    const NEWS_DAYS = ['2027-01-27', '2027-03-17', '2027-04-28', '2027-06-09', '2027-07-28', '2027-09-15', '2027-11-17',
+      '2026-12-10', '2027-01-13', '2027-02-11', '2027-03-10', '2027-04-13', '2027-05-12', '2027-06-10', '2027-07-14',
+      '2027-08-11', '2027-09-14', '2027-10-14', '2027-11-10', '2027-12-10'];
     const newsDay = NEWS_DAYS.includes(`${t.y}-${t.m}-${t.d}`);
     let eodDrop = '', eodSweep = false;
     if (!newsDay && mins >= 810 && mins <= 957) {
