@@ -12,7 +12,7 @@ const SPY_MAX = 60; // Titi, Oct 19: SPY not much higher than $0.60 per contract
 const SPY_MIN = 19; // Titi, Nov 11: SPY no cheaper than $0.19 (the $0.11 761C was too far out to make money)
 const TARGET_COST = 100; // Titi, Oct 16: loves premiums around $100
 const MAX_COST = 250; // Titi, Oct 17: anything over $250 is too much
-const EOD_MAX = 170, EOD_MIN = 100;   // Dec 9 (Titi): EOD SPX never more than $150 to $170 (was $250). Morning stays $250. // Titi, Nov 20: EOD cap $250 (was $170). Nov 20 the $170 cap skipped every SPX put from 13:30 ET; her own $240 put went +1,048%
+const EOD_MAX = 250, EOD_MIN = 100;   // Dec 9 (Titi): EOD SPX back to $250 (was $170 for part of Dec 9). Morning $250 too. // Titi, Nov 20: EOD cap $250 (was $170). Nov 20 the $170 cap skipped every SPX put from 13:30 ET; her own $240 put went +1,048%
 const W4_MAX = 3, GAP_MIN = 15; // Titi, Nov 25: 3 trades per window, 15 minutes apart (2 was too few for the EOD window)
 // Strike rule (Titi, Nov 2; test of 91 alerts Oct 19 to Nov 2): distance out of the money by time of day.
 // Before 12:00 ET 35 out, 12:00 to 13:30 ET 10 out, 13:30 to 15:00 ET 35 out (the 7560P), after 15:00 ET 15 out. SPY = SPX / 10.
