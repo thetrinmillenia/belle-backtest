@@ -12,7 +12,7 @@ const SPY_MAX = 60; // Titi, Oct 19: SPY not much higher than $0.60 per contract
 const SPY_MIN = 19; // Titi, Nov 11: SPY no cheaper than $0.19 (the $0.11 761C was too far out to make money)
 const TARGET_COST = 100; // Titi, Oct 16: loves premiums around $100
 const MAX_COST = 250; // Titi, Oct 17: anything over $250 is too much
-const EOD_MAX = 250, EOD_MIN = 100; // Titi, Nov 20: EOD cap $250 (was $170). Nov 20 the $170 cap skipped every SPX put from 13:30 ET; her own $240 put went +1,048%
+const EOD_MAX = 170, EOD_MIN = 100;   // Dec 9 (Titi): EOD SPX never more than $150 to $170 (was $250). Morning stays $250. // Titi, Nov 20: EOD cap $250 (was $170). Nov 20 the $170 cap skipped every SPX put from 13:30 ET; her own $240 put went +1,048%
 const W4_MAX = 3, GAP_MIN = 15; // Titi, Nov 25: 3 trades per window, 15 minutes apart (2 was too few for the EOD window)
 // Strike rule (Titi, Nov 2; test of 91 alerts Oct 19 to Nov 2): distance out of the money by time of day.
 // Before 12:00 ET 35 out, 12:00 to 13:30 ET 10 out, 13:30 to 15:00 ET 35 out (the 7560P), after 15:00 ET 15 out. SPY = SPX / 10.
@@ -303,7 +303,11 @@ export default async function handler(req, res) {
         if (!price) { notes.push(`${label} skipped, no price`); continue; }
         const qty = root === 'SPY' ? SPY_QTY : 1;
         const maxCost = root === 'SPY' ? SPY_MAX : (mins >= 810 ? EOD_MAX : MAX_COST), minCost = root === 'SPY' ? SPY_MIN : (mins >= 930 ? 60 : (mins >= 810 ? EOD_MIN : MIN_COST));   // Nov 25 (Titi): never under $100 before 15:30 ET, low VIX days included (the $40 low VIX floor is removed)   // Nov 25 (Titi): from 15:30 ET the SPX floor is $60 (cheap late contracts like the $65 7200C ran +500%; under $60 is too far out) // Nov 2: EOD $50 to $170 // per contract: SPX $100 to $250, SPY up to $0.60 (Titi, Oct 19)
-        let c = await pick(root, cp, price, ymd, ruleStrike(root, cp, price, mins), maxCost, minCost, mins >= 810 ? (root === 'SPY' ? 100 : 250) : 0, held);
+        // Dec 9 (Titi): start at the strike Belle says. Over the cap -> a few strikes further out until it fits.
+        // The time-of-day rule is only the backup when the alert has no strike (or a strike far from price).
+        const belleK = Number(root === 'SPY' ? a.spyStrike : a.spxStrike);
+        const startK = belleK > 0 && Math.abs(belleK - price) <= (root === 'SPY' ? 10 : 100) ? belleK : ruleStrike(root, cp, price, mins);
+        let c = await pick(root, cp, price, ymd, startK, maxCost, minCost, mins >= 810 ? (root === 'SPY' ? 100 : EOD_MAX) : 0, held);
         if (!c) { shadowAdd(root, 'no contract under the price cap'); notes.push(root === 'SPY' ? 'SPY skipped, nothing between $0.19 and $0.60 within 60 strikes' : `SPX skipped, nothing between ${minCost} and ${maxCost} within 60 strikes`); continue; }
         if (c.outside) notes.push(`${label}: nothing between $${minCost} and $${maxCost}, so Penny took the closest at $${Math.round(c.cost * qty)}`);
         else if (c.moved < 0) notes.push(`${label}: Belle's ${c.chart ? c.chart.strike : ''}${cp} was under $${minCost}, so Penny went ${-c.moved} strike${c.moved < -1 ? 's' : ''} closer to the money`);
@@ -391,7 +395,7 @@ export default async function handler(req, res) {
       try {
         // Nov 20 (Titi): never "check the ask". Penny's pick, or a fresh $100 to $250 search, always with the real price
         let p = picked.SPX;
-        if (!p) { try { const c = await pick('SPXW', cp, a.spx, ymd, ruleStrike('SPX', cp, a.spx, mins), EOD_MAX, EOD_MIN, 1e9); if (c) p = { ...c, lim: tick(c.ask, 'SPXW') }; } catch (e) { } }
+        if (!p) { try { const bk = Number(a.spxStrike); const c = await pick('SPXW', cp, a.spx, ymd, bk > 0 && Math.abs(bk - a.spx) <= 100 ? bk : ruleStrike('SPX', cp, a.spx, mins), EOD_MAX, EOD_MIN, EOD_MAX); if (c) p = { ...c, lim: tick(c.ask, 'SPXW') }; } catch (e) { } }
         const k = p ? p.strike : ruleStrike('SPX', cp, a.spx, mins);
         const m = v => '$' + Number(v).toFixed(2).replace(/^0\./, '.');
         const side = cp === 'C' ? 'CALLS' : 'PUTS';
