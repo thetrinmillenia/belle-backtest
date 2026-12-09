@@ -1,0 +1,65 @@
+{
+ "updated": "2026-12-09T16:39-05:00",
+ "events": [
+  {
+   "date": "2026-12-08",
+   "time_et": "09:30",
+   "title": "Treasury Sec Bessent Speaks",
+   "impact": "orange"
+  },
+  {
+   "date": "2026-12-09",
+   "time_et": "14:00",
+   "title": "Federal Funds Rate",
+   "impact": "red"
+  },
+  {
+   "date": "2026-12-09",
+   "time_et": "14:00",
+   "title": "FOMC Economic Projections",
+   "impact": "red"
+  },
+  {
+   "date": "2026-12-09",
+   "time_et": "14:00",
+   "title": "FOMC Statement",
+   "impact": "red"
+  },
+  {
+   "date": "2026-12-09",
+   "time_et": "14:30",
+   "title": "FOMC Press Conference",
+   "impact": "red"
+  },
+  {
+   "date": "2026-12-10",
+   "time_et": "08:30",
+   "title": "Core CPI m/m",
+   "impact": "red"
+  },
+  {
+   "date": "2026-12-10",
+   "time_et": "08:30",
+   "title": "Core CPI y/y",
+   "impact": "red"
+  },
+  {
+   "date": "2026-12-10",
+   "time_et": "08:30",
+   "title": "CPI m/m",
+   "impact": "red"
+  },
+  {
+   "date": "2026-12-10",
+   "time_et": "08:30",
+   "title": "CPI y/y",
+   "impact": "red"
+  },
+  {
+   "date": "2026-12-11",
+   "time_et": "14:00",
+   "title": "FOMC Member Waller Speaks",
+   "impact": "orange"
+  }
+ ]
+}
