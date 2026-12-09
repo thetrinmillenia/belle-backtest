@@ -235,9 +235,53 @@ export default async function handler(req, res) {
       }
     } catch (e) { chopSkip = false; }
   }
+    // Dec 9 (Titi): EOD shows only 1 to 3 Belle alerts a day. From 13:30 ET an alert is dropped (no Discord, no Penny, no Pearl;
+    // Raven still logs it) unless it passes all three:
+    //  1. it falls in an entry window: 13:30 candle, 14:00 candle (news), 14:40 to 14:59, 15:00 candle, 15:30 candle
+    //  2. it goes with the day (calls above the 9:30 open, puts below), unless it is a sweep reversal: price made a new low
+    //     of day (calls) or high of day (puts) in the last 20 minutes and is back past the old one (Dec 9 15:20 low sweep, 15:25 calls)
+    //  3. one entry per window, 3 EOD entries a day at most
+    const EOD_WIN = [[810, 839, '13:30'], [840, 869, '14:00'], [880, 899, '14:40'], [900, 929, '15:00'], [930, 957, '15:30']];
+    let eodDrop = '', eodSweep = false;
+    if (mins >= 810 && mins <= 957) {
+      const win = EOD_WIN.find(([lo, hi]) => mins >= lo && mins <= hi);
+      if (!win) eodDrop = `EOD: ${String(t.h).padStart(2, '0')}:${String(t.min).padStart(2, '0')} ET is between entry windows`;
+      if (!eodDrop) {
+        try {
+          const sb = await (await fetch(`${DATA}/v2/stocks/SPY/bars?timeframe=5Min&feed=iex&start=${t.y}-${t.m}-${t.d}T12:00:00Z&end=${new Date().toISOString()}&limit=1000`, { headers: H() })).json();
+          const bars = (sb.bars || []).map(b => { const e = et(new Date(b.t)); return { ...b, m: e.h * 60 + e.min }; }).filter(b => b.m >= 570 && b.m + 5 <= mins);
+          const open = bars.length && bars[0].m === 570 ? bars[0].o : null;
+          if (open && bars.length >= 6) {
+            const last = bars[bars.length - 1].c, recent = bars.slice(-4), before = bars.slice(0, -4);
+            // Dec 9: "the day" = which half of the day's range price is in (her equilibrium). The 9:30 open kept the
+            // losing 13:30 calls and dropped the winning 13:45 puts (SPY sat just above the open, far under the high).
+            const hod = Math.max(...bars.map(b => b.h)), lod = Math.min(...bars.map(b => b.l));
+            const up = last > (hod + lod) / 2;
+            const withDay = (cp === 'C') === up;
+            let sweep = false;
+            if (!withDay && before.length) {
+              if (cp === 'C') { const oldLow = Math.min(...before.map(b => b.l)); sweep = Math.min(...recent.map(b => b.l)) < oldLow && last > oldLow; }
+              else { const oldHigh = Math.max(...before.map(b => b.h)); sweep = Math.max(...recent.map(b => b.h)) > oldHigh && last < oldHigh; }
+            }
+            if (!withDay && !sweep) eodDrop = `EOD: ${cp === 'C' ? 'calls under' : 'puts over'} the middle of the day's range, no sweep`;
+            eodSweep = sweep;
+          }
+        } catch (e) { }
+      }
+      if (!eodDrop) {
+        try {
+          const od = await (await fetch(`${TRADE}/v2/orders?status=all&after=${t.y}-${t.m}-${t.d}T12:00:00Z&direction=asc&limit=500`, { headers: H() })).json();
+          const ms = (Array.isArray(od) ? od : []).filter(o => o.side === 'buy' && /^penny-\d/.test(String(o.client_order_id || '')) && Number(o.filled_qty) > 0)
+            .map(o => { const e = et(new Date(o.created_at)); return e.h * 60 + e.min; }).filter(m => m >= 810);
+          const entries = []; for (const m of ms.sort((x, y) => x - y)) if (!entries.length || m - entries[entries.length - 1] >= 5) entries.push(m);
+          if (entries.length >= 3) eodDrop = 'EOD: 3 entries already today';
+          else if (!eodSweep && entries.some(m => m >= win[0] && m <= win[1])) eodDrop = `EOD: already one entry in the ${win[2]} window`;
+        } catch (e) { }
+      }
+    }
     // Pearl (LIVE, Titi Oct 25): Window 1 (10:00 to 11:30 ET) and EOD (15:00 to 15:50 ET), calls and puts.
   // Pearl checks PEARL_ON and all her own rules (1 contract, $150 max, 1 loss and done). Penny's rules do not apply to her.
-  if (inWin && ((mins >= 600 && mins <= 690) || (mins >= 810 && !eodNoCalls)) && process.env.GITHUB_TOKEN) {   // Pearl follows the Window 3 call rule too
+  if (inWin && !eodDrop && ((mins >= 600 && mins <= 690) || (mins >= 810 && !eodNoCalls)) && process.env.GITHUB_TOKEN) {   // Pearl follows the Window 3 call rule too
     try {
       await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/pearl.yml/dispatches`, {
         method: 'POST',
@@ -277,8 +321,8 @@ export default async function handler(req, res) {
       let held = new Set();
       try { const pos = await (await fetch(`${TRADE}/v2/positions`, { headers: H() })).json(); held = new Set((Array.isArray(pos) ? pos : []).map(p => p.symbol)); } catch (e) { }
       // Nov 20 (Titi): Window 4 limit. 2 entries at most from 15:00 ET, 15 minutes apart. SPX + SPY bought together count as one entry.
-      let w4Stop = '';
-      if (mins >= 900 && !/(HOD|LOD) sweep/.test(String(a.why || ''))) {   // Nov 30 (Titi): the high / low of day sweep is not part of the Window 4 limit
+      let w4Stop = eodDrop;
+      if (!w4Stop && mins >= 900 && !/(HOD|LOD) sweep/.test(String(a.why || ''))) {   // Nov 30 (Titi): the high / low of day sweep is not part of the Window 4 limit
         try {
           const od = await (await fetch(`${TRADE}/v2/orders?status=all&after=${t.y}-${t.m}-${t.d}T12:00:00Z&direction=asc&limit=500`, { headers: H() })).json();
           const buys = (Array.isArray(od) ? od : []).filter(o => o.side === 'buy' && /^penny-/.test(String(o.client_order_id || '')) && Number(o.filled_qty) > 0).map(o => { const e = et(new Date(o.created_at)); return e.h * 60 + e.min; }).filter(m => m >= 900);
