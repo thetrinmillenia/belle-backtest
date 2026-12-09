@@ -1,0 +1,28 @@
+name: Exit test (replay exits on past contracts)
+# Titi, Dec 9 2026. Replays every contract in results/peaks.csv under different exit rules. No orders, no Discord.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests
+      - run: python bots/exit_test.py
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      - name: Save
+        if: always()
+        run: |
+          git config user.name raven-bot
+          git config user.email raven-bot@users.noreply.github.com
+          git add results/exit_test.md || true
+          git commit -m "Exit test" || true
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done || true
