@@ -91,7 +91,8 @@ def from_alpaca(day):
     for o in fills:
         if o["side"] == "sell":
             cid = str(o.get("client_order_id") or "")
-            who = "sage" if cid.startswith("sage") else ("manual" if o.get("source") is None else "penny")
+            # Alpaca's source field does not tell a hand sale apart (Penny's and Sage's own orders also come back empty)
+            who = "sage" if cid.startswith("sage") else ("penny stop" if cid.startswith("penny-stop") or o.get("type") == "stop" else "penny")
             sells[o["symbol"]].append([dt.datetime.fromisoformat(o["filled_at"].replace("Z", "+00:00")).astimezone(ET),
                                        float(o["filled_qty"]), float(o["filled_avg_price"]), who])
     out = []
@@ -111,7 +112,7 @@ def from_alpaca(day):
             s[1] -= take
             need -= take
             last, who = s[0], s[3]
-        out.append(dict(time=tin, source="penny" if cid.startswith("penny-") else "manual", sym=o["symbol"], qty=qty,
+        out.append(dict(time=tin, source="penny" if cid.startswith("penny-") else "other", sym=o["symbol"], qty=qty,
                         entry=float(o["filled_avg_price"]), sold=round(cash / (qty - need), 2) if qty > need else None,
                         sold_time=last, who=who if qty > need else "held to close"))
     return out

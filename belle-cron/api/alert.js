@@ -307,7 +307,8 @@ export default async function handler(req, res) {
         // The time-of-day rule is only the backup when the alert has no strike (or a strike far from price).
         const belleK = Number(root === 'SPY' ? a.spyStrike : a.spxStrike);
         const startK = belleK > 0 && Math.abs(belleK - price) <= (root === 'SPY' ? 10 : 100) ? belleK : ruleStrike(root, cp, price, mins);
-        let c = await pick(root, cp, price, ymd, startK, maxCost, minCost, mins >= 810 ? (root === 'SPY' ? 100 : EOD_MAX) : 0, held);
+        // Dec 9 (Titi): just buy Belle's strike to see if it works. A cheap Belle strike is bought as is (no move closer to the money).
+        let c = await pick(root, cp, price, ymd, startK, maxCost, startK === belleK ? 0 : minCost, mins >= 810 ? (root === 'SPY' ? 100 : EOD_MAX) : 0, held);
         if (!c) { shadowAdd(root, 'no contract under the price cap'); notes.push(root === 'SPY' ? 'SPY skipped, nothing between $0.19 and $0.60 within 60 strikes' : `SPX skipped, nothing between ${minCost} and ${maxCost} within 60 strikes`); continue; }
         if (c.outside) notes.push(`${label}: nothing between $${minCost} and $${maxCost}, so Penny took the closest at $${Math.round(c.cost * qty)}`);
         else if (c.moved < 0) notes.push(`${label}: Belle's ${c.chart ? c.chart.strike : ''}${cp} was under $${minCost}, so Penny went ${-c.moved} strike${c.moved < -1 ? 's' : ''} closer to the money`);
