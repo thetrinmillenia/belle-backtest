@@ -291,7 +291,9 @@ export default async function handler(req, res) {
       // 13:30 candle (13:30 to 13:59), 14:30 to 14:40, 15:00 candle (15:00 to 15:29), 15:55 algo (15:55 to 15:57).
       // Dec 7 and Dec 8 the late algo came at 15:55, not 15:50. Morning is not touched.
       const EOD_WINDOWS = [[810, 839, '13:30'], [870, 880, '14:30 to 14:40'], [900, 929, '15:00'], [955, 957, '15:55']];
-      if (!w4Stop && mins >= 810) {
+      // Dec 9 evening (Titi): "no blocks". The EOD windows rule is off; Penny takes every Belle EOD alert again.
+      const EOD_WINDOWS_ON = false;
+      if (EOD_WINDOWS_ON && !w4Stop && mins >= 810) {
         const win = EOD_WINDOWS.find(([lo, hi]) => mins >= lo && mins <= hi);
         if (!win) w4Stop = `EOD hold: ${String(t.h).padStart(2, '0')}:${String(t.min).padStart(2, '0')} ET is outside the EOD entry windows`;
         else {
