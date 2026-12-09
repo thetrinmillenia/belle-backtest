@@ -281,6 +281,21 @@ export default async function handler(req, res) {
           else if (entries.length && mins - entries[entries.length - 1] < GAP_MIN) w4Stop = `Window 4: last trade ${mins - entries[entries.length - 1]} minutes ago, ${GAP_MIN} minute gap`;
         } catch (e) { w4Stop = ''; }
       }
+      // Dec 9 (Titi): EOD entry windows, New York time. One entry per window, every other EOD alert is a hold (logged by Raven).
+      // 13:30 candle (13:30 to 13:59), 14:30 to 14:40, 15:00 candle (15:00 to 15:29), 15:55 algo (15:55 to 15:57).
+      // Dec 7 and Dec 8 the late algo came at 15:55, not 15:50. Morning is not touched.
+      const EOD_WINDOWS = [[810, 839, '13:30'], [870, 880, '14:30 to 14:40'], [900, 929, '15:00'], [955, 957, '15:55']];
+      if (!w4Stop && mins >= 810) {
+        const win = EOD_WINDOWS.find(([lo, hi]) => mins >= lo && mins <= hi);
+        if (!win) w4Stop = `EOD hold: ${String(t.h).padStart(2, '0')}:${String(t.min).padStart(2, '0')} ET is outside the EOD entry windows`;
+        else {
+          try {
+            const od = await (await fetch(`${TRADE}/v2/orders?status=all&after=${t.y}-${t.m}-${t.d}T12:00:00Z&direction=asc&limit=500`, { headers: H() })).json();
+            const used = (Array.isArray(od) ? od : []).some(o => { if (o.side !== 'buy' || !/^penny-/.test(String(o.client_order_id || '')) || !(Number(o.filled_qty) > 0)) return false; const e = et(new Date(o.created_at)); const m = e.h * 60 + e.min; return m >= win[0] && m <= win[1]; });
+            if (used) w4Stop = `EOD hold: already one entry in the ${win[2]} ET window`;
+          } catch (e) { }
+        }
+      }
       if (w4Stop) { notes.push(w4Stop); shadowAdd('SPXW', w4Stop.split(',')[0]); shadowAdd('SPY', w4Stop.split(',')[0]); }
       for (const root of (w4Stop ? [] : order)) {
         const price = root === 'SPY' ? a.spy : a.spx;
