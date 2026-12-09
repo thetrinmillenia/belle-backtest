@@ -370,7 +370,8 @@ export default async function handler(req, res) {
       `PENNY:  ${[bought, ...notes].filter(Boolean).join('\n') || 'no trade'}`
     ].filter(Boolean);
     // Dec 9 (Titi): an EOD hold posts nothing to Discord (too many messages). Raven still logs it.
-    const eodHold = notes.some(n => /^EOD hold/.test(n));
+    // Dec 9 (Titi): from 13:30 ET an alert that buys nothing (EOD hold, already holding, chop, ...) posts nothing to Discord. Raven still logs it.
+    const eodHold = notes.some(n => /^EOD hold/.test(n)) || (mins >= 810 && !Object.keys(picked).length);
     const posted = eodHold ? 'not posted (EOD hold)' : await discord(lines.join('\n\n'));
     // BELLE DRAFTS (Titi, Oct 21): Window 1 SPY entries in Titi's voice, to her private #belle-drafts channel.
     // She copies them into the community. @everyone is in the text but does not ping in the private channel.
