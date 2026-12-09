@@ -248,7 +248,12 @@ export default async function handler(req, res) {
     const NEWS_DAYS = ['2027-01-27', '2027-03-17', '2027-04-28', '2027-06-09', '2027-07-28', '2027-09-15', '2027-11-17',
       '2026-12-10', '2027-01-13', '2027-02-11', '2027-03-10', '2027-04-13', '2027-05-12', '2027-06-10', '2027-07-14',
       '2027-08-11', '2027-09-14', '2027-10-14', '2027-11-10', '2027-12-10'];
-    const newsDay = NEWS_DAYS.includes(`${t.y}-${t.m}-${t.d}`);
+    let newsDay = NEWS_DAYS.includes(`${t.y}-${t.m}-${t.d}`);
+    // Dec 9 (Titi): any red (high impact) USD news on Forex Factory makes it a news day (bots/news_calendar.py, every weekday morning)
+    try {
+      const nc = await (await fetch('https://raw.githubusercontent.com/thetrinmillenia/belle-backtest/main/results/news_calendar.json', { cache: 'no-store' })).json();
+      if ((nc.events || []).some(e => e.date === `${t.y}-${t.m}-${t.d}` && e.impact === 'red')) newsDay = true;
+    } catch (e) { }
     let eodDrop = '', eodSweep = false;
     // Dec 9 evening (Titi): "stop skipping trades". The EOD drop filter is OFF; Belle's own settings (8 a day, 15 min apart) set the count.
     const EOD_FILTER_ON = false;
