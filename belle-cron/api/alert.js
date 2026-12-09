@@ -240,7 +240,7 @@ export default async function handler(req, res) {
     //  1. it falls in an entry window: 13:30 candle, 14:00 candle (news), 14:40 to 14:59, 15:00 candle, 15:30 candle
     //  2. it goes with the day (calls above the 9:30 open, puts below), unless it is a sweep reversal: price made a new low
     //     of day (calls) or high of day (puts) in the last 20 minutes and is back past the old one (Dec 9 15:20 low sweep, 15:25 calls)
-    //  3. one entry per window, 3 EOD entries a day at most
+    //  3. two entries per window, 3 EOD entries a day at most
     const EOD_WIN = [[810, 839, '13:30'], [840, 869, '14:00'], [880, 899, '14:40'], [900, 929, '15:00'], [930, 957, '15:30']];
     let eodDrop = '', eodSweep = false;
     if (mins >= 810 && mins <= 957) {
@@ -279,7 +279,7 @@ export default async function handler(req, res) {
             .map(o => { const e = et(new Date(o.created_at)); return e.h * 60 + e.min; }).filter(m => m >= 810);
           const entries = []; for (const m of ms.sort((x, y) => x - y)) if (!entries.length || m - entries[entries.length - 1] >= 5) entries.push(m);
           if (entries.length >= 3) eodDrop = 'EOD: 3 entries already today';
-          else if (!eodSweep && entries.some(m => m >= win[0] && m <= win[1])) eodDrop = `EOD: already one entry in the ${win[2]} window`;
+          else if (!eodSweep && entries.filter(m => m >= win[0] && m <= win[1]).length >= 2) eodDrop = `EOD: already two entries in the ${win[2]} window`;   // Dec 9 (Titi): 2 per window, 3 a day (past 26 EOD days: 6 of 7 +500% runners kept)
         } catch (e) { }
       }
     }
