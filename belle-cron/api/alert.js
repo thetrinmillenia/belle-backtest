@@ -58,8 +58,14 @@ async function pick(root, cp, price, ymd, chartK, maxCost, minCost = 0, nearCap 
   const start = chartK ? Math.round(chartK / step) * step : Math.round(price / step) * step;
   const strikes = []; for (let i = 0; i <= 60; i++) strikes.push(start + dir * i * step);   // Nov 25 (Titi): up to 60 strikes out (was 10) so a contract in budget is found. Nov 25 the cheapest put under $300 was 150 points out
   const syms = strikes.map(s => occ(root, ymd, cp, s));
-  const r = await fetch(`${DATA}/v1beta1/options/quotes/latest?symbols=${syms.join(',')}&feed=indicative`, { headers: H() });
-  const q = await r.json();
+  // Dec 9: a failed or empty quote reply made Penny skip the 13:30 and 13:45 ET alerts ("no contract under the price cap").
+  // Ask again up to 2 more times before giving up.
+  let q = {};
+  for (let tryN = 0; tryN < 3; tryN++) {
+    try { const r = await fetch(`${DATA}/v1beta1/options/quotes/latest?symbols=${syms.join(',')}&feed=indicative`, { headers: H() }); q = await r.json(); } catch (e) { q = {}; }
+    if (q.quotes && Object.keys(q.quotes).length) break;
+    await new Promise(z => setTimeout(z, 700));
+  }
   let first = null, near = null;
   // Nov 5 (Titi): "if it's too much it's too much, don't let that make it skip a trade". The quote closest to the
   // price band is kept and bought when nothing fits inside the band.
