@@ -364,7 +364,9 @@ export default async function handler(req, res) {
       a.why ? `Why:  ${a.why}` : null,
       `PENNY:  ${[bought, ...notes].filter(Boolean).join('\n') || 'no trade'}`
     ].filter(Boolean);
-    const posted = await discord(lines.join('\n\n'));
+    // Dec 9 (Titi): an EOD hold posts nothing to Discord (too many messages). Raven still logs it.
+    const eodHold = notes.some(n => /^EOD hold/.test(n));
+    const posted = eodHold ? 'not posted (EOD hold)' : await discord(lines.join('\n\n'));
     // BELLE DRAFTS (Titi, Oct 21): Window 1 SPY entries in Titi's voice, to her private #belle-drafts channel.
     // She copies them into the community. @everyone is in the text but does not ping in the private channel.
     if (process.env.STUDENT_WEBHOOK_URL && picked.SPY && mins >= 600 && mins <= 750) {
@@ -385,7 +387,7 @@ export default async function handler(req, res) {
       } catch (e) { }
     }
     // BELLE DRAFTS, Windows 3 and 4 (Titi, Nov 12): the SPX strike for every alert from 13:30 ET, same private channel and format.
-    if (process.env.STUDENT_WEBHOOK_URL && a.spx && mins >= 810 && mins <= 957 && !notes.some(n => /^Window 4/.test(n))) {
+    if (process.env.STUDENT_WEBHOOK_URL && a.spx && mins >= 810 && mins <= 957 && !notes.some(n => /^Window 4/.test(n)) && !eodHold) {
       try {
         // Nov 20 (Titi): never "check the ask". Penny's pick, or a fresh $100 to $250 search, always with the real price
         let p = picked.SPX;
