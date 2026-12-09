@@ -260,8 +260,12 @@ export default async function handler(req, res) {
             const withDay = (cp === 'C') === up;
             let sweep = false;
             if (!withDay && before.length) {
-              if (cp === 'C') { const oldLow = Math.min(...before.map(b => b.l)); sweep = Math.min(...recent.map(b => b.l)) < oldLow && last > oldLow; }
-              else { const oldHigh = Math.max(...before.map(b => b.h)); sweep = Math.max(...recent.map(b => b.h)) > oldHigh && last < oldHigh; }
+              // Dec 9 (Titi): a sweep leaves a large wick, way bigger than the body. The sweep candle must take the old low (high),
+              // have a lower (upper) wick at least 2x its body, and price must be back past the old level.
+              // Dec 9 15:20 ET candle: wick 2.25 vs body 0.53 (4x), low 714.57 under the 716.71 low, closed back above.
+              const body = b => Math.max(Math.abs(b.c - b.o), 0.01);
+              if (cp === 'C') { const oldLow = Math.min(...before.map(b => b.l)); sweep = recent.some(b => b.l < oldLow && (Math.min(b.o, b.c) - b.l) >= 2 * body(b)) && last > oldLow; }
+              else { const oldHigh = Math.max(...before.map(b => b.h)); sweep = recent.some(b => b.h > oldHigh && (b.h - Math.max(b.o, b.c)) >= 2 * body(b)) && last < oldHigh; }
             }
             if (!withDay && !sweep) eodDrop = `EOD: ${cp === 'C' ? 'calls under' : 'puts over'} the middle of the day's range, no sweep`;
             eodSweep = sweep;
