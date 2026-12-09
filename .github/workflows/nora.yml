@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install requests
+      - run: pip install requests matplotlib
       - run: python bots/nora.py
         env:
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
@@ -49,6 +49,11 @@ jobs:
           MODE: eval
           SHAY_POST: "1"
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      - name: Peaks (how far every contract ran, Titi Dec 8)
+        run: python bots/peaks.py
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
       - name: Bot health (did every timed bot start on time today)
         run: python bots/health.py
         env:
@@ -66,6 +71,7 @@ jobs:
           git add results/nora_trades.csv || true
           git add results/shadow_trades.csv || true
           git add results/shadow_scores.csv || true
+          git add results/peaks.csv results/peaks_summary.md results/charts || true
           git add results/bot_health.csv || true
           git add results/harper || true
           git add results/loss_library.csv || true

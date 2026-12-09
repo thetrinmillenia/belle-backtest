@@ -1,0 +1,37 @@
+name: Peaks (how far every contract ran)
+# Raven's peak tracker (Titi, Dec 8 2026). Runs every day in Nora's job after the close.
+# Run it here by hand: date = YYYY-MM-DD for one day, or "backfill" for every day since Oct 20. No orders, no Discord.
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "YYYY-MM-DD or backfill"
+        default: "backfill"
+concurrency:
+  group: peaks
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  peaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests matplotlib
+      - run: python bots/peaks.py
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          PEAK_DATE: ${{ inputs.date }}
+      - name: Save
+        if: always()
+        run: |
+          git config user.name raven-bot
+          git config user.email raven-bot@users.noreply.github.com
+          git add results/peaks.csv results/peaks_summary.md results/charts || true
+          git commit -m "Peaks ${{ inputs.date }}" || true
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done || true
