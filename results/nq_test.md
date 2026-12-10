@@ -56,3 +56,16 @@ NQ 18:00 Globex first candle: 13 of 36 (15:45 to 16:00), 12 of 36 (15:50 to 16:0
 | 2026-12-09 | green | +228.8 | +229.2 | yes |
 
 Points (NQ, 15:45 to 16:00): first candle rule +265. With-the-day rule (15:45 above/below the 09:30 open): 17 of 48 right, -212 pts.
+
+## This week
+
+| day | 09:30 candle | open vs 1H 50/200 EMA | 15:50 candle | 15:45 close to 16:00 | best move her way |
+|---|---|---|---|---|---|
+| 2026-12-07 | red | under | -13.8 | +0.8 | +13.0 |
+| 2026-12-08 | green | under | -3.0 | -10.5 | -0.5 |
+| 2026-12-09 | green | under | +66.2 | +228.8 | +228.8 |
+
+## Higher structure filter
+
+First candle AGREES with the open vs the 1H 50/200 EMAs: **8 of 21** right, +35 NQ pts.
+First candle AGAINST the EMAs: 8 of 15 right, +286 pts.
