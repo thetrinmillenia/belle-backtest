@@ -157,6 +157,10 @@ def run(B, nm):
     def hour_rule(bot, m_sig, m_entry, label):
         if bot in done or nm < m_entry:
             return
+        if not REPLAY and nm > m_entry + 10:   # Dec 10: started late, a slot entry more than 10 min late is not that trade
+            done.add(bot)
+            print(f"{bot}: missed the {hm(m_entry)} entry (run started {hm(nm)})")
+            return
         sig = [b for b in B if m_sig <= b["m"] < m_sig + 30]
         if len(sig) < 6:
             return

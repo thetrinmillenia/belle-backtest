@@ -68,6 +68,18 @@
     {
       "path": "/api/bellecheck",
       "schedule": "5 20 * * 1-5"
+    },
+    {
+      "path": "/api/kick?job=eodbots&utc=17",
+      "schedule": "35 17 * * 1-5"
+    },
+    {
+      "path": "/api/kick?job=eodbots&utc=18",
+      "schedule": "35 18 * * 1-5"
+    },
+    {
+      "path": "/api/kick?job=eodbots&utc=19",
+      "schedule": "35 19 * * 1-5"
     }
   ]
 }
