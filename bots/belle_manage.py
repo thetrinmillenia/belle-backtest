@@ -520,7 +520,8 @@ if TIER:
     print("levels ahead:", LV_AHEAD, "| trend day:", TREND)
 if REV_HOLD:
     print("reversal hold on", SYM)
-draft(f"JUST FILLED IN @ {money(entry)} avg\n@everyone")
+PM_SCALP = LABEL.startswith("SPX") and not WIN1   # Dec 10 (Titi): afternoon SPX drafts say it is a scalp, take the 100%
+draft(f"JUST FILLED IN @ {money(entry)} avg\n" + ("EOD SCALP 🔥 Quick in and out, we take the 100%.\n" if PM_SCALP else "") + "@everyone")
 # scale out (Titi, Oct 17): SPY buys 3 contracts. Sell 1 at +50%, 1 at +100%, the last one rides the stop.
 QTY = max(1, int(float(o.get("filled_qty") or 1)))
 left = QTY
@@ -587,7 +588,9 @@ while True:
         hit = [m for m in DRAFT_MS if gain * 100 >= m and f"d{m}" not in said]
         if hit:
             said.update(f"d{m}" for m in hit)
-            draft(f"{money(bid)} HERE ON SPY {SIDE_W}\nUP +{gain * 100:.0f}% {'☢️' if hit[-1] >= 100 else '🔥'}\n@everyone")
+            draft(f"{money(bid)} HERE ON SPY {SIDE_W}\nUP +{gain * 100:.0f}% {'☢️' if hit[-1] >= 100 else '🔥'}\n"
+                  + ("EOD SCALP: TAKE THE 100% HERE. Looking for 600%+, we are going down.\n" if PM_SCALP and 100 in hit and SIDE_W == "PUTS" else
+                     "EOD SCALP: TAKE THE 100% HERE. Looking for 600%+.\n" if PM_SCALP and 100 in hit else "") + "@everyone")
         levels = ((0.20, "+20%"), (0.50, "+50%"), (1.00, "+100%, take partial"))
         if EOD:   # EOD (Titi, Oct 27): take partials at +100% and +200%, the trail is 15% below the best after +100%
             levels = ((0.20, "+20%"), (0.50, "+50%"), (1.00, "+100%, take partial, trail now 15% below the best"), (2.00, "+200%, take partial"))
