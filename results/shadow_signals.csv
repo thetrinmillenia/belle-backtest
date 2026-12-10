@@ -174,3 +174,5 @@ date,time_et,side,contract,entry,reason
 2026-12-10,14:15,PUTS,SPY261210P00702000,0.54,EOD hold: Belle trades the morning only
 2026-12-10,15:00,PUTS,SPXW261210P07050000,5.08,EOD hold: Belle trades the morning only
 2026-12-10,15:00,PUTS,SPY261210P00703000,0.47,EOD hold: Belle trades the morning only
+2026-12-10,15:15,CALLS,SPXW261210C07075000,5.38,EOD hold: Belle trades the morning only
+2026-12-10,15:15,CALLS,SPY261210C00707000,0.56,EOD hold: Belle trades the morning only
