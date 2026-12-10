@@ -168,3 +168,5 @@ date,time_et,side,contract,entry,reason
 2026-12-09,15:30,PUTS,SPY261209P00714000,0.6,EOD hold: 15:30 ET is outside the EOD entry windows
 2026-12-10,13:30,PUTS,SPXW261210P07035000,6.7,EOD hold: Belle trades the morning only
 2026-12-10,13:30,PUTS,SPY261210P00702000,0.71,EOD hold: Belle trades the morning only
+2026-12-10,13:55,CALLS,SPXW261210C07110000,6.07,EOD hold: Belle trades the morning only
+2026-12-10,13:55,CALLS,SPY261210C00710000,0.75,EOD hold: Belle trades the morning only
