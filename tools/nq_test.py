@@ -32,3 +32,15 @@ txt = (f"# 15:50 algo test on NQ futures\n\n"
        f"NQ 18:00 Globex first candle: {ga} of {gn} (15:45 to 16:00), {gb} of {gn} (15:50 to 16:00).\n\n"
        "| day | 09:30 candle | NQ 15:45-16:00 | NQ 15:50-16:00 | right |\n|---|---|---|---|---|\n" + "\n".join(lines))
 os.makedirs("results", exist_ok=True); open("results/nq_test.md", "w").write(txt); print(txt[:600])
+
+# extra: points made and a "with the day" check (15:45 close vs the 09:30 open)
+pts = wd = wdn = 0; wdp = 0
+for day in days:
+    b = D[day]
+    if day.weekday() > 4 or not all(m in b for m in (570, 945, 955)): continue
+    mv = b[955]["c"] - b[945]["c"]; d = 1 if b[570]["c"] >= b[570]["o"] else -1
+    pts += mv * d
+    w = 1 if b[945]["c"] >= b[570]["o"] else -1
+    wdn += 1; wd += mv * w > 0; wdp += mv * w
+extra = f"\n\nPoints (NQ, 15:45 to 16:00): first candle rule {pts:+.0f}. With-the-day rule (15:45 above/below the 09:30 open): {wd} of {wdn} right, {wdp:+.0f} pts."
+open("results/nq_test.md", "a").write(extra); print(extra)
