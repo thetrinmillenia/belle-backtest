@@ -539,3 +539,31 @@ date,time_et,source,who_sold,side,contract,qty,entry,sold,sold_time_et,sold_pct,
 2026-12-09,15:25,skipped: EOD hold: already one entry in the 15:00 ET window,not bought,CALLS,SPY261209C00719000,0,0.74,,,,5.86,692,15:59,0.44,-41,5.52,646,,
 2026-12-09,15:30,skipped: EOD hold: 15:30 ET is outside the EOD entry windows,not bought,PUTS,SPXW261209P07160000,0,4.81,,,,4.6,-4,15:37,1.4,-71,0.03,-99,,
 2026-12-09,15:30,skipped: EOD hold: 15:30 ET is outside the EOD entry windows,not bought,PUTS,SPY261209P00714000,0,0.6,,,,0.57,-5,15:37,0.25,-58,0.01,-98,,
+2026-12-10,10:05,penny,penny,PUTS,SPY261210P00708000,3,0.5,0.37,10:09,-26,5,900,15:59,0.3,-40,4.31,762,1389,1
+2026-12-10,10:05,penny,penny,PUTS,SPXW261210P07060000,1,2.35,5.0,10:24,113,22.93,876,15:59,1.45,-38,12.2,419,1793,1
+2026-12-10,10:25,penny,penny,PUTS,SPY261210P00704000,3,0.53,0.39,10:26,-26,1.65,211,13:40,0.18,-66,0.89,68,378,2
+2026-12-10,10:25,penny,penny,PUTS,SPXW261210P07015000,1,2.45,0.75,10:44,-69,5.3,116,13:40,0.7,-71,0.05,-98,455,2
+2026-12-10,10:39,penny,penny,PUTS,SPY261210P00705000,3,0.48,0.33,10:44,-31,2.39,398,15:59,0.23,-52,1.75,265,618,3
+2026-12-10,10:50,penny,penny,PUTS,SPXW261210P07050000,1,2.3,4.7,10:58,104,14.5,530,13:40,1.65,-28,3.8,65,980,4
+2026-12-10,10:50,penny,penny,PUTS,SPY261210P00707000,3,0.49,0.65,10:55,33,4.22,761,15:59,0.39,-20,3.07,527,1071,4
+2026-12-10,11:25,penny,penny,PUTS,SPXW261210P07035000,1,2.25,6.8,13:04,202,9.45,320,13:40,1.85,-18,0.12,-95,265,5
+2026-12-10,11:25,penny,penny stop,PUTS,SPY261210P00705000,3,0.48,1.01,13:06,110,2.39,398,15:59,0.39,-19,1.75,265,414,5
+2026-12-10,11:40,penny,penny,PUTS,SPY261210P00704000,3,0.42,0.8,13:06,90,1.65,293,13:40,0.32,-24,0.89,112,255,6
+2026-12-10,11:40,penny,penny stop,PUTS,SPXW261210P07030000,1,2.2,4.4,13:01,100,8.2,273,13:40,1.6,-27,0.05,-98,380,6
+2026-12-10,12:25,penny,penny stop,PUTS,SPY261210P00703000,3,0.39,0.77,13:43,97,1.26,223,13:40,0.33,-15,0.44,13,147,7
+2026-12-10,12:25,penny,penny,PUTS,SPXW261210P07025000,1,2.1,6.5,13:05,210,7.1,238,13:40,1.8,-14,0.05,-98,60,7
+2026-12-10,13:30,skipped: EOD hold: Belle trades the morning only,not bought,PUTS,SPXW261210P07035000,0,6.7,,,,9.45,41,13:40,6.2,-7,0.12,-98,,
+2026-12-10,13:30,skipped: EOD hold: Belle trades the morning only,not bought,PUTS,SPY261210P00702000,0,0.71,,,,0.97,37,13:40,0.67,-6,0.19,-73,,
+2026-12-10,13:55,skipped: EOD hold: Belle trades the morning only,not bought,CALLS,SPXW261210C07110000,0,6.07,,,,7,15,14:27,2.36,-61,0.03,-100,,
+2026-12-10,13:55,skipped: EOD hold: Belle trades the morning only,not bought,CALLS,SPY261210C00710000,0,0.75,,,,0.83,11,14:27,0.32,-57,0.02,-97,,
+2026-12-10,14:15,skipped: EOD hold: Belle trades the morning only,not bought,PUTS,SPXW261210P07025000,0,3.35,,,,3.7,10,14:17,2.55,-24,0.05,-99,,
+2026-12-10,14:15,skipped: EOD hold: Belle trades the morning only,not bought,PUTS,SPY261210P00702000,0,0.54,,,,0.6,11,14:17,0.46,-15,0.19,-65,,
+2026-12-10,15:00,skipped: EOD hold: Belle trades the morning only,not bought,PUTS,SPXW261210P07050000,0,5.08,,,,14,176,15:59,0.77,-85,3.8,-25,,
+2026-12-10,15:00,skipped: EOD hold: Belle trades the morning only,not bought,PUTS,SPY261210P00703000,0,0.47,,,,0.77,64,15:59,0.13,-72,0.44,-6,,
+2026-12-10,15:15,skipped: EOD hold: Belle trades the morning only,not bought,CALLS,SPXW261210C07075000,0,5.38,,,,8.1,51,15:33,2.3,-57,0.03,-99,,
+2026-12-10,15:15,skipped: EOD hold: Belle trades the morning only,not bought,CALLS,SPY261210C00707000,0,0.56,,,,0.78,39,15:33,0.28,-50,0.04,-93,,
+2026-12-10,15:25,skipped: EOD hold: Belle trades the morning only,not bought,PUTS,SPXW261210P07040000,0,3.52,,,,3.7,5,15:26,2.9,-18,0.25,-93,,
+2026-12-10,15:25,skipped: EOD hold: Belle trades the morning only,not bought,PUTS,SPY261210P00703000,0,0.54,,,,0.77,43,15:59,0.13,-76,0.44,-19,,
+2026-12-10,15:30,skipped: EOD hold: Belle trades the morning only,not bought,CALLS,SPXW261210C07070000,0,7.7,,,,10.5,36,15:40,4.8,-38,0.03,-100,,
+2026-12-10,15:30,skipped: EOD hold: Belle trades the morning only,not bought,CALLS,SPY261210C00706000,0,0.93,,,,1.23,32,15:40,0.64,-31,0.07,-92,,
+2026-12-10,15:49,penny,penny,CALLS,SPXW261210C07080000,1,2.05,0.6,15:51,-71,3.5,71,15:50,0.77,-62,0.03,-99,290,8
