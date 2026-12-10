@@ -487,7 +487,8 @@ entry = float(o["filled_avg_price"])
 T_IN = f"{now():%H:%M}"
 T_FILL = time.time()   # Nov 30 (Titi): SPX positions are held at least 15 minutes from the fill
 SPX15 = SYM.startswith("SPXW")
-HOLD_SECS = (lambda m: 1800 if m < 810 else (900 if m < 900 else 300))(now().hour * 60 + now().minute)   # Nov 30 (Titi): SPX hold: Windows 1 and 2 (before 13:30 ET) 30 min, Window 3 (13:30 to 15:00) 15 min, Window 4 (15:00 on) 5 min
+HOLD_SECS = (lambda m: 900 if m < 900 else 300)(now().hour * 60 + now().minute)   # Dec 10 (Titi): "both held for 15m, 15m is clean": SPX and SPY held 15 min (was 30 min before 13:30), Window 4 (15:00 on) 5 min
+HOLD_ANY = SYM.startswith("SPXW") or SYM.startswith("SPY")   # Dec 10 (Titi): SPY gets the same hold as SPX   # Nov 30 (Titi): SPX hold: Windows 1 and 2 (before 13:30 ET) 30 min, Window 3 (13:30 to 15:00) 15 min, Window 4 (15:00 on) 5 min
 WIN1 = now().hour * 60 + now().minute <= 750
 # Nov 10 (Titi): EOD entries from 15:30 ET (the 15:30 and 15:50 entries). -50% stop, no +100% cap, no trims or trails,
 # take +500%, otherwise out at 15:59 ET. Nov 9 7555P: 15:30 entry 0.67, dipped -40%, peaked +646% at 15:59.
@@ -553,7 +554,7 @@ while True:
         bid, spy = None, None
     if spy:
         spy_best = spy if spy_best is None else (max(spy_best, spy) if DIR == 1 else min(spy_best, spy))
-    if spy and SPY_STOP and (spy - SPY_STOP) * DIR <= 0 and not REV_HOLD and not WIN1 and not LATE and not (SPX15 and time.time() - T_FILL < HOLD_SECS and peak < entry * 2.0):   # Nov 4 (Titi): morning trades skip Belle's SPY stop (only -50%)
+    if spy and SPY_STOP and (spy - SPY_STOP) * DIR <= 0 and not REV_HOLD and not WIN1 and not LATE and not (HOLD_ANY and time.time() - T_FILL < HOLD_SECS and peak < entry * 2.0):   # Nov 4 (Titi): morning trades skip Belle's SPY stop (only -50%)
         reason = "stop"
         break
     if FIB and spy and not LATE:
@@ -601,10 +602,12 @@ while True:
             levels = tuple(levels) + ((1.00, "+100%"),)
         for lvl, msg in levels:
             if gain >= lvl and lvl not in said:
+                if SYM.startswith("SPY") and not CT and lvl in (0.50, 1.00) and time.time() - T_FILL < HOLD_SECS and peak < entry * 2.0:
+                    continue   # Dec 10 (Titi): SPY 15 min hold, the trim waits until the hold ends
                 said.add(lvl)
                 # Dec 9 (Titi): SPY sells 1 at +50% and 1 at +100%, the last one is the runner (all windows, ORB included).
                 # A sale already made (an ORB fib target) counts, so the runner is always kept. Scalps keep their +30% rule.
-                spy_trim = SYM.startswith("SPY") and not CT and lvl in (0.50, 1.00) and left >= 2 and (QTY - left) < (1 if lvl == 0.50 else 2)
+                spy_trim = SYM.startswith("SPY") and not CT and not (time.time() - T_FILL < HOLD_SECS and peak < entry * 2.0) and lvl in (0.50, 1.00) and left >= 2 and (QTY - left) < (1 if lvl == 0.50 else 2)
                 if spy_trim or (not SYM.startswith("SPY") and lvl in ((1.00, 2.00) if EOD else (1.00,)) and left >= 2 and not FIB and not LATE and not CT):
                     n_sell = 1   # Nov 25 (Titi): SPY sells 1 at +100%, the other 2 ride (10 trades Nov 12 to 25: +$780; the 709C ran +1,967% after 2 were sold at +104%)
                     px = sell(n_sell)
@@ -692,7 +695,7 @@ while True:
                 if "aft100" not in said and not SPX15:   # Dec 10: SPX now locks +100% (message draft waiting for Titi)
                     said.add("aft100")
                     post(f"{LABEL} +100%\n\nHolding. Sells if it drops 20% from its best")
-        HOLD15 = SPX15 and time.time() - T_FILL < HOLD_SECS and peak < entry * 2.0   # Dec 1 (Titi): the hold ends once the trade reaches +100%, so the 30% trail is live (Dec 1 SPX 7300P passed +100% during the hold and gave it back)
+        HOLD15 = HOLD_ANY and time.time() - T_FILL < HOLD_SECS and peak < entry * 2.0   # Dec 1 (Titi): the hold ends once the trade reaches +100%, so the 30% trail is live (Dec 1 SPX 7300P passed +100% during the hold and gave it back)
         if HOLD15:   # Nov 30 (Titi): "hold all SPX positions at least 15m, they are selling too soon". No stop, trail or take profit in the first 15 minutes; only a -70% emergency stop
             stop, trail = entry * 0.30, None
         if CT and not HOLD15:   # Nov 25 (Titi): scalp against the daily trend. -30% stop, all out at +30%
@@ -722,6 +725,8 @@ while True:
                 stop = max(stop, warn_stop)
             if n.hour * 60 + n.minute >= LAST10 and peak >= entry * 1.2:
                 stop = max(stop, peak * 0.90)
+            if HOLD15:   # Dec 10 (Titi): SPY held 15 min like SPX, only the -70% emergency stop
+                stop = entry * 0.30
         if peak >= entry * 16.0:   # Nov 25 (Titi): past +1,500% the stop never goes under +1,000%
             stop = max(stop, entry * 11.0)
         # keep the broker stop at the floor, only ever moving it up
