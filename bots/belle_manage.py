@@ -506,6 +506,12 @@ REV_HOLD = False   # Nov 3 (Titi): the Window 3 reversal hold is replaced by Pea
 TIER = SYM.startswith("SPXW") and not HOLD and not REV_HOLD
 LV_AHEAD = major_levels(DIR) if TIER else []
 TREND = trend_day(DIR) if TIER else False
+# Dec 10 (Titi): CT (against the daily trend, +30% scalp) only when the Daily, 4H and 1H do NOT all agree with the trade.
+# Dec 10 SPY 707P / SPX 7050P were tagged CT on a trend down day (D, 4H, 1H all bearish) and sold at +33% / +104%.
+if CT and (TREND if TIER else trend_day(DIR)):
+    CT = False
+    LABEL = LABEL[:-3]
+    print("CT dropped: Daily, 4H and 1H all agree with the trade, normal exits")
 EMA_PREV = ema200_side() if TIER else None   # Nov 3: the 200 EMA exit needs a real cross after the entry, not just the wrong side   # Nov 3 (Titi): choppy day (D, 4H, 1H do not agree) = sell at +100%, like Pearl
 LV_TAG = None
 EMA_MIN = -1
