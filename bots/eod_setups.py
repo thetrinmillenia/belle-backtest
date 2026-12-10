@@ -123,3 +123,54 @@ def scan(B, hist_closes, lv, news_m=None, taken=()):
     out["targets"] = ahead[:2]
     out["ema"] = (round(e14, 2), round(e50, 2))
     return out
+
+
+# ---- Dec 10 (Titi): liquidity and premium / discount, the direction for the EOD bots ----
+# Backtest 58 days (tools/eod_dir_bt.py): 14:00 and 15:00 premium/discount of the last swing range 55% (old rule 45% / 52%);
+# 15:50 last liquidity sweep 65%, sweep else premium/discount 62% every day (NQ first candle 46%).
+def pivots(B):
+    """5m swing highs / lows (2 candles each side): internal structure."""
+    hi, lo = [], []
+    for i in range(2, len(B) - 2):
+        if B[i]["h"] >= max(B[j]["h"] for j in (i - 2, i - 1, i + 1, i + 2)):
+            hi.append((B[i]["m"], B[i]["h"]))
+        if B[i]["l"] <= min(B[j]["l"] for j in (i - 2, i - 1, i + 1, i + 2)):
+            lo.append((B[i]["m"], B[i]["l"]))
+    return hi, lo
+
+
+def last_sweep(B, pdh, pdl):
+    """Most recent liquidity sweep: +1 sell side swept (go for buy side, calls), -1 buy side swept (puts), 0 none.
+    Sell side = an untaken swing low, the low of day or PDL; buy side = an untaken swing high, the high of day or PDH.
+    A sweep = the wick takes it and the candle closes back."""
+    hi, lo = pivots(B)
+    ev, what = 0, ""
+    for i, b in enumerate(B):
+        prior = B[:i]
+        ph = max(x["h"] for x in prior) if prior else None
+        pl = min(x["l"] for x in prior) if prior else None
+        hs = [(v, "swing high") for (m, v) in hi if m < b["m"] - 10] + [(pdh, "PDH")]
+        ls = [(v, "swing low") for (m, v) in lo if m < b["m"] - 10] + [(pdl, "PDL")]
+        hs = [(v, n) for v, n in hs if v is not None and (ph is None or ph <= v)]
+        ls = [(v, n) for v, n in ls if v is not None and (pl is None or pl >= v)]
+        for v, n in hs:
+            if b["h"] > v and b["c"] < v:
+                ev, what = -1, f"buy side ({n} {v:.2f}) swept at {b['m'] // 60:02d}:{b['m'] % 60:02d}"
+        for v, n in ls:
+            if b["l"] < v and b["c"] > v:
+                ev, what = 1, f"sell side ({n} {v:.2f}) swept at {b['m'] // 60:02d}:{b['m'] % 60:02d}"
+    return ev, what
+
+
+def premium_discount(B, swing=True):
+    """+1 in discount (calls), -1 in premium (puts). swing=True: the last swing high / low range, else the day's range."""
+    px = B[-1]["c"]
+    if swing:
+        hi, lo = pivots(B)
+        if hi and lo:
+            top, bot = max(hi[-1][1], lo[-1][1]), min(hi[-1][1], lo[-1][1])
+            eq = (top + bot) / 2
+            return (1 if px < eq else -1), f"{'discount' if px < eq else 'premium'} of the last swing range {bot:.2f} to {top:.2f} (EQ {eq:.2f})"
+    top, bot = max(b["h"] for b in B), min(b["l"] for b in B)
+    eq = (top + bot) / 2
+    return (1 if px < eq else -1), f"{'discount' if px < eq else 'premium'} of the day's range {bot:.2f} to {top:.2f} (EQ {eq:.2f})"

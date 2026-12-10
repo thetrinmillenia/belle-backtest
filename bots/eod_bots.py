@@ -20,7 +20,7 @@ import time
 
 import requests
 
-from eod_setups import scan
+from eod_setups import last_sweep, premium_discount, scan
 
 from penny_common import (DATA, DRY, ET, H, REPLAY, _daily_spy, already_traded, buy, ct, dispatch, et, hm, market_day, now, pick,
                           spx_ratio, spy_bars, tick)
@@ -153,7 +153,6 @@ def trade(bot, d, why, sig, B, m_entry, stop=None, T=None, bot_tag=None):
 def run(B, nm):
     if len(B) < 2:
         return
-    day_open = B[0]["o"]
 
     def hour_rule(bot, m_sig, m_entry, label):
         if bot in done or nm < m_entry:
@@ -162,25 +161,24 @@ def run(B, nm):
         if len(sig) < 6:
             return
         done.add(bot)
-        es = es_vs_daily_open(m_entry)
-        if es:
-            d, c_es, o_es = es
-            why = (f"The {label} 30m candle closed {'below' if d == -1 else 'above'} the daily open on ES "
-                   f"({c_es:.2f} vs {o_es:.2f}), {'puts' if d == -1 else 'calls'} at the {hm(m_entry)} open")
-        else:
-            c = sig[-1]["c"]
-            d = -1 if c < day_open else 1
-            why = (f"The {label} 30m candle closed {'below' if d == -1 else 'above'} the day's open "
-                   f"(SPX {c * ratio:.1f} vs {day_open * ratio:.1f}), {'puts' if d == -1 else 'calls'} at the {hm(m_entry)} open")
+        pre = [b for b in B if b["m"] < m_entry]
+        d, pdtxt = premium_discount(pre, swing=True)   # Dec 10 (Titi): 55% over 58 days (was 30m vs the open, 45% / 52%)
+        why = f"Price in the {pdtxt}: {'calls' if d == 1 else 'puts'} at the {hm(m_entry)} open"
         trade(bot, d, why, sig, [b for b in B if b["m"] < m_entry], m_entry)
 
     hour_rule("ella", 810, 840, "13:30")
     hour_rule("eden", 870, 900, "14:30")
     if "esme" not in done and (nm >= 950 or (REPLAY and nm >= 950)):
         done.add("esme")
-        d = nq_first_candle() or (1 if B[-1]["c"] >= day_open else -1)
+        pre = [b for b in B if b["m"] < 950]
+        pdl = levels()
+        d, what = last_sweep(pre, pdl.get("PDH"), pdl.get("PDL"))
+        if d:
+            why = f"15:50: the last liquidity sweep was the {what}, going for the other side, holding to the close"
+        else:
+            d, pdtxt = premium_discount(pre, swing=False)
+            why = f"15:50: no sweep today, price in the {pdtxt}, holding to the close"
         sig = [b for b in B if 945 <= b["m"] < 950] or B[-1:]
-        why = f"15:50 algo: NQ's first 5m candle was {'green, calls' if d == 1 else 'red, puts'}, holding to the close"
         trade("esme", d, why, sig, [b for b in B if b["m"] < 950], 950)
 
 
@@ -201,7 +199,12 @@ def hist_closes():
 evie = {"n": 0, "dirs": [], "seen": -1, "hist": None, "lv": None}
 
 
+EVIE_ON = False   # Dec 10 (Titi): only the three slot bots trade the afternoon. The setup scan is kept for later
+
+
 def run_evie(B):
+    if not EVIE_ON:
+        return
     if not B or B[-1]["m"] == evie["seen"] or evie["n"] >= 4 or not (810 <= B[-1]["m"] <= 950):
         return
     evie["seen"] = B[-1]["m"]
