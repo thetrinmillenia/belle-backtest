@@ -694,9 +694,16 @@ while True:
             if bid >= entry * 1.30:
                 reason = "scalp +30%"
                 break
-        if SPX15 and not WIN1 and bid >= entry * 2.0:   # Dec 10 (Titi): "SPX should sell at 100%". Afternoon SPX: all out at +100%
-            reason = "SPX +100%"                          # (exit test, 89 EOD SPX contracts: +$520 vs +$-250 for the old exit). Morning SPX unchanged
-            break
+        if SPX15 and peak >= entry * 2.0:   # Dec 10 (Titi): "sell at 100 for SPX, but if it pushes past, sell at 200%". All day.
+            # Once SPX reaches +100% the stop locks at +100% (a pullback sells there); if it keeps going, all out at +200%.
+            # (Our SPX trades that reached +100%: Penny's average exit was +82% morning, +56% EOD.)
+            stop = max(stop, entry * 2.0)
+            if "spx100" not in said:
+                said.add("spx100")
+                post(f"{LABEL} +100%\n\nStop locked at +100%. Sells at +200% if it keeps going")
+            if bid >= entry * 3.0:
+                reason = "SPX +200%"
+                break
         if SYM.startswith("SPY") and not CT:   # Dec 9 (Titi): SPY stop, all day: -50% to start, breakeven at +100%,
             # from +200% trail hard 30% below the best. Replaces the older SPY stops above. The opposite-alert tightening
             # and the last-ten-minutes rule still apply.
