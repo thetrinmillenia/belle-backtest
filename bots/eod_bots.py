@@ -71,6 +71,27 @@ def nq_first_candle():
     return (1 if b[0]["c"] >= b[0]["o"] else -1) if b else 0
 
 
+def es_vs_daily_open(m_close):
+    """ES futures: the 30m candle close (5m bar ending at m_close) against the ES daily open (18:00 ET the evening
+    before, the daily candle open on Titi's chart). Returns (dir, close, open) or None."""
+    try:
+        r = requests.get("https://query1.finance.yahoo.com/v8/finance/chart/ES%3DF", params={"interval": "5m", "range": "5d"},
+                         headers={"User-Agent": "Mozilla/5.0"}, timeout=15).json()["chart"]["result"][0]
+        q = r["indicators"]["quote"][0]
+        bars = {}
+        for i, ts in enumerate(r["timestamp"]):
+            if q["open"][i] is not None:
+                t = dt.datetime.fromtimestamp(ts, ET)
+                bars[(t.date(), t.hour * 60 + t.minute)] = (q["open"][i], q["close"][i])
+        prev = max(d0 for d0, m in bars if d0 < day and m == 1080)
+        o = bars[(prev, 1080)][0]
+        c = bars[(day, m_close - 5)][1]
+        return (-1 if c < o else 1), c, o
+    except Exception as e:
+        print("ES daily open failed, using SPY 09:30 open", e)
+        return None
+
+
 def targets(d, px, lv, B):
     ahead = sorted([(v, k) for k, v in lv.items() if (v - px) * d >= MIN_GAP], key=lambda x: abs(x[0] - px))
     if len(ahead) < 2:   # nothing left ahead: the day's high / low
@@ -142,10 +163,16 @@ def run(B, nm):
         if len(sig) < 6:
             return
         done.add(bot)
-        c = sig[-1]["c"]
-        d = -1 if c < day_open else 1
-        why = (f"The {label} 30m candle closed {'below' if d == -1 else 'above'} the day's open "
-               f"(SPX {c * ratio:.1f} vs {day_open * ratio:.1f}), {'puts' if d == -1 else 'calls'} at the {hm(m_entry)} open")
+        es = es_vs_daily_open(m_entry)
+        if es:
+            d, c_es, o_es = es
+            why = (f"The {label} 30m candle closed {'below' if d == -1 else 'above'} the daily open on ES "
+                   f"({c_es:.2f} vs {o_es:.2f}), {'puts' if d == -1 else 'calls'} at the {hm(m_entry)} open")
+        else:
+            c = sig[-1]["c"]
+            d = -1 if c < day_open else 1
+            why = (f"The {label} 30m candle closed {'below' if d == -1 else 'above'} the day's open "
+                   f"(SPX {c * ratio:.1f} vs {day_open * ratio:.1f}), {'puts' if d == -1 else 'calls'} at the {hm(m_entry)} open")
         trade(bot, d, why, sig, [b for b in B if b["m"] < m_entry], m_entry)
 
     hour_rule("ella", 810, 840, "13:30")
