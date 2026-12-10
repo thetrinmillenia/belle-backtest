@@ -180,7 +180,15 @@ export default async function handler(req, res) {
       for (let i = db.length - 1; i >= 0; i--) { const c = db[i].c > db[i].o ? 1 : -1; if (!dTrend) dTrend = c; if (c !== dTrend) break; dCount++; }
       if (dCount < 2) dTrend = 0;
     } catch (e) { dTrend = 0; }
-    const ctr = mins < 900 && dTrend !== 0 && dTrend !== (cp === 'C' ? 1 : -1);   // against the daily trend
+    // Dec 10 (Titi): today counts. If today's SPY candle (open to now) already moves the alert's way, it is NOT a scalp:
+    // the morning puts on Dec 10 were tagged CT after green days while the day was falling, and the -30% stop sold them early.
+    let dToday = 0;
+    try {
+      const tj = await (await fetch(`${DATA}/v2/stocks/SPY/bars?timeframe=1Day&feed=iex&start=${t.y}-${t.m}-${t.d}`, { headers: H() })).json();
+      const tb = (tj.bars || []).find(b => b.t.slice(0, 10) === `${t.y}-${t.m}-${t.d}`);
+      if (tb) dToday = tb.c < tb.o ? -1 : tb.c > tb.o ? 1 : 0;
+    } catch (e) { dToday = 0; }
+    const ctr = mins < 900 && dTrend !== 0 && dTrend !== (cp === 'C' ? 1 : -1) && dToday !== (cp === 'C' ? 1 : -1);   // against the daily trend AND against today
     // Penny rule (Titi, Oct 16): holding one side and Belle fires the other side -> no new trade.
     // Discord still gets the alert; Penny tightens the open trade's stop (signal = empty watchlist penny-flip-C/P-time).
     let holding = null;
