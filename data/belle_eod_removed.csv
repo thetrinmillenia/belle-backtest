@@ -1,0 +1,50 @@
+date,time_et,side,best_pct,dip_pct,close_1559_pct,alert_no,why_removed
+2026-11-17,13:30,CALLS,-4,-21,-98,1,never moved: best +-4%
+2026-11-17,14:15,CALLS,48,-27,-44,3,stalled under +100%: best +48%; came after an alert the other way (chop)
+2026-11-18,13:45,CALLS,-4,-24,-96,2,never moved: best +-4%
+2026-11-18,15:00,CALLS,58,-8,-84,4,stalled under +100%: best +58%; alert #4 of the afternoon (late extras rarely win); came after an alert the other way (chop)
+2026-11-18,15:15,CALLS,18,-15,-91,5,never moved: best +18%; alert #5 of the afternoon (late extras rarely win); came after an alert the other way (chop)
+2026-11-19,13:30,CALLS,42,-26,-97,1,stalled under +100%: best +42%
+2026-11-19,14:00,CALLS,59,-42,-97,3,stalled under +100%: best +59%; came after an alert the other way (chop)
+2026-11-19,15:20,CALLS,-10,-60,-96,6,never moved: best +-10%; alert #6 of the afternoon (late extras rarely win); came after an alert the other way (chop)
+2026-11-20,15:20,CALLS,58,-34,-89,6,stalled under +100%: best +58%; alert #6 of the afternoon (late extras rarely win); came after an alert the other way (chop)
+2026-11-23,13:45,PUTS,10,-32,-98,2,never moved: best +10%
+2026-11-23,14:00,PUTS,-3,-39,-97,3,never moved: best +-3%
+2026-11-23,15:00,CALLS,94,-76,-89,4,"dropped -76% before it ran, best only +94%; alert #4 of the afternoon (late extras rarely win); came after an alert the other way (chop)"
+2026-11-23,15:15,CALLS,48,-58,-94,5,"dropped -58% before it ran, best only +48%; alert #5 of the afternoon (late extras rarely win); came after an alert the other way (chop)"
+2026-11-23,15:30,CALLS,11,-61,-96,6,never moved: best +11%; alert #6 of the afternoon (late extras rarely win); came after an alert the other way (chop)
+2026-11-24,13:30,CALLS,28,-14,-99,1,never moved: best +28%
+2026-11-24,14:00,PUTS,44,-85,-96,3,"dropped -85% before it ran, best only +44%; came after an alert the other way (chop)"
+2026-11-24,15:00,PUTS,65,-10,-95,4,stalled under +100%: best +65%; alert #4 of the afternoon (late extras rarely win); came after an alert the other way (chop)
+2026-11-24,15:30,PUTS,71,-53,-90,6,"dropped -53% before it ran, best only +71%; alert #6 of the afternoon (late extras rarely win); came after an alert the other way (chop)"
+2026-11-25,14:00,PUTS,34,-3,-98,3,stalled under +100%: best +34%; came after an alert the other way (chop)
+2026-11-25,14:05,PUTS,27,-32,-95,4,never moved: best +27%; alert #4 of the afternoon (late extras rarely win); came after an alert the other way (chop)
+2026-11-25,15:00,PUTS,61,-85,-93,5,"dropped -85% before it ran, best only +61%; alert #5 of the afternoon (late extras rarely win); came after an alert the other way (chop)"
+2026-11-25,15:25,CALLS,86,-81,-55,6,"dropped -81% before it ran, best only +86%; alert #6 of the afternoon (late extras rarely win); came after an alert the other way (chop)"
+2026-11-25,15:35,PUTS,49,-41,-92,7,stalled under +100%: best +49%; alert #7 of the afternoon (late extras rarely win); came after an alert the other way (chop)
+2026-11-30,14:00,PUTS,-16,-78,-98,3,never moved: best +-16%
+2026-11-30,15:00,PUTS,68,-24,-97,4,stalled under +100%: best +68%; alert #4 of the afternoon (late extras rarely win)
+2026-11-30,15:10,PUTS,17,-19,-56,5,never moved: best +17%; alert #5 of the afternoon (late extras rarely win)
+2026-12-01,13:40,PUTS,57,0,-97,1,stalled under +100%: best +57%
+2026-12-01,14:05,CALLS,-3,-62,-96,3,never moved: best +-3%; came after an alert the other way (chop)
+2026-12-01,15:25,PUTS,78,-73,-2,5,"dropped -73% before it ran, best only +78%; alert #5 of the afternoon (late extras rarely win); came after an alert the other way (chop)"
+2026-12-02,15:00,CALLS,13,-40,-93,3,never moved: best +13%; came after an alert the other way (chop)
+2026-12-03,13:30,PUTS,96,-26,-95,1,stalled under +100%: best +96%
+2026-12-03,13:45,PUTS,14,-80,-98,2,never moved: best +14%
+2026-12-03,14:01,PUTS,92,-58,-92,3,"dropped -58% before it ran, best only +92%"
+2026-12-03,15:20,PUTS,44,-75,-82,6,"dropped -75% before it ran, best only +44%; alert #6 of the afternoon (late extras rarely win); came after an alert the other way (chop)"
+2026-12-04,13:50,CALLS,32,-56,-62,2,"dropped -56% before it ran, best only +32%; came after an alert the other way (chop)"
+2026-12-04,15:05,CALLS,73,-58,-33,5,"dropped -58% before it ran, best only +73%; alert #5 of the afternoon (late extras rarely win); came after an alert the other way (chop)"
+2026-12-04,15:20,CALLS,73,-70,-99,6,"dropped -70% before it ran, best only +73%; alert #6 of the afternoon (late extras rarely win); came after an alert the other way (chop)"
+2026-12-07,13:30,PUTS,62,-52,-90,1,"dropped -52% before it ran, best only +62%"
+2026-12-07,13:50,PUTS,73,-20,-98,2,stalled under +100%: best +73%
+2026-12-07,14:10,CALLS,7,-31,-88,3,never moved: best +7%; came after an alert the other way (chop)
+2026-12-07,15:10,CALLS,76,-72,-47,6,"dropped -72% before it ran, best only +76%; alert #6 of the afternoon (late extras rarely win); came after an alert the other way (chop)"
+2026-12-08,14:20,CALLS,45,0,-98,3,stalled under +100%: best +45%
+2026-12-08,14:24,CALLS,36,-73,-86,4,"dropped -73% before it ran, best only +36%; alert #4 of the afternoon (late extras rarely win)"
+2026-12-08,15:20,PUTS,64,-73,0,6,"dropped -73% before it ran, best only +64%; alert #6 of the afternoon (late extras rarely win); came after an alert the other way (chop)"
+2026-12-08,15:45,CALLS,14,-57,-96,7,never moved: best +14%; alert #7 of the afternoon (late extras rarely win); came after an alert the other way (chop)
+2026-12-09,13:30,CALLS,14,-7,-90,1,never moved: best +14%
+2026-12-09,13:55,CALLS,7,-7,-98,3,never moved: best +7%; came after an alert the other way (chop)
+2026-12-09,13:59,CALLS,-6,-60,-97,4,never moved: best +-6%; alert #4 of the afternoon (late extras rarely win); came after an alert the other way (chop)
+2026-12-09,15:30,PUTS,-4,-71,-98,8,never moved: best +-4%; alert #8 of the afternoon (late extras rarely win); came after an alert the other way (chop)
