@@ -5,9 +5,8 @@
   ESME EOD  15:50 ET: the 15:50 algo. Direction = NQ's first 5m candle of the day (QQQ 09:30 bar, green = calls).
             Entry at the 15:45 candle close (15:49:30 ET), held to the close (Penny's late rule: -50% stop, out 15:59).
 
-  EVIE EOD  13:30 to 15:55 ET: Titi's own EOD setups (bots/eod_setups.py). SWEEP trades (low / high of day sweep with
-            a 2x wick, then a 5m close back past its 0.5), at most 2 a day. FLAG breaks are scanned and logged only
-            (backtest: 6 of 20 reached Target 1) until Titi okays them.
+  EVIE EOD  13:30 to 15:55 ET: Titi's own EOD setups (bots/eod_setups.py). every SWEEP and FLAG it finds is traded
+            (Dec 10, Titi: "NO SKIPPING ALLOW EOD"). Safety cap 4 a day.
 
 Every bot trades every day (no skips). Targets for every alert are the shared levels: PDH, PDL, PDC, PD 50% and the
 weekly open, shown for SPX and SPY with the stop. Penny buys 1 SPX + 3 SPY on the Alpaca PAPER account and her manager
@@ -203,16 +202,13 @@ evie = {"n": 0, "dirs": [], "seen": -1, "hist": None, "lv": None}
 
 
 def run_evie(B):
-    if not B or B[-1]["m"] == evie["seen"] or evie["n"] >= 2 or not (810 <= B[-1]["m"] <= 950):
+    if not B or B[-1]["m"] == evie["seen"] or evie["n"] >= 4 or not (810 <= B[-1]["m"] <= 950):
         return
     evie["seen"] = B[-1]["m"]
     if evie["hist"] is None:
         evie["hist"], evie["lv"] = hist_closes(), levels()
     s = scan(B, evie["hist"], evie["lv"], None, evie["dirs"])
     if not s:
-        return
-    if s["type"] != "SWEEP":
-        print("EVIE scan only (not traded):", s["type"], s["why"], s["targets"])
         return
     evie["n"] += 1
     evie["dirs"].append(s["dir"])

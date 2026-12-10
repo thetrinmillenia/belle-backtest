@@ -10,8 +10,8 @@
          Target: the 1H CE (the middle of the last finished 1H candle) when it is ahead, then the shared levels.
   NEWS   (Dec 9 FOMC): after a red news candle, a sweep that makes a new low (high) of day trades back toward the
          news candle: its middle is added as a target.
-  CHOP   (EOD cleanup, 31 of 49 losing Belle EOD alerts): a FLAG that flips the afternoon's earlier direction is not
-         taken; only a SWEEP may flip it.
+  CHOP   (EOD cleanup, 31 of 49 losing Belle EOD alerts were flips): a FLAG that flips the afternoon's direction is
+         noted in the post, never skipped (Titi, Dec 10: no EOD skips).
   TARGET Every setup needs a target at least 0.30 SPY ahead or it is not a trade.
 """
 
@@ -103,9 +103,8 @@ def scan(B, hist_closes, lv, news_m=None, taken=()):
                 out = {"type": "FLAG", "dir": 1, "stop": flo - 0.05, "sig": flag,
                        "why": f"5m bull flag break: {up:.2f} pole, {fl} candle flag {flo:.2f} to {fh:.2f}, closed over it, over the 50 EMA"}
                 break
-        if out and taken and out["dir"] not in taken:
-            print("CHOP: flag against the afternoon's earlier trade, not taken:", out["why"])
-            out = None
+        if out and taken and out["dir"] not in taken:   # Dec 10 (Titi): no EOD skips, the flip is only noted
+            out["why"] += " (flips the afternoon's earlier direction)"
     if not out:
         return None
 
