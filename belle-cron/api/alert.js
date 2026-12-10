@@ -347,7 +347,7 @@ export default async function handler(req, res) {
       if (!w4Stop && mins >= 900 && !/(HOD|LOD) sweep/.test(String(a.why || ''))) {   // Nov 30 (Titi): the high / low of day sweep is not part of the Window 4 limit
         try {
           const od = await (await fetch(`${TRADE}/v2/orders?status=all&after=${t.y}-${t.m}-${t.d}T12:00:00Z&direction=asc&limit=500`, { headers: H() })).json();
-          const buys = (Array.isArray(od) ? od : []).filter(o => o.side === 'buy' && /^penny-/.test(String(o.client_order_id || '')) && !/^penny-(ella|eden|esme|orb)-/.test(String(o.client_order_id || '')) && Number(o.filled_qty) > 0).map(o => { const e = et(new Date(o.created_at)); return e.h * 60 + e.min; }).filter(m => m >= 900);
+          const buys = (Array.isArray(od) ? od : []).filter(o => o.side === 'buy' && /^penny-/.test(String(o.client_order_id || '')) && !/^penny-(ella|eden|esme|evie\d?|orb)-/.test(String(o.client_order_id || '')) && Number(o.filled_qty) > 0).map(o => { const e = et(new Date(o.created_at)); return e.h * 60 + e.min; }).filter(m => m >= 900);
           const entries = []; for (const m of buys) if (!entries.length || m - entries[entries.length - 1] >= 5) entries.push(m);
           if (entries.length >= W4_MAX) w4Stop = `Window 4 limit: ${W4_MAX} trades already, no new trade`;
           else if (entries.length && mins - entries[entries.length - 1] < GAP_MIN) w4Stop = `Window 4: last trade ${mins - entries[entries.length - 1]} minutes ago, ${GAP_MIN} minute gap`;

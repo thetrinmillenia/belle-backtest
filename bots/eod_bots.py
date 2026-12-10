@@ -5,6 +5,10 @@
   ESME EOD  15:50 ET: the 15:50 algo. Direction = NQ's first 5m candle of the day (QQQ 09:30 bar, green = calls).
             Entry at the 15:45 candle close (15:49:30 ET), held to the close (Penny's late rule: -50% stop, out 15:59).
 
+  EVIE EOD  13:30 to 15:55 ET: Titi's own EOD setups (bots/eod_setups.py). SWEEP trades (low / high of day sweep with
+            a 2x wick, then a 5m close back past its 0.5), at most 2 a day. FLAG breaks are scanned and logged only
+            (backtest: 6 of 20 reached Target 1) until Titi okays them.
+
 Every bot trades every day (no skips). Targets for every alert are the shared levels: PDH, PDL, PDC, PD 50% and the
 weekly open, shown for SPX and SPY with the stop. Penny buys 1 SPX + 3 SPY on the Alpaca PAPER account and her manager
 runs the exits (label "... EOD", so Penny's EOD rules apply). The entry post goes to the EOD Discord channel
@@ -16,6 +20,8 @@ import sys
 import time
 
 import requests
+
+from eod_setups import scan
 
 from penny_common import (DATA, DRY, ET, H, REPLAY, _daily_spy, already_traded, buy, ct, dispatch, et, hm, market_day, now, pick,
                           spx_ratio, spy_bars, tick)
@@ -74,14 +80,15 @@ def targets(d, px, lv, B):
     return ahead[:2]
 
 
-def trade(bot, d, why, sig, B, m_entry):
-    if not DRY and already_traded(bot, day):
+def trade(bot, d, why, sig, B, m_entry, stop=None, T=None, bot_tag=None):
+    tag = bot_tag or bot
+    if not DRY and already_traded(tag, day):
         print(f"{bot}: already traded today")
         return
     px = B[-1]["c"]
     lv = levels()
-    T = targets(d, px, lv, B)
-    stop = min(b["l"] for b in sig) - 0.05 if d == 1 else max(b["h"] for b in sig) + 0.05
+    T = T or targets(d, px, lv, B)
+    stop = stop if stop is not None else min(b["l"] for b in sig) - 0.05 if d == 1 else max(b["h"] for b in sig) + 0.05
     side, cp = ("CALLS", "C") if d == 1 else ("PUTS", "P")
     name = bot.upper() + " EOD"
     spx_k, spy_k = int(round(px * ratio / 5) * 5), int(round(px))
@@ -94,21 +101,21 @@ def trade(bot, d, why, sig, B, m_entry):
         c = pick(day, "SPXW", cp, px * ratio, SPX_MIN, SPX_MAX, 5)
         if c:
             lim = tick(c["ask"], "SPX")
-            oid = buy(bot, c["sym"], 1, lim, "SPX")
+            oid = buy(tag, c["sym"], 1, lim, "SPX")
             if oid:
                 spx_k = int(c["k"])
                 notes.append(f"bought 1 SPX {spx_k}{cp} at {lim:.2f}")
-                dispatch(bot, oid, c["sym"], f"SPX {spx_k}{cp} {name}", side, stop, t1, why)
+                dispatch(tag, oid, c["sym"], f"SPX {spx_k}{cp} {name}", side, stop, t1, why)
         else:
             notes.append(f"SPX: nothing between ${SPX_MIN:.2f} and ${SPX_MAX:.2f}")
         y = pick(day, "SPY", cp, px, SPY_MIN, SPY_MAX, 1)
         if y:
             lim = tick(y["ask"], "SPY")
-            oid = buy(bot, y["sym"], SPY_QTY, lim, "SPY")
+            oid = buy(tag, y["sym"], SPY_QTY, lim, "SPY")
             if oid:
                 spy_k = int(y["k"])
                 notes.append(f"bought {SPY_QTY} SPY {spy_k}{cp} at {lim:.2f}")
-                dispatch(bot, oid, y["sym"], f"SPY {spy_k}{cp} {name}", side, stop, t1, why)
+                dispatch(tag, oid, y["sym"], f"SPY {spy_k}{cp} {name}", side, stop, t1, why)
         else:
             notes.append(f"SPY: nothing between ${SPY_MIN:.2f} and ${SPY_MAX:.2f}")
     tl = [f"Target {i + 1}:  {k}  SPX {v * ratio:.1f}  |  SPY {v:.2f}" for i, (v, k) in enumerate(T)] or ["Target:  none ahead"]
@@ -151,20 +158,63 @@ def run(B, nm):
         trade("esme", d, why, sig, [b for b in B if b["m"] < 950], 950)
 
 
+def hist_closes():
+    out = []
+    for k in range(1, 6):
+        d0 = day - dt.timedelta(days=k)
+        if d0.weekday() < 5:
+            try:
+                out = [b["c"] for b in spy_bars(d0)] + out
+            except Exception:
+                pass
+        if len(out) >= 150:
+            break
+    return out
+
+
+evie = {"n": 0, "dirs": [], "seen": -1, "hist": None, "lv": None}
+
+
+def run_evie(B):
+    if not B or B[-1]["m"] == evie["seen"] or evie["n"] >= 2 or not (810 <= B[-1]["m"] <= 950):
+        return
+    evie["seen"] = B[-1]["m"]
+    if evie["hist"] is None:
+        evie["hist"], evie["lv"] = hist_closes(), levels()
+    s = scan(B, evie["hist"], evie["lv"], None, evie["dirs"])
+    if not s:
+        return
+    if s["type"] != "SWEEP":
+        print("EVIE scan only (not traded):", s["type"], s["why"], s["targets"])
+        return
+    evie["n"] += 1
+    evie["dirs"].append(s["dir"])
+    sig = [s["sig"]] if isinstance(s["sig"], dict) else s["sig"]
+    trade("evie", s["dir"], s["why"], sig, B, B[-1]["m"] + 5, stop=s["stop"], T=s["targets"], bot_tag=f"evie{evie['n']}")
+
+
 done = set()
 if REPLAY:
     allb = spy_bars(day)
-    for nm in (840, 900, 950):
-        run([b for b in allb if b["m"] + 5 <= nm], nm)
+    for nm in range(815, 960, 5):
+        Bn = [b for b in allb if b["m"] + 5 <= nm]
+        run_evie(Bn)
+        if nm in (840, 900, 950):
+            run(Bn, nm)
     print("replay done")
     sys.exit(0)
 
 while True:
     n = now()
     nm = n.hour * 60 + n.minute
-    if nm >= 956 or len(done) == 3:
+    if nm >= 956:
         break
     sec = nm * 60 + n.second
+    if 815 <= nm <= 955 and n.second >= 5 and nm % 5 == 0 and evie["seen"] != nm - 5:
+        try:
+            run_evie([b for b in spy_bars(day) if b["m"] + 5 <= nm])
+        except Exception as e:
+            print("evie scan failed", e)
     if not (sec >= 840 * 60 and "ella" not in done) and not (sec >= 900 * 60 and "eden" not in done) \
             and not (sec >= 949 * 60 + 30 and "esme" not in done):
         time.sleep(5)
