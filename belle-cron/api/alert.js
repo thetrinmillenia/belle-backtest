@@ -308,7 +308,7 @@ export default async function handler(req, res) {
     // Dec 10 (Titi): Belle owns only the 15:30 slot in the EOD. 14:00, 15:00 and 15:50 belong to the EOD bots
     // (Ella, Eden, Esme EOD, bots/eod_bots.py), so Penny buys Belle's EOD alerts from 15:15 to 15:45 ET only.
     // Dec 10, 09:35 ET (Titi): Belle stops at lunch. The afternoon belongs to the three EOD bots (Ella 14:00, Eden 15:00, Esme 15:50).
-    const BELLE_MORNING_ONLY = true;
+    const BELLE_MORNING_ONLY = false;   // Dec 10, 15:35 ET (Titi): Belle trades the afternoon again (her trade worked), fewer of them (cap below)
     if (BELLE_MORNING_ONLY && !eodDrop && mins > 750) eodDrop = 'EOD hold: Belle trades the morning only, the EOD bots own the afternoon';
     // Pearl (LIVE, Titi Oct 25): Window 1 (10:00 to 11:30 ET) and EOD (15:00 to 15:50 ET), calls and puts.
   // Pearl checks PEARL_ON and all her own rules (1 contract, $150 max, 1 loss and done). Penny's rules do not apply to her.
@@ -353,6 +353,18 @@ export default async function handler(req, res) {
       try { const pos = await (await fetch(`${TRADE}/v2/positions`, { headers: H() })).json(); held = new Set((Array.isArray(pos) ? pos : []).map(p => p.symbol)); } catch (e) { }
       // Nov 20 (Titi): Window 4 limit. 2 entries at most from 15:00 ET, 15 minutes apart. SPX + SPY bought together count as one entry.
       let w4Stop = eodDrop;
+      // Dec 10 (Titi): "LESS trades". Belle's afternoon (after 12:30 ET): at most 2 trades, at least 30 minutes apart.
+      // The EOD bots (Ella, Eden, Esme) and the ORB are not counted. No exceptions.
+      const PM_MAX = 2, PM_GAP = 30;
+      if (!w4Stop && mins > 750) {
+        try {
+          const od = await (await fetch(`${TRADE}/v2/orders?status=all&after=${t.y}-${t.m}-${t.d}T12:00:00Z&direction=asc&limit=500`, { headers: H() })).json();
+          const pm = (Array.isArray(od) ? od : []).filter(o => o.side === 'buy' && /^penny-/.test(String(o.client_order_id || '')) && !/^penny-(ella|eden|esme|evie\d?|orb)-/.test(String(o.client_order_id || '')) && Number(o.filled_qty) > 0).map(o => { const e = et(new Date(o.created_at)); return e.h * 60 + e.min; }).filter(m => m > 750);
+          const ent = []; for (const m of pm) if (!ent.length || m - ent[ent.length - 1] >= 5) ent.push(m);
+          if (ent.length >= PM_MAX) w4Stop = `EOD hold: Belle's afternoon limit, ${PM_MAX} trades already`;
+          else if (ent.length && mins - ent[ent.length - 1] < PM_GAP) w4Stop = `EOD hold: Belle's last afternoon trade was ${mins - ent[ent.length - 1]} minutes ago, ${PM_GAP} minute gap`;
+        } catch (e) { /* keep trading if the count fails */ }
+      }
       if (!w4Stop && mins >= 900 && !/(HOD|LOD) sweep/.test(String(a.why || ''))) {   // Nov 30 (Titi): the high / low of day sweep is not part of the Window 4 limit
         try {
           const od = await (await fetch(`${TRADE}/v2/orders?status=all&after=${t.y}-${t.m}-${t.d}T12:00:00Z&direction=asc&limit=500`, { headers: H() })).json();
