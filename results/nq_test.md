@@ -69,3 +69,9 @@ Points (NQ, 15:45 to 16:00): first candle rule +265. With-the-day rule (15:45 ab
 
 First candle AGREES with the open vs the 1H 50/200 EMAs: **8 of 21** right, +35 NQ pts.
 First candle AGAINST the EMAs: 8 of 15 right, +286 pts.
+
+## Daily 14/50/200 EMAs at the open
+
+- agree: 7 of 14 right at the close, +165 NQ pts, best move 10+ pts her way on 9 of 14 days
+- against: 4 of 13 right at the close, +17 NQ pts, best move 10+ pts her way on 6 of 13 days
+- all: 22 of 48 right at the close, +265 NQ pts, best move 10+ pts her way on 25 of 48 days
