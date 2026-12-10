@@ -1,0 +1,34 @@
+name: EOD bots (Ella 14:00, Eden 15:00, Esme 15:50)
+# Starts about 13:35 ET (12:35 CT) on weekdays, backup 13:50 ET; one run covers all three slots until 15:56 ET.
+on:
+  schedule:
+    - cron: "35,50 17,18 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      replay:
+        description: "Test date YYYY-MM-DD (prints only, no orders, no Discord). Empty = live"
+        default: ""
+concurrency:
+  group: eod-bots
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: write
+jobs:
+  eod:
+    runs-on: ubuntu-latest
+    timeout-minutes: 160
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests
+      - run: python bots/eod_bots.py
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          EOD_WEBHOOK_URL: ${{ secrets.EOD_WEBHOOK_URL }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPLAY: ${{ github.event.inputs.replay }}

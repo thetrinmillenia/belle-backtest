@@ -1,0 +1,181 @@
+"""THE EOD BOTS (Titi, Dec 10 2026). One GitHub run from about 13:35 ET covers all three slots, so Belle only owns 15:30.
+
+  ELLA EOD  14:00 ET: the 13:30 30m candle closes below the day's open -> PUTS at the 14:00 open, above -> CALLS.
+  EDEN EOD  15:00 ET: same rule one hour later, the 14:30 30m candle against the day's open, entry at the 15:00 open.
+  ESME EOD  15:50 ET: the 15:50 algo. Direction = NQ's first 5m candle of the day (QQQ 09:30 bar, green = calls).
+            Entry at the 15:45 candle close (15:49:30 ET), held to the close (Penny's late rule: -50% stop, out 15:59).
+
+Every bot trades every day (no skips). Targets for every alert are the shared levels: PDH, PDL, PDC, PD 50% and the
+weekly open, shown for SPX and SPY with the stop. Penny buys 1 SPX + 3 SPY on the Alpaca PAPER account and her manager
+runs the exits (label "... EOD", so Penny's EOD rules apply). The entry post goes to the EOD Discord channel
+(EOD_WEBHOOK_URL); until Titi adds that webhook the entry post prints to the GitHub log only.
+"""
+import datetime as dt
+import os
+import sys
+import time
+
+import requests
+
+from penny_common import (DATA, DRY, ET, H, REPLAY, _daily_spy, already_traded, buy, ct, dispatch, et, hm, market_day, now, pick,
+                          spx_ratio, spy_bars, tick)
+
+EOD_HOOK = os.environ.get("EOD_WEBHOOK_URL", "").strip()
+SPX_MIN, SPX_MAX = 1.00, 2.50   # same band as the relay EOD ($100 to $250)
+SPY_MIN, SPY_MAX = 0.19, 0.60
+SPY_QTY = 3
+MIN_GAP = 0.30                  # a target must be at least 0.30 SPY (about 3 SPX points) ahead
+
+n0 = now()
+if not REPLAY and not DRY and not (13 <= n0.hour <= 15):
+    print("eod bots: outside 13:00 to 15:59 ET, skipping")
+    sys.exit(0)
+day = market_day(n0.hour if not REPLAY else 13, "eod")
+ratio = spx_ratio(day)
+
+
+def post(text):
+    print(text)
+    if EOD_HOOK and not REPLAY:
+        try:
+            requests.post(EOD_HOOK, json={"content": text[:1900]}, timeout=10)
+        except Exception as e:
+            print("discord failed", e)
+
+
+def levels():
+    """Shared target levels in SPY: PDH, PDL, PDC, PD 50%, weekly open."""
+    d = _daily_spy(day)
+    out = {}
+    if d:
+        p = d[-1]
+        out.update({"PDH": p["h"], "PDL": p["l"], "PDC": p["c"], "PD 50%": (p["h"] + p["l"]) / 2})
+        monday = day - dt.timedelta(days=day.weekday())
+        wk = [b for b in d if et(b["t"]).date() >= monday]
+        if wk:
+            out["Weekly open"] = wk[0]["o"]
+    return out
+
+
+def nq_first_candle():
+    """QQQ 09:30 5m candle: 1 green, -1 red (stand-in for NQ's first 5m candle)."""
+    start = dt.datetime.combine(day, dt.time(9, 30), ET)
+    b = requests.get(f"{DATA}/v2/stocks/QQQ/bars", headers=H, timeout=15,
+                     params={"timeframe": "5Min", "start": start.isoformat(), "limit": 1, "feed": "iex"}).json().get("bars") or []
+    return (1 if b[0]["c"] >= b[0]["o"] else -1) if b else 0
+
+
+def targets(d, px, lv, B):
+    ahead = sorted([(v, k) for k, v in lv.items() if (v - px) * d >= MIN_GAP], key=lambda x: abs(x[0] - px))
+    if len(ahead) < 2:   # nothing left ahead: the day's high / low
+        ext = max(b["h"] for b in B) if d == 1 else min(b["l"] for b in B)
+        if (ext - px) * d >= MIN_GAP and all(abs(ext - a[0]) > 0.05 for a in ahead):
+            ahead.append((ext, "HOD" if d == 1 else "LOD"))
+    return ahead[:2]
+
+
+def trade(bot, d, why, sig, B, m_entry):
+    if not DRY and already_traded(bot, day):
+        print(f"{bot}: already traded today")
+        return
+    px = B[-1]["c"]
+    lv = levels()
+    T = targets(d, px, lv, B)
+    stop = min(b["l"] for b in sig) - 0.05 if d == 1 else max(b["h"] for b in sig) + 0.05
+    side, cp = ("CALLS", "C") if d == 1 else ("PUTS", "P")
+    name = bot.upper() + " EOD"
+    spx_k, spy_k = int(round(px * ratio / 5) * 5), int(round(px))
+    notes = []
+    t1 = T[0][0] if T else px + d * 1.0
+    t2 = T[1][0] if len(T) > 1 else None
+    if DRY:
+        notes.append("test run, no orders")
+    else:
+        c = pick(day, "SPXW", cp, px * ratio, SPX_MIN, SPX_MAX, 5)
+        if c:
+            lim = tick(c["ask"], "SPX")
+            oid = buy(bot, c["sym"], 1, lim, "SPX")
+            if oid:
+                spx_k = int(c["k"])
+                notes.append(f"bought 1 SPX {spx_k}{cp} at {lim:.2f}")
+                dispatch(bot, oid, c["sym"], f"SPX {spx_k}{cp} {name}", side, stop, t1, why)
+        else:
+            notes.append(f"SPX: nothing between ${SPX_MIN:.2f} and ${SPX_MAX:.2f}")
+        y = pick(day, "SPY", cp, px, SPY_MIN, SPY_MAX, 1)
+        if y:
+            lim = tick(y["ask"], "SPY")
+            oid = buy(bot, y["sym"], SPY_QTY, lim, "SPY")
+            if oid:
+                spy_k = int(y["k"])
+                notes.append(f"bought {SPY_QTY} SPY {spy_k}{cp} at {lim:.2f}")
+                dispatch(bot, oid, y["sym"], f"SPY {spy_k}{cp} {name}", side, stop, t1, why)
+        else:
+            notes.append(f"SPY: nothing between ${SPY_MIN:.2f} and ${SPY_MAX:.2f}")
+    tl = [f"Target {i + 1}:  {k}  SPX {v * ratio:.1f}  |  SPY {v:.2f}" for i, (v, k) in enumerate(T)] or ["Target:  none ahead"]
+    msg = [f"**{name}  {side}  {hm(m_entry)} ET ({ct(m_entry)} CT)**",
+           f"Strike:  SPX {spx_k}{cp}  |  SPY {spy_k}{cp}",
+           f"Entry:  SPX {px * ratio:.1f}  |  SPY {px:.2f}",
+           *tl,
+           f"Stop:  SPX {stop * ratio:.1f}  |  SPY {stop:.2f}" + ("  (held to the close, -50% on the option)" if bot == "esme" else ""),
+           f"Why:  {why}",
+           "PENNY:  " + ("\n".join(notes) or "no trade")]
+    post("\n".join(msg))
+    print("targets", T, "t2", t2)
+
+
+def run(B, nm):
+    if len(B) < 2:
+        return
+    day_open = B[0]["o"]
+
+    def hour_rule(bot, m_sig, m_entry, label):
+        if bot in done or nm < m_entry:
+            return
+        sig = [b for b in B if m_sig <= b["m"] < m_sig + 30]
+        if len(sig) < 6:
+            return
+        done.add(bot)
+        c = sig[-1]["c"]
+        d = -1 if c < day_open else 1
+        why = (f"The {label} 30m candle closed {'below' if d == -1 else 'above'} the day's open "
+               f"(SPX {c * ratio:.1f} vs {day_open * ratio:.1f}), {'puts' if d == -1 else 'calls'} at the {hm(m_entry)} open")
+        trade(bot, d, why, sig, [b for b in B if b["m"] < m_entry], m_entry)
+
+    hour_rule("ella", 810, 840, "13:30")
+    hour_rule("eden", 870, 900, "14:30")
+    if "esme" not in done and (nm >= 950 or (REPLAY and nm >= 950)):
+        done.add("esme")
+        d = nq_first_candle() or (1 if B[-1]["c"] >= day_open else -1)
+        sig = [b for b in B if 945 <= b["m"] < 950] or B[-1:]
+        why = f"15:50 algo: NQ's first 5m candle was {'green, calls' if d == 1 else 'red, puts'}, holding to the close"
+        trade("esme", d, why, sig, [b for b in B if b["m"] < 950], 950)
+
+
+done = set()
+if REPLAY:
+    allb = spy_bars(day)
+    for nm in (840, 900, 950):
+        run([b for b in allb if b["m"] + 5 <= nm], nm)
+    print("replay done")
+    sys.exit(0)
+
+while True:
+    n = now()
+    nm = n.hour * 60 + n.minute
+    if nm >= 956 or len(done) == 3:
+        break
+    sec = nm * 60 + n.second
+    if not (sec >= 840 * 60 and "ella" not in done) and not (sec >= 900 * 60 and "eden" not in done) \
+            and not (sec >= 949 * 60 + 30 and "esme" not in done):
+        time.sleep(5)
+        continue
+    try:
+        B = spy_bars(day)
+    except Exception as e:
+        print("bars failed", e)
+        time.sleep(10)
+        continue
+    # Esme enters 30 seconds before the 15:45 candle closes
+    run([b for b in B if b["m"] + 5 <= max(nm, 950 if sec >= 949 * 60 + 30 else nm)], max(nm, 950) if sec >= 949 * 60 + 30 else nm)
+    time.sleep(5)
+print("done", sorted(done))
