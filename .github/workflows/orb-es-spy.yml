@@ -1,0 +1,18 @@
+name: ORB ES vs SPY test
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install requests && python tools/orb_es_vs_spy.py
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      - run: |
+          git config user.name orb-es-spy; git config user.email actions@users.noreply.github.com
+          git add results/orb_es_vs_spy.md; git commit -m "ORB ES vs SPY test" || exit 0; git pull --rebase; git push
