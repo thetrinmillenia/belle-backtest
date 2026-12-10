@@ -44,3 +44,48 @@ for day in days:
     wdn += 1; wd += mv * w > 0; wdp += mv * w
 extra = f"\n\nPoints (NQ, 15:45 to 16:00): first candle rule {pts:+.0f}. With-the-day rule (15:45 above/below the 09:30 open): {wd} of {wdn} right, {wdp:+.0f} pts."
 open("results/nq_test.md", "a").write(extra); print(extra)
+
+# Dec 10 (Titi): "it worked every day this week" + "higher structure: under the EMAs at the daily open".
+# 1) this week in detail: the 15:50 5m candle alone, and the best move in the trade's direction after the 15:45 close (she sells at peaks)
+# 2) EMA filter: at 09:30, NQ under (over) its 1H 50 and 200 EMAs; trade only when the first candle agrees.
+allm = sorted((dt.datetime.combine(d, dt.time(0), ET) + dt.timedelta(minutes=m), v) for d in D for m, v in D[d].items())
+hc, hrs, cur = [], [], None
+for t, v in allm:
+    h = t.replace(minute=0)
+    if h != cur:
+        if cur is not None: hc.append(last); hrs.append(cur)
+        cur = h
+    last = v["c"]
+def emas_at(t):
+    c = [x for x, h in zip(hc, hrs) if h < t]
+    def e(n):
+        k, z = 2 / (n + 1), None
+        for x in c: z = x if z is None else x * k + z * (1 - k)
+        return z
+    return e(50), e(200)
+wk = []; f = [0, 0, 0.0]; fa = [0, 0, 0.0]
+for day in days:
+    b = D[day]
+    if day.weekday() > 4 or not all(m in b for m in (570, 945, 950, 955)): continue
+    d = 1 if b[570]["c"] >= b[570]["o"] else -1
+    e50, e200 = emas_at(dt.datetime.combine(day, dt.time(9, 30), ET))
+    o = b[570]["o"]
+    st = 1 if (e50 and e200 and o > e50 and o > e200) else (-1 if (e50 and e200 and o < e50 and o < e200) else 0)
+    entry = b[945]["c"]
+    path = [b[m] for m in (950, 955) if m in b]
+    mfe = max((x["c"] - entry) * d for x in path)
+    c50 = b[950]["c"] - b[950]["o"]
+    mv = b[955]["c"] - entry
+    if st == d:
+        f[0] += 1; f[1] += mv * d > 0; f[2] += mv * d
+    elif st == 0:
+        pass
+    else:
+        fa[0] += 1; fa[1] += mv * d > 0; fa[2] += mv * d
+    if day >= dt.date(2026, 12, 7):
+        wk.append(f"| {day} | {'green' if d == 1 else 'red'} | {'over' if st == 1 else 'under' if st == -1 else 'mixed'} | {c50:+.1f} | {mv:+.1f} | {mfe:+.1f} |")
+extra2 = ("\n\n## This week\n\n| day | 09:30 candle | open vs 1H 50/200 EMA | 15:50 candle | 15:45 close to 16:00 | best move her way |\n|---|---|---|---|---|---|\n"
+          + "\n".join(wk) +
+          f"\n\n## Higher structure filter\n\nFirst candle AGREES with the open vs the 1H 50/200 EMAs: **{f[1]} of {f[0]}** right, {f[2]:+.0f} NQ pts."
+          f"\nFirst candle AGAINST the EMAs: {fa[1]} of {fa[0]} right, {fa[2]:+.0f} pts.")
+open("results/nq_test.md", "a").write(extra2); print(extra2)
