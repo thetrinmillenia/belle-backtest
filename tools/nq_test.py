@@ -89,3 +89,27 @@ extra2 = ("\n\n## This week\n\n| day | 09:30 candle | open vs 1H 50/200 EMA | 15
           f"\n\n## Higher structure filter\n\nFirst candle AGREES with the open vs the 1H 50/200 EMAs: **{f[1]} of {f[0]}** right, {f[2]:+.0f} NQ pts."
           f"\nFirst candle AGAINST the EMAs: {fa[1]} of {fa[0]} right, {fa[2]:+.0f} pts.")
 open("results/nq_test.md", "a").write(extra2); print(extra2)
+
+# Daily EMAs (14 / 50 / 200 on the NQ daily chart) at the daily open, and the peak measure on every day
+r2 = requests.get("https://query1.finance.yahoo.com/v8/finance/chart/NQ%3DF", params={"interval": "1d", "range": "2y"},
+                  headers={"User-Agent": "Mozilla/5.0"}, timeout=30).json()["chart"]["result"][0]
+dc = [(dt.datetime.fromtimestamp(t, ET).date(), c) for t, c in zip(r2["timestamp"], r2["indicators"]["quote"][0]["close"]) if c]
+def dema(day, n):
+    k, z = 2 / (n + 1), None
+    for d0, c in dc:
+        if d0 >= day: break
+        z = c if z is None else c * k + z * (1 - k)
+    return z
+rows3 = {"agree": [0, 0, 0.0, 0], "against": [0, 0, 0.0, 0], "all": [0, 0, 0.0, 0]}
+for day in days:
+    b = D[day]
+    if day.weekday() > 4 or not all(m in b for m in (570, 945, 950, 955)): continue
+    d = 1 if b[570]["c"] >= b[570]["o"] else -1
+    o = b[570]["o"]; es = [dema(day, n) for n in (14, 50, 200)]
+    st = 1 if all(o > e for e in es) else (-1 if all(o < e for e in es) else 0)
+    mv = b[955]["c"] - b[945]["c"]; mfe = max((b[m]["c"] - b[945]["c"]) * d for m in (950, 955))
+    for k in (["all"] + (["agree"] if st == d else ["against"] if st == -d else [])):
+        x = rows3[k]; x[0] += 1; x[1] += mv * d > 0; x[2] += mv * d; x[3] += mfe >= 10
+extra3 = "\n\n## Daily 14/50/200 EMAs at the open\n\n" + "\n".join(
+    f"- {k}: {x[1]} of {x[0]} right at the close, {x[2]:+.0f} NQ pts, best move 10+ pts her way on {x[3]} of {x[0]} days" for k, x in rows3.items())
+open("results/nq_test.md", "a").write(extra3); print(extra3)
