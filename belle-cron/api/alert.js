@@ -297,6 +297,10 @@ export default async function handler(req, res) {
         } catch (e) { }
       }
     }
+    // Dec 10 (Titi): Belle owns only the 15:30 slot in the EOD. 14:00, 15:00 and 15:50 belong to the EOD bots
+    // (Ella, Eden, Esme EOD, bots/eod_bots.py), so Penny buys Belle's EOD alerts from 15:15 to 15:45 ET only.
+    const BELLE_1530_ONLY = true;
+    if (BELLE_1530_ONLY && !eodDrop && mins >= 810 && mins <= 957 && !(mins >= 915 && mins <= 945)) eodDrop = 'EOD hold: Belle owns the 15:30 slot only (14:00, 15:00 and 15:50 are the EOD bots)';
     // Pearl (LIVE, Titi Oct 25): Window 1 (10:00 to 11:30 ET) and EOD (15:00 to 15:50 ET), calls and puts.
   // Pearl checks PEARL_ON and all her own rules (1 contract, $150 max, 1 loss and done). Penny's rules do not apply to her.
   if (inWin && !eodDrop && ((mins >= 600 && mins <= 690) || (mins >= 810 && !eodNoCalls)) && process.env.GITHUB_TOKEN) {   // Pearl follows the Window 3 call rule too
@@ -343,7 +347,7 @@ export default async function handler(req, res) {
       if (!w4Stop && mins >= 900 && !/(HOD|LOD) sweep/.test(String(a.why || ''))) {   // Nov 30 (Titi): the high / low of day sweep is not part of the Window 4 limit
         try {
           const od = await (await fetch(`${TRADE}/v2/orders?status=all&after=${t.y}-${t.m}-${t.d}T12:00:00Z&direction=asc&limit=500`, { headers: H() })).json();
-          const buys = (Array.isArray(od) ? od : []).filter(o => o.side === 'buy' && /^penny-/.test(String(o.client_order_id || '')) && Number(o.filled_qty) > 0).map(o => { const e = et(new Date(o.created_at)); return e.h * 60 + e.min; }).filter(m => m >= 900);
+          const buys = (Array.isArray(od) ? od : []).filter(o => o.side === 'buy' && /^penny-/.test(String(o.client_order_id || '')) && !/^penny-(ella|eden|esme|orb)-/.test(String(o.client_order_id || '')) && Number(o.filled_qty) > 0).map(o => { const e = et(new Date(o.created_at)); return e.h * 60 + e.min; }).filter(m => m >= 900);
           const entries = []; for (const m of buys) if (!entries.length || m - entries[entries.length - 1] >= 5) entries.push(m);
           if (entries.length >= W4_MAX) w4Stop = `Window 4 limit: ${W4_MAX} trades already, no new trade`;
           else if (entries.length && mins - entries[entries.length - 1] < GAP_MIN) w4Stop = `Window 4: last trade ${mins - entries[entries.length - 1]} minutes ago, ${GAP_MIN} minute gap`;
