@@ -19,6 +19,29 @@ D = {}
 for x in out:
     t = dt.datetime.fromisoformat(x["t"].replace("Z", "+00:00")).astimezone(ET); m = t.hour * 60 + t.minute
     if 570 <= m < 960: D.setdefault(t.date(), []).append({"m": m, "o": x["o"], "h": x["h"], "l": x["l"], "c": x["c"]})
+def retest(B, start, d, cap, ext):
+    """From bar `start`: track the move's extreme, wait for a 40% pullback that stays under (puts) / over (calls) `cap`,
+    then enter on the first 5m close back the trade's way (by 11:30 ET). Returns (entry index, retest high/low)."""
+    k = start
+    while k < len(B) and B[k]["m"] <= 690:
+        b = B[k]
+        ext = min(ext, b["l"]) if d == -1 else max(ext, b["h"])
+        if (d == -1 and b["h"] > cap) or (d == 1 and b["l"] < cap): return None, None
+        leg = abs(cap - ext); pull = (b["h"] - ext) if d == -1 else (ext - b["l"])
+        if leg > 0 and pull >= 0.4 * leg:
+            rt = b["h"] if d == -1 else b["l"]
+            for k2 in range(k, len(B)):
+                c = B[k2]
+                if c["m"] > 690: return None, None
+                rt = max(rt, c["h"]) if d == -1 else min(rt, c["l"])
+                if (d == -1 and rt > cap) or (d == 1 and rt < cap): return None, None
+                if (d == -1 and c["c"] < c["o"] and c["c"] < B[k2 - 1]["l"]) or (d == 1 and c["c"] > c["o"] and c["c"] > B[k2 - 1]["h"]):
+                    return k2, rt
+            return None, None
+        k += 1
+    return None, None
+
+
 def run(B, k0, d, entry, stop):
     risk = abs(entry - stop); best = 0.0; res = None
     for b in B[k0 + 1:]:
@@ -28,7 +51,7 @@ def run(B, k0, d, entry, stop):
         if res is None: best = max(best, fav)
     return risk, best, res or "held"
 fmt = lambda m: f"{m // 60}:{m % 60:02d}"
-rows, A, R = [], [], []
+rows, A, R, S = [], [], [], []
 days = sorted(D)
 for i in range(1, len(days)):
     B, P = D[days[i]], D[days[i - 1]]
@@ -71,15 +94,22 @@ for i in range(1, len(days)):
     if ent is not None and rt is not None:
         e2 = B[ent]["c"]; s2 = rt + 0.05 if d == -1 else rt - 0.05
         r2, b2, x2 = run(B, ent, d, e2, s2); R.append((b2 / r2, x2, b2))
-        rows.append(f"| {days[i]} | {'puts' if d == -1 else 'calls'} | {fmt(B[hit]['m'])} | {fmt(B[rev]['m'])} {b1 / r1:.1f}R {x1} | {fmt(B[ent]['m'])} {b2 / r2:.1f}R {x2} ({b2:.2f} pts, risk {r2:.2f}) |")
+        # SECOND retest (Titi's 10:45): after the first retest, a new extreme, then another lower high / higher low under the first retest
+        ext2 = B[ent]["c"]; k3, rt3 = retest(B, ent + 1, d, rt, ext2)
+        sec = "no 2nd retest"
+        if k3 is not None:
+            e3 = B[k3]["c"]; s3 = rt3 + 0.05 if d == -1 else rt3 - 0.05
+            r3, b3, x3 = run(B, k3, d, e3, s3); S.append((b3 / r3, x3, b3))
+            sec = f"{fmt(B[k3]['m'])} {b3 / r3:.1f}R {x3} ({b3:.2f} pts, risk {r3:.2f})"
+        rows.append(f"| {days[i]} | {'puts' if d == -1 else 'calls'} | {fmt(B[hit]['m'])} | {fmt(B[rev]['m'])} {b1 / r1:.1f}R {x1} | {fmt(B[ent]['m'])} {b2 / r2:.1f}R {x2} ({b2:.2f} pts, risk {r2:.2f}) | {sec} |")
     else:
-        rows.append(f"| {days[i]} | {'puts' if d == -1 else 'calls'} | {fmt(B[hit]['m'])} | {fmt(B[rev]['m'])} {b1 / r1:.1f}R {x1} | no retest |")
+        rows.append(f"| {days[i]} | {'puts' if d == -1 else 'calls'} | {fmt(B[hit]['m'])} | {fmt(B[rev]['m'])} {b1 / r1:.1f}R {x1} | no retest | |")
 def summ(name, L):
     if not L: return f"| {name} | 0 | | | | |"
     n = len(L); return (f"| {name} | {n} | {sum(r >= 1 for r, x, b in L) * 100 // n}% | {sum(r >= 2 for r, x, b in L) * 100 // n}% | "
                         f"{sum(r >= 3 for r, x, b in L) * 100 // n}% | {sorted(b for r, x, b in L)[n // 2]:.2f} |")
 txt = ("# PDC tap -> reversal -> retest entry (SPY 5m, ~6 months)\n\nBest move = how far it went the trade's way before the stop (or by 15:59). "
        "1R = the distance from the entry to the stop.\n\n| entry | trades | reached 1R | 2R | 3R | median best move (SPY pts) |\n|---|---|---|---|---|---|\n"
-       + summ("first reversal (no retest)", A) + "\n" + summ("RETEST after the first reversal", R) +
-       "\n\n| day | side | PDC tap ET | first reversal entry | retest entry |\n|---|---|---|---|---|\n" + "\n".join(rows))
+       + summ("first reversal (no retest)", A) + "\n" + summ("RETEST after the first reversal", R) + "\n" + summ("SECOND retest (the 10:45 kind)", S) +
+       "\n\n| day | side | PDC tap ET | first reversal entry | retest entry | second retest entry |\n|---|---|---|---|---|---|\n" + "\n".join(rows))
 os.makedirs("results", exist_ok=True); open("results/pdc_retest_test.md", "w").write(txt); print(txt[:3000])
