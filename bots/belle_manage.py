@@ -645,7 +645,7 @@ while True:
                 stop = max(stop, entry * 1.15)
             if peak >= entry * 2.0:   # Nov 12 (Titi): no sale at +100%. The stop trails 30% below the best price, never under +40% (87 trade test: +$4,181 vs +$1,976)
                 stop = max(stop, peak * 0.70)
-                if "tier2.0" not in said and not LATE:
+                if "tier2.0" not in said and not LATE and not SPX15:   # Dec 10: SPX now locks +100% (message draft waiting for Titi)
                     said.add("tier2.0")
                     post(f"{LABEL} +100%\n\nHolding. Sells if it drops 30% from its best")
             m5 = n.hour * 60 + n.minute
@@ -683,7 +683,7 @@ while True:
             stop, trail = entry * 0.50, None
             if peak >= entry * 2.0:
                 stop = max(stop, peak * 0.80)
-                if "aft100" not in said:
+                if "aft100" not in said and not SPX15:   # Dec 10: SPX now locks +100% (message draft waiting for Titi)
                     said.add("aft100")
                     post(f"{LABEL} +100%\n\nHolding. Sells if it drops 20% from its best")
         HOLD15 = SPX15 and time.time() - T_FILL < HOLD_SECS and peak < entry * 2.0   # Dec 1 (Titi): the hold ends once the trade reaches +100%, so the 30% trail is live (Dec 1 SPX 7300P passed +100% during the hold and gave it back)
@@ -698,9 +698,6 @@ while True:
             # Once SPX reaches +100% the stop locks at +100% (a pullback sells there); if it keeps going, all out at +200%.
             # (Our SPX trades that reached +100%: Penny's average exit was +82% morning, +56% EOD.)
             stop = max(stop, entry * 2.0)
-            if "spx100" not in said:
-                said.add("spx100")
-                post(f"{LABEL} +100%\n\nStop locked at +100%. Sells at +200% if it keeps going")
             if bid >= entry * 3.0:
                 reason = "SPX +200%"
                 break
