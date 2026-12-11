@@ -22,7 +22,7 @@ import requests
 
 from eod_setups import last_sweep, premium_discount, scan
 
-from penny_common import (DATA, DRY, ET, H, REPLAY, _daily_spy, already_traded, buy, ct, dispatch, et, hm, market_day, now, pick,
+from penny_common import (DATA, DRY, ET, H, TRADE, REPLAY, _daily_spy, already_traded, buy, ct, dispatch, et, hm, market_day, now, pick,
                           spx_ratio, spy_bars, tick)
 
 EOD_HOOK = os.environ.get("EOD_WEBHOOK_URL", "").strip() or os.environ.get("DISCORD_WEBHOOK_URL", "").strip()   # Dec 10 (Titi): until the EOD channel exists, post to the usual channel
@@ -150,6 +150,25 @@ def trade(bot, d, why, sig, B, m_entry, stop=None, T=None, bot_tag=None):
     print("targets", T, "t2", t2)
 
 
+def belle_last():
+    """Dec 11 (Titi): the EOD bots follow Belle's last alerted trade today (the last Belle buy Penny made, SPX or SPY).
+    Returns (dir, 'HH:MM', symbol) or (0, '', '')."""
+    if REPLAY or DRY:
+        return 0, "", ""
+    try:
+        start = dt.datetime.combine(day, dt.time(9, 25), ET).astimezone(dt.timezone.utc).isoformat()
+        od = requests.get(f"{TRADE}/v2/orders", headers=H, timeout=15,
+                          params={"status": "all", "after": start, "direction": "desc", "limit": 200}).json()
+        for o in od if isinstance(od, list) else []:
+            cid = str(o.get("client_order_id") or "")
+            if o.get("side") == "buy" and float(o.get("filled_qty") or 0) > 0 and cid[:6] == "penny-" and cid[6:10].isdigit():
+                sym = o["symbol"]; t = dt.datetime.fromisoformat(o["created_at"].replace("Z", "+00:00")).astimezone(ET)
+                return (1 if sym[-9] == "C" else -1), f"{t:%H:%M}", sym
+    except Exception as e:
+        print("belle_last failed", e)
+    return 0, "", ""
+
+
 def run(B, nm):
     if len(B) < 2:
         return
@@ -166,8 +185,13 @@ def run(B, nm):
             return
         done.add(bot)
         pre = [b for b in B if b["m"] < m_entry]
-        d, pdtxt = premium_discount(pre, swing=True)   # Dec 10 (Titi): 55% over 58 days (was 30m vs the open, 45% / 52%)
-        why = f"Price in the {pdtxt}: {'calls' if d == 1 else 'puts'} at the {hm(m_entry)} open"
+        bd, bt, bs = belle_last()
+        if bd:
+            d = bd
+            why = f"Following Belle's last alert ({'calls' if d == 1 else 'puts'} at {bt} ET): {'calls' if d == 1 else 'puts'} at the {hm(m_entry)} open"
+        else:
+            d, pdtxt = premium_discount(pre, swing=True)   # Dec 10 (Titi): 55% over 58 days (was 30m vs the open, 45% / 52%)
+            why = f"Price in the {pdtxt}: {'calls' if d == 1 else 'puts'} at the {hm(m_entry)} open"
         trade(bot, d, why, sig, [b for b in B if b["m"] < m_entry], m_entry)
 
     hour_rule("ella", 810, 840, "13:30")
@@ -176,8 +200,12 @@ def run(B, nm):
         done.add("esme")
         pre = [b for b in B if b["m"] < 950]
         pdl = levels()
+        bd, bt, bs = belle_last()
         d, what = last_sweep(pre, pdl.get("PDH"), pdl.get("PDL"))
-        if d:
+        if bd:
+            d = bd
+            why = f"15:50: following Belle's last alert ({'calls' if d == 1 else 'puts'} at {bt} ET), holding to the close"
+        elif d:
             why = f"15:50: the last liquidity sweep was the {what}, going for the other side, holding to the close"
         else:
             d, pdtxt = premium_discount(pre, swing=False)
