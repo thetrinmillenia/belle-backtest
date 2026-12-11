@@ -699,12 +699,10 @@ while True:
         if SPX15 and peak >= entry * 2.0:   # Dec 10 (Titi): "sell at 100 for SPX, but if it pushes past, sell at 200%". All day.
             # Once SPX reaches +100% the stop locks at +100% (a pullback sells there); if it keeps going, all out at +200%.
             # (Our SPX trades that reached +100%: Penny's average exit was +82% morning, +56% EOD.)
-            stop = max(stop, entry * 1.5)   # Dec 11 (Titi): "sold the SPX puts too early". The lock leaves room: +50% floor (was exactly +100%, the first dip sold it)
-            if peak >= entry * 2.5:
-                stop = max(stop, peak * 0.80)   # from +150%: 20% under the best price
+            stop = max(stop, entry)   # Dec 11 15:00 (Titi): "leave the stop at break even until we see 200%". After +100% the stop is breakeven, then all out at +200%
             if "spx100" not in said:   # Dec 10: draft approved by Titi
                 said.add("spx100")
-                post(f"{LABEL} +100%\n\nStop locked at +50%. Sells at +200% if it keeps going")
+                post(f"{LABEL} +100%\n\nStop moved to breakeven. Sells at +200% if it keeps going")
             if bid >= entry * 3.0:
                 reason = "SPX +200%"
                 break

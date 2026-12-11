@@ -143,8 +143,10 @@ while mins() < END:
                     sell(p, "trail30")   # Dec 9 (Titi): SPY from +200%, 30% below the best
                 elif sym.startswith("SPY") and peak[sym] >= entry * 2.0 and b <= entry:
                     sell(p, "be")        # Dec 9 (Titi): SPY breakeven from +100%
-                elif not sym.startswith("SPY") and peak[sym] >= entry * 2.0 and b <= (max(entry * 1.5, peak[sym] * 0.80) if peak[sym] >= entry * 2.5 else entry * 1.5):
-                    sell(p, "trail20")   # Dec 11 (Titi): SPX past +100% keeps a +50% floor, 20% below the best from +150% (same as Penny)
+                elif not sym.startswith("SPY") and peak[sym] >= entry * 3.0:
+                    sell(p, "tp200")     # Dec 11 (Titi): SPX all out at +200% (same as Penny)
+                elif not sym.startswith("SPY") and peak[sym] >= entry * 2.0 and b <= entry:
+                    sell(p, "be")        # Dec 11 (Titi): SPX past +100%, breakeven stop until +200% (same as Penny)
                 elif b <= entry * SL:
                     sell(p, "sl50")
                 continue
