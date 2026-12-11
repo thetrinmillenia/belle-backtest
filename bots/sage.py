@@ -134,7 +134,7 @@ while mins() < END:
             if sym.startswith("SPY") and 0 < entry_min(sym) < 810:
                 continue   # Nov 12 (Titi): morning SPY belongs to Penny (her scale out and runner). Sage sold these runners early
             peak[sym] = max(peak.get(sym, entry), b)
-            if sym.startswith("SPXW") and m < CLOSE - 1 and m - entry_min(sym) < (30 if entry_min(sym) < 810 else (15 if entry_min(sym) < 900 else 5)):
+            if m < CLOSE - 1 and m - entry_min(sym) < (15 if entry_min(sym) < 900 else 5):   # Dec 11 (Titi): same 15 min hold as Penny, SPY and SPX
                 continue   # Nov 30 (Titi): SPX hold: Windows 1 and 2 (before 13:30 ET) 30 min, Window 3 (13:30 to 15:00) 15 min, Window 4 (15:00 on) 5 min (Penny keeps a -70% emergency stop)
             if entry_min(sym) >= 810:   # Nov 12 (Titi): afternoon (13:30 ET on), same exit as Penny. Sage is her backup here
                 if m >= min(959, CLOSE - 1):
@@ -143,8 +143,8 @@ while mins() < END:
                     sell(p, "trail30")   # Dec 9 (Titi): SPY from +200%, 30% below the best
                 elif sym.startswith("SPY") and peak[sym] >= entry * 2.0 and b <= entry:
                     sell(p, "be")        # Dec 9 (Titi): SPY breakeven from +100%
-                elif not sym.startswith("SPY") and peak[sym] >= entry * 2.0 and b <= peak[sym] * 0.80:
-                    sell(p, "trail20")   # past +100%: 20% below the best (SPX)
+                elif not sym.startswith("SPY") and peak[sym] >= entry * 2.0 and b <= (max(entry * 1.5, peak[sym] * 0.80) if peak[sym] >= entry * 2.5 else entry * 1.5):
+                    sell(p, "trail20")   # Dec 11 (Titi): SPX past +100% keeps a +50% floor, 20% below the best from +150% (same as Penny)
                 elif b <= entry * SL:
                     sell(p, "sl50")
                 continue
