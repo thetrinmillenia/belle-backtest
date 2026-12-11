@@ -1,4 +1,13 @@
 Date,Who,Ticker,Bias,Setup,Tags,P/L,Lesson,Note
+2026-12-11,Penny,SPY,Bullish,,Window 1,-6.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPY 713C x6, first entry 10:45 ET, 0.51 to 0.50 (-2%)."
+2026-12-11,Penny,SPY,Bearish,,Window 1,-81.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPY 700P x3, first entry 11:05 ET, 0.50 to 0.23 (-54%)."
+2026-12-11,Penny,SPX,Bearish,,Window 1,-125.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPX 6980P x1, first entry 11:05 ET, 2.35 to 1.10 (-53%)."
+2026-12-11,Penny,SPY,Bullish,,"Window 1, Lunch 11:30 to 13:45",-69.0,"Lunch chop: wait for a range high or low sweep, or skip it.","Alpaca fill. SPY 715C x3, first entry 11:30 ET, 0.50 to 0.27 (-46%)."
+2026-12-11,Penny,SPX,Bullish,,"Window 1, Lunch 11:30 to 13:45",-110.0,"Lunch chop: wait for a range high or low sweep, or skip it.","Alpaca fill. SPX 7180C x1, first entry 11:30 ET, 2.30 to 1.20 (-48%)."
+2026-12-11,Penny,SPX,Bullish,,"Window 1, Lunch 11:30 to 13:45",-125.0,"Lunch chop: wait for a range high or low sweep, or skip it.","Alpaca fill. SPX 7160C x1, first entry 11:55 ET, 2.45 to 1.20 (-51%)."
+2026-12-11,Penny,SPY,Bearish,,"Window 2, Lunch 11:30 to 13:45",-51.0,"Lunch chop: wait for a range high or low sweep, or skip it.","Alpaca fill. SPY 707P x3, first entry 13:30 ET, 0.38 to 0.21 (-45%)."
+2026-12-11,Penny,SPX,Bullish,,Window 3 EOD,-115.0,EOD loss: puts are favored EOD. Check the EOD STALL CHECK and the PDC side before calls.,"Alpaca fill. SPX 7095C x1, first entry 15:00 ET, 2.30 to 1.15 (-50%)."
+2026-12-11,Penny,SPY,Bullish,,Window 3 EOD,-54.0,EOD loss: puts are favored EOD. Check the EOD STALL CHECK and the PDC side before calls.,"Alpaca fill. SPY 708C x3, first entry 15:00 ET, 0.39 to 0.21 (-46%)."
 2026-12-10,Penny,SPY,Bearish,,Window 1,-39.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPY 708P x3, first entry 10:05 ET, 0.50 to 0.37 (-26%)."
 2026-12-10,Penny,SPX,Bearish,,Window 1,-170.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPX 7015P x1, first entry 10:25 ET, 2.45 to 0.75 (-69%)."
 2026-12-10,Penny,SPX,Bullish,,Window 3 EOD,-145.0,EOD loss: puts are favored EOD. Check the EOD STALL CHECK and the PDC side before calls.,"Alpaca fill. SPX 7080C x1, first entry 15:49 ET, 2.05 to 0.60 (-71%)."

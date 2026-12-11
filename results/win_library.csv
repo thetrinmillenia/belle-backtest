@@ -1,4 +1,10 @@
 Date,Who,Ticker,Bias,Setup,Tags,P/L,Lesson,Note
+2026-12-11,Titi,SPX,Bearish,"Belle's 13:30 EOD puts (after the 11:30 high, lower highs), held through the 15 min shakeout",Exit: broker stop,745.0,"Big runner: same setup, same patience. Let the trail work.","SPXW 7075P at 2.35, same contract and price as Belle's 13:30 alert. 9.80 mid (9.70 bid) at 15:06, +$745 (+317%). Penny/Sage sold the same put at 1.05 at minute 15. Proof the setup was right and the exit was wrong."
+2026-12-11,Penny,SPX,Bullish,,Window 1,185.0,"Repeat it: same window, same setup.","Alpaca fill. SPX 7165C x1, first entry 10:45 ET, 2.15 to 4.00 (86%)."
+2026-12-11,Penny,SPY,Bearish,,"2 PM candle, Window 2",142.0,"Repeat it: same window, same setup.","Alpaca fill. SPY 708P x3, first entry 14:00 ET, 0.57 to 1.04 (83%)."
+2026-12-11,Penny,SPX,Bearish,,Window 3 EOD,130.0,"EOD worked: key level failed, trail tight, out by 15:58.","Alpaca fill. SPX 7065P x1, first entry 15:49 ET, 1.55 to 2.85 (84%)."
+2026-12-11,Penny,SPX,Bearish,,"Window 2, Lunch 11:30 to 13:45",100.0,"Repeat it: same window, same setup.","Alpaca fill. SPX 7075P x2, first entry 13:30 ET, 2.38 to 2.88 (21%)."
+2026-12-11,Penny,SPY,Bullish,,Window 1,90.0,"Repeat it: same window, same setup.","Alpaca fill. SPY 711C x3, first entry 10:15 ET, 0.45 to 0.75 (67%)."
 2026-12-10,Penny,SPX,Bearish,,Window 1,455.0,"Big runner: same setup, same patience. Let the trail work.","Alpaca fill. SPX 7035P x1, first entry 11:25 ET, 2.25 to 6.80 (202%)."
 2026-12-10,Penny,SPX,Bearish,,"Window 1, Lunch 11:30 to 13:45",440.0,"Big runner: same setup, same patience. Let the trail work.","Alpaca fill. SPX 7025P x1, first entry 12:25 ET, 2.10 to 6.50 (210%)."
 2026-12-10,Penny,SPX,Bearish,,Window 1,265.0,"Repeat it: same window, same setup.","Alpaca fill. SPX 7060P x1, first entry 10:05 ET, 2.35 to 5.00 (113%)."

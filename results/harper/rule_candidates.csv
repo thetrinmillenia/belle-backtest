@@ -1,9 +1,10 @@
 tag,idea,trades,win_rate,rest_win_rate,pl_change_if_skipped,winners_blocked,first_half_gap,second_half_gap,holds,written
-lunch: broke the high,favor lunch: broke the high,49,51%,30%,-2123,25,+34%,+5%,no,2026-12-04
-day: trend day,favor day: trend day,9,56%,33%,-1045,5,+18%,-,too few trades,2026-12-04
-day: expansion day,favor day: expansion day,9,56%,33%,-1045,5,+18%,-,too few trades,2026-12-04
-day: day after a 1000% day,favor day: day after a 1000% day,9,56%,33%,-1045,5,+18%,-,too few trades,2026-12-04
-day: election day,skip day: election day,8,0%,34%,+728,0,-41%,-,too few trades,2026-12-04
-day: choppy day,skip day: choppy day,8,0%,34%,+728,0,-41%,-,too few trades,2026-12-04
-15:30 ET entries,skip 15:30 ET entries,14,14%,34%,+570,2,-30%,-8%,no,2026-12-04
-level: calls within 5 pts of the 1H continuation level,favor level: calls within 5 pts of the 1H continuation level,15,53%,32%,-311,8,+34%,+10%,yes,2026-12-04
+level: puts with the 1H trend,favor level: puts with the 1H trend,22,59%,33%,-2800,13,+12%,+39%,yes,2026-12-11
+puts against the 4H MSS,favor puts against the 4H MSS,18,61%,37%,-2685,11,+12%,+38%,yes,2026-12-11
+W1 morning puts,favor W1 morning puts,18,61%,37%,-2571,11,+22%,+26%,yes,2026-12-11
+W1 morning,favor W1 morning,24,58%,31%,-2392,14,+25%,+30%,yes,2026-12-11
+puts above PDC,favor puts above PDC,11,73%,38%,-1535,8,+58%,+3%,no,2026-12-11
+level: puts above the prior day 50%,favor level: puts above the prior day 50%,9,67%,43%,-1356,6,+33%,-,too few trades,2026-12-11
+level: calls against the 1H trend,skip level: calls against the 1H trend,15,33%,59%,+743,5,-12%,-39%,yes,2026-12-11
+calls with the 4H MSS,skip calls with the 4H MSS,10,30%,56%,+539,3,-12%,-,too few trades,2026-12-11
+level: calls after a PDH sweep (back below),skip level: calls after a PDH sweep (back below),9,33%,54%,+394,3,-12%,-,too few trades,2026-12-11
