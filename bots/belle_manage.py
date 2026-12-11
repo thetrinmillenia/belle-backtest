@@ -559,21 +559,13 @@ while True:
         reason = "stop"
         break
     if FIB and spy and not LATE:
-        for key, lv, nm in (("f1", SPY_T1, "Target 1 (-0.27)"), ("f2", SPY_T2, "Target 2 (-0.62)")):
+        # Dec 11 (Titi): "it sold early". The ORB fib levels are now heads-up posts only; the ORB trade sells by the normal
+        # SPY rules (15 min hold, sell 1 at +50%, 1 at +100%, the runner rides). Dec 11 SPY 711C: the fib sold 1 at +7%,
+        # 1 at +64% and the last at +129%, while the contract kept going.
+        for key, lv, nm in (("f1", SPY_T1, "Target 1 (-0.27)"), ("f2", SPY_T2, "Target 2 (-0.62)"), ("f3", SPY_T3, "Symmetrical Price (-1)")):
             if key not in said and (spy - lv) * DIR >= 0:
                 said.update({key, "t1"})
-                if left >= 2:
-                    px = sell(1)
-                    if px:
-                        banked.append((px, 1))
-                        left -= 1
-                        post(f"{LABEL} fib {nm} hit, sold 1 at {px:.2f}, {left} left")
-                else:
-                    post(f"{LABEL} fib {nm} hit, holding for the Symmetrical Price (-1)")
-        if (spy - SPY_T3) * DIR >= 0:
-            post(f"{LABEL} fib Symmetrical Price (-1) hit, all out")
-            reason = "target"
-            break
+                post(f"{LABEL} fib {nm} hit, holding")
     if spy and SPY_T1 and "t1" not in said and (spy - SPY_T1) * DIR >= 0:
         said.add("t1")
         if HOLD:
