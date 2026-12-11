@@ -26,7 +26,7 @@ from penny_common import (DATA, DRY, ET, H, REPLAY, _daily_spy, already_traded, 
                           spx_ratio, spy_bars, tick)
 
 EOD_HOOK = os.environ.get("EOD_WEBHOOK_URL", "").strip() or os.environ.get("DISCORD_WEBHOOK_URL", "").strip()   # Dec 10 (Titi): until the EOD channel exists, post to the usual channel
-SPX_MIN, SPX_MAX = 1.00, 2.50   # same band as the relay EOD ($100 to $250)
+SPX_MIN, SPX_MAX = 1.00, 2.00   # Dec 11 (Titi): SPX cap $2.00, same as the relay
 SPY_MIN, SPY_MAX = 0.19, 0.60
 SPY_QTY = 3
 MIN_GAP = 0.30                  # a target must be at least 0.30 SPY (about 3 SPX points) ahead

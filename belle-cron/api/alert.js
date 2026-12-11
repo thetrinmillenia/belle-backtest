@@ -11,8 +11,10 @@ const MIN_COST = 100; // Titi, Nov 20: SPX $100 to $250 all day (was $70). Her N
 const SPY_MAX = 60; // Titi, Oct 19: SPY not much higher than $0.60 per contract
 const SPY_MIN = 19; // Titi, Nov 11: SPY no cheaper than $0.19 (the $0.11 761C was too far out to make money)
 const TARGET_COST = 100; // Titi, Oct 16: loves premiums around $100
-const MAX_COST = 250; // Titi, Oct 17: anything over $250 is too much
-const EOD_MAX = 250, EOD_MIN = 100;   // Dec 9 (Titi): EOD SPX back to $250 (was $170 for part of Dec 9). Morning $250 too. // Titi, Nov 20: EOD cap $250 (was $170). Nov 20 the $170 cap skipped every SPX put from 13:30 ET; her own $240 put went +1,048%
+const MAX_COST = 200;   // Dec 11 (Titi): SPX too expensive, cap $200 (was $250)
+// // Titi, Oct 17: anything over $250 is too much
+const EOD_MAX = 200, EOD_MIN = 100;   // Dec 11 (Titi): EOD SPX cap $200 (was $250)
+//   // Dec 9 (Titi): EOD SPX back to $250 (was $170 for part of Dec 9). Morning $250 too. // Titi, Nov 20: EOD cap $250 (was $170). Nov 20 the $170 cap skipped every SPX put from 13:30 ET; her own $240 put went +1,048%
 const W4_MAX = 3, GAP_MIN = 15; // Titi, Nov 25: 3 trades per window, 15 minutes apart (2 was too few for the EOD window)
 // Strike rule (Titi, Nov 2; test of 91 alerts Oct 19 to Nov 2): distance out of the money by time of day.
 // Before 12:00 ET 35 out, 12:00 to 13:30 ET 10 out, 13:30 to 15:00 ET 35 out (the 7560P), after 15:00 ET 15 out. SPY = SPX / 10.
@@ -391,6 +393,28 @@ export default async function handler(req, res) {
           } catch (e) { }
         }
       }
+      // Dec 11 (Titi): morning stop. After 2 Belle trades in a row close red, Belle stops for the morning (to 12:30 ET).
+      // Dec 11: the first 2 alerts won (+$347), then 4 flips in chop lost about $770. The EOD bots and the ORB are not counted.
+      if (!w4Stop && mins <= 750) {
+        try {
+          const od = await (await fetch(`${TRADE}/v2/orders?status=all&after=${t.y}-${t.m}-${t.d}T12:00:00Z&direction=asc&limit=500`, { headers: H() })).json();
+          const L = (Array.isArray(od) ? od : []).filter(o => Number(o.filled_qty) > 0);
+          const bel = L.filter(o => o.side === 'buy' && /^penny-\d{4}-/.test(String(o.client_order_id || '')));
+          const groups = [];
+          for (const b of bel) { const tm = new Date(b.created_at).getTime(); const g = groups.find(x => Math.abs(x.t - tm) < 120000); if (g) g.buys.push(b); else groups.push({ t: tm, buys: [b] }); }
+          const res = groups.map(g => {
+            let pl = 0, open = false;
+            for (const b of g.buys) {
+              const sells = L.filter(o => o.side === 'sell' && o.symbol === b.symbol && new Date(o.created_at).getTime() > new Date(b.created_at).getTime());
+              const sq = sells.reduce((a, o) => a + Number(o.filled_qty), 0);
+              if (sq < Number(b.filled_qty)) open = true;
+              pl += sells.reduce((a, o) => a + Number(o.filled_qty) * Number(o.filled_avg_price), 0) - Number(b.filled_qty) * Number(b.filled_avg_price);
+            }
+            return open ? null : pl;
+          }).filter(x => x !== null);
+          if (res.length >= 2 && res[res.length - 1] < 0 && res[res.length - 2] < 0) w4Stop = 'Belle hold: 2 trades in a row closed red, Belle stops for the morning';
+        } catch (e) { }
+      }
       if (w4Stop) { notes.push(w4Stop); shadowAdd('SPXW', w4Stop.split(',')[0]); shadowAdd('SPY', w4Stop.split(',')[0]); }
       for (const root of (w4Stop ? [] : order)) {
         const price = root === 'SPY' ? a.spy : a.spx;
@@ -466,7 +490,7 @@ export default async function handler(req, res) {
     ].filter(Boolean);
     // Dec 9 (Titi): an EOD hold posts nothing to Discord (too many messages). Raven still logs it.
     // Dec 9 (Titi): from 13:30 ET an alert that buys nothing (EOD hold, already holding, chop, ...) posts nothing to Discord. Raven still logs it.
-    const eodHold = notes.some(n => /^EOD hold/.test(n)) || (mins >= 810 && !Object.keys(picked).length);
+    const eodHold = notes.some(n => /^(EOD|Belle) hold/.test(n)) || (mins >= 810 && !Object.keys(picked).length);
     const posted = eodHold ? 'not posted (EOD hold)' : await discord(lines.join('\n\n'));
     // BELLE DRAFTS (Titi, Oct 21): Window 1 SPY entries in Titi's voice, to her private #belle-drafts channel.
     // She copies them into the community. @everyone is in the text but does not ping in the private channel.
