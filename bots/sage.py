@@ -85,6 +85,24 @@ peak, held, h1_checked, entered = {}, {}, {}, {}
 last_entry = {}   # Nov 13 (Titi): entry price of each open position, to spot a new trade on a contract traded earlier
 
 
+def first_eod_min():
+    """Dec 11 (Titi): minute (ET) of Belle's first EOD trade today (first Belle buy at or after 13:30), or None."""
+    try:
+        d0 = dt.datetime.now(ZoneInfo("America/New_York")).date()
+        od = requests.get(f"{TRADE}/v2/orders", headers=H, timeout=10,
+                          params={"status": "all", "after": f"{d0}T13:00:00Z", "direction": "asc", "limit": 500}).json()
+        ms = []
+        for o in od if isinstance(od, list) else []:
+            cid = str(o.get("client_order_id") or "")
+            if o.get("side") == "buy" and float(o.get("filled_qty") or 0) > 0 and cid[:6] == "penny-" and cid[6:10].isdigit():
+                t = dt.datetime.fromisoformat(o["created_at"].replace("Z", "+00:00")).astimezone(ZoneInfo("America/New_York"))
+                if t.hour * 60 + t.minute >= 810:
+                    ms.append(t.hour * 60 + t.minute)
+        return min(ms) if ms else None
+    except Exception:
+        return None
+
+
 def entry_min(sym):
     """Minute (ET) of the latest buy fill on this contract today."""
     if sym not in entered:
@@ -134,7 +152,11 @@ while mins() < END:
             if sym.startswith("SPY") and 0 < entry_min(sym) < 810:
                 continue   # Nov 12 (Titi): morning SPY belongs to Penny (her scale out and runner). Sage sold these runners early
             peak[sym] = max(peak.get(sym, entry), b)
-            if m < CLOSE - 1 and m - entry_min(sym) < (15 if entry_min(sym) < 900 else 5):   # Dec 11 (Titi): same 15 min hold as Penny, SPY and SPX
+            if entered.get("fe") is None:
+                entered["fe"] = first_eod_min()
+            fe = entered["fe"]
+            hold_m = 30 if (fe is not None and entry_min(sym) >= 810 and abs(entry_min(sym) - fe) <= 3) else (15 if entry_min(sym) < 900 else 5)   # Dec 11 (Titi): 30 min hold on the first EOD alert
+            if m < CLOSE - 1 and m - entry_min(sym) < hold_m:   # Dec 11 (Titi): same 15 min hold as Penny, SPY and SPX
                 continue   # Nov 30 (Titi): SPX hold: Windows 1 and 2 (before 13:30 ET) 30 min, Window 3 (13:30 to 15:00) 15 min, Window 4 (15:00 on) 5 min (Penny keeps a -70% emergency stop)
             if entry_min(sym) >= 810:   # Nov 12 (Titi): afternoon (13:30 ET on), same exit as Penny. Sage is her backup here
                 if m >= min(959, CLOSE - 1):

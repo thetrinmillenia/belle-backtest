@@ -489,6 +489,28 @@ T_FILL = time.time()   # Nov 30 (Titi): SPX positions are held at least 15 minut
 SPX15 = SYM.startswith("SPXW")
 HOLD_SECS = (lambda m: 900 if m < 900 else 300)(now().hour * 60 + now().minute)   # Dec 10 (Titi): "both held for 15m, 15m is clean": SPX and SPY held 15 min (was 30 min before 13:30), Window 4 (15:00 on) 5 min
 HOLD_ANY = SYM.startswith("SPXW") or SYM.startswith("SPY")   # Dec 10 (Titi): SPY gets the same hold as SPX   # Nov 30 (Titi): SPX hold: Windows 1 and 2 (before 13:30 ET) 30 min, Window 3 (13:30 to 15:00) 15 min, Window 4 (15:00 on) 5 min
+def first_eod_min():
+    """Dec 11 (Titi): minute (ET) of Belle's first EOD trade today (first Belle buy at or after 13:30), or None."""
+    try:
+        d0 = dt.datetime.now(ZoneInfo("America/New_York")).date()
+        od = requests.get(f"{TRADE}/v2/orders", headers=H, timeout=10,
+                          params={"status": "all", "after": f"{d0}T13:00:00Z", "direction": "asc", "limit": 500}).json()
+        ms = []
+        for o in od if isinstance(od, list) else []:
+            cid = str(o.get("client_order_id") or "")
+            if o.get("side") == "buy" and float(o.get("filled_qty") or 0) > 0 and cid[:6] == "penny-" and cid[6:10].isdigit():
+                t = dt.datetime.fromisoformat(o["created_at"].replace("Z", "+00:00")).astimezone(ZoneInfo("America/New_York"))
+                if t.hour * 60 + t.minute >= 810:
+                    ms.append(t.hour * 60 + t.minute)
+        return min(ms) if ms else None
+    except Exception:
+        return None
+
+
+_FM, _NM = first_eod_min(), now().hour * 60 + now().minute
+if _FM is not None and _NM >= 810 and abs(_NM - _FM) <= 3:   # Dec 11 (Titi): "a 30m hold at the first alert EOD" (Dec 11 13:30 puts were stopped at 15 min, then ran +270%)
+    HOLD_SECS = max(HOLD_SECS, min(1800, (955 - _NM) * 60))
+    print(f"first EOD alert: held {HOLD_SECS // 60} min")
 WIN1 = now().hour * 60 + now().minute <= 750
 # Nov 10 (Titi): EOD entries from 15:30 ET (the 15:30 and 15:50 entries). -50% stop, no +100% cap, no trims or trails,
 # take +500%, otherwise out at 15:59 ET. Nov 9 7555P: 15:30 entry 0.67, dipped -40%, peaked +646% at 15:59.
