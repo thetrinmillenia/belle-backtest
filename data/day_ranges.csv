@@ -29,7 +29,7 @@ date,open,high,low,close,range,net,morning_range,lunch_range,afternoon_range,lun
 2026-10-09,7786,7817,7775,7808,42,23,26,20,14,broke the high,3,7728,7817,90,consolidation,"bullish 7794 (10-09 10:30), flips below 7728",
 2026-10-12,7811,7817,7794,7804,23,-7,18,17,12,failed sweep of the low,2,7775,7817,42,consolidation,"bearish 7799 (10-12 13:30), flips above 7817",
 2026-10-13,7797,7811,7783,7804,28,7,27,20,20,failed sweep of the low,2,7783,7817,34,consolidation,"bearish 7794 (10-13 10:30), flips above 7811",
-2026-10-14,7773,7786,7690,7720,96,-53,51,38,30,broke the low,1,7690,7786,96,normal,"bearish 7794 (10-13 10:30), flips above 7809",
+2026-10-14,7773,7786,7690,7720,96,-53,51,38,30,broke the low,1,7690,7786,96,normal,"bearish 7783 (10-14 09:30), flips above 7809",
 2026-10-15,7686,7752,7667,7741,85,55,68,29,37,broke the high,1,7667,7752,85,normal,"bullish 7735 (10-15 14:30), flips below 7667",
 2026-10-16,7754,7755,7629,7656,126,-98,47,69,47,broke the low,1,7629,7755,126,expansion,"bearish 7667 (10-16 12:30), flips above 7755",
 2026-10-19,7696,7727,7681,7689,46,-7,44,34,24,failed sweep of the high,1,7681,7727,46,consolidation,"bearish 7667 (10-16 12:30), flips above 7727",
@@ -69,3 +69,4 @@ date,open,high,low,close,range,net,morning_range,lunch_range,afternoon_range,lun
 2026-12-08,7250,7279,7215,7267,64,18,64,43,20,inside the morning range,2,7211,7279,69,normal,"bearish 7390 (12-03 09:30), flips above 7279","bullish 7302 (11-27 09:30), flips below 7211"
 2026-12-09,7247,7298,7167,7268,130,21,56,26,104,inside the morning range,1,7167,7298,130,expansion,"bearish 7390 (12-03 09:30), flips above 7298","bullish 7302 (11-27 09:30), flips below 7211"
 2026-12-10,7202,7278,7049,7056,229,-146,144,74,50,broke the low,1,7049,7278,229,expansion,"bearish 7390 (12-03 09:30), flips above 7278","bearish 7211 (12-10 09:30), flips above 7298"
+2026-12-11,7050,7135,7040,7075,95,25,85,32,50,failed sweep of the high,1,7040,7135,95,normal,"bearish 7390 (12-03 09:30), flips above 7135","bearish 7211 (12-10 09:30), flips above 7298"
