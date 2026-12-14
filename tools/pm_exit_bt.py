@@ -44,7 +44,7 @@ def sim(bb, e, m0, hold, mode):
     for b in bb:
         m = mins(b["t"])
         if m >= 959: return b["o"], "15:59"
-        if mode in ("m1530", "titi") and m >= 930: return b["o"], "15:30"
+        if mode in ("m1530", "titi") and m >= 930 and m0 < 930: return b["o"], "15:30"
         if mode in ("mark", "mark_nobe") and peak >= 2 * e and m % 30 == 0 and m > m0: return b["o"], f"{m//60}:{m%60:02d}"
         inhold = m - m0 < hold and peak < 2 * e
         st = e * 0.30 if inhold else e * 0.50
