@@ -565,6 +565,50 @@ except Exception as e:
 if SWEEP:
     print("SWEEP HOLD:", SWEEP["txt"], "| SPY target", round(SWEEP["target"], 2), "| fails past SPY", round(SWEEP["bad"], 2))
 
+# Dec 14 (Titi): "stop is not really important for the first two trades. We need to trust the targets and the trigger."
+# Belle's first 2 alerts of the day (SPX + SPY bought together count as one): no -50% stop, trail, trim or +200% sale.
+# Only the -70% emergency stop; at Target 1 the stop moves to breakeven; at Target 2 all out; else 15:57.
+BELLE = False
+BELLE_NO = 0
+try:
+    _cid = str(o.get("client_order_id") or "")
+    BELLE = _cid.startswith("penny-") and _cid[6:10].isdigit()
+    if BELLE:
+        _t0 = dt.datetime.combine(now().date(), dt.time(9, 25), ET).astimezone(dt.timezone.utc).isoformat()
+        _od = requests.get(f"{TRADE}/v2/orders", headers=H, timeout=15, params={"status": "all", "after": _t0, "direction": "asc", "limit": 500}).json()
+        _ts = sorted(dt.datetime.fromisoformat(x["created_at"].replace("Z", "+00:00")) for x in (_od if isinstance(_od, list) else [])
+                     if x.get("side") == "buy" and str(x.get("client_order_id") or "")[:6] == "penny-" and str(x.get("client_order_id") or "")[6:10].isdigit()
+                     and float(x.get("filled_qty") or 0) > 0)
+        _me = dt.datetime.fromisoformat(o["created_at"].replace("Z", "+00:00"))
+        _grp = []
+        for t in _ts:
+            if not _grp or (t - _grp[-1]).total_seconds() > 120:
+                _grp.append(t)
+            if t <= _me:
+                BELLE_NO = len(_grp)
+except Exception as e:
+    print("first-2 check failed", e)
+TGT_HOLD = BELLE and 1 <= BELLE_NO <= 2 and SPY_T1 is not None and not SWEEP
+if BELLE:
+    print(f"Belle trade #{BELLE_NO} today | target hold: {TGT_HOLD} | T1 {SPY_T1} T2 {SPY_T2}")
+try:
+    from penny_common import spx_ratio  # noqa: E402
+    SPX_R = spx_ratio(now().date())
+except Exception:
+    SPX_R = 10.0
+ALERT_HM = f"{now():%H:%M}"
+
+
+def tgt_post(k, spy):
+    """Dec 14 (Titi, approved): Belle's Target 1 / Target 2 posts, also after Penny is out."""
+    try:
+        b = opt_bid()
+    except Exception:
+        b = None
+    c = f"\nContract ${b:.2f} ({(b / entry - 1) * 100:+.0f}% from ${entry:.2f} entry)" if b else ""
+    post(f"{'🎯' * k} BELLE TARGET {k} HIT\n{ALERT_HM} {SIDE} · {LABEL}\nSPX {spy * SPX_R:,.2f} reached{c}")
+
+
 # 2) manage
 peak = entry
 said = set()
@@ -588,7 +632,7 @@ while True:
         bid, spy = None, None
     if spy:
         spy_best = spy if spy_best is None else (max(spy_best, spy) if DIR == 1 else min(spy_best, spy))
-    if spy and SPY_STOP and not SWEEP and (spy - SPY_STOP) * DIR <= 0 and not REV_HOLD and not WIN1 and not LATE and not (HOLD_ANY and time.time() - T_FILL < HOLD_SECS and peak < entry * 2.0):   # Nov 4 (Titi): morning trades skip Belle's SPY stop (only -50%)
+    if spy and SPY_STOP and not SWEEP and not TGT_HOLD and (spy - SPY_STOP) * DIR <= 0 and not REV_HOLD and not WIN1 and not LATE and not (HOLD_ANY and time.time() - T_FILL < HOLD_SECS and peak < entry * 2.0):   # Nov 4 (Titi): morning trades skip Belle's SPY stop (only -50%)
         reason = "stop"
         break
     if FIB and spy and not LATE:
@@ -605,8 +649,14 @@ while True:
             post(f"{LABEL} target hit: 50% of the day's swing, taking profit")
             reason = "target"
             break
-        msg = f"{LABEL} Target 1 hit"
-        post(msg)
+        if BELLE:
+            tgt_post(1, spy)
+        else:
+            msg = f"{LABEL} Target 1 hit"
+            post(msg)
+    if BELLE and spy and SPY_T2 and "t1" in said and "t2" not in said and (spy - SPY_T2) * DIR >= 0:
+        said.add("t2")
+        tgt_post(2, spy)
     if bid:
         peak = max(peak, bid)
     if SWEEP:   # Dec 14 (Titi): sweep hold, see above
@@ -619,6 +669,23 @@ while True:
         sp = tick_dn(entry * 0.30)
         if STOP_ID is None and left > 0 and sp > 0:
             STOP_ID, STOP_PX = place_stop(left, sp), sp
+        time.sleep(10)
+        continue
+    if TGT_HOLD:   # Dec 14 (Titi): first 2 Belle trades, trust the targets
+        if "t2" in said:
+            reason = "Target 2"
+            break
+        st = entry if "t1" in said else entry * 0.30
+        sp = tick_dn(st)
+        if STOP_ID is None and left > 0 and sp > 0:
+            STOP_ID, STOP_PX = place_stop(left, sp), sp
+        elif STOP_ID and sp > STOP_PX + 1e-9:
+            if not move_stop(sp):
+                reason = "EXIT"
+                break
+        if bid and bid <= st and "t1" in said:
+            reason = "breakeven"
+            break
         time.sleep(10)
         continue
         gain = bid / entry - 1
@@ -822,3 +889,20 @@ if exitp is not None:
     draft(f"Just a note. I am fully hands off here. No active position remaining in SPY.\n\nI will let markets settle before alerting the next setup.\n\n{tail}\n@everyone")
 
 # 4) re-entry removed Nov 12 (Titi): it only fired after the old breakeven and 43% stops, and the 87 trade test lost (2 wins in 18).
+
+
+# Dec 14 (Titi): Belle's targets still get their Discord post after Penny is out (Dec 14 10:50 puts: stopped at 11:18,
+# Target 1 hit after). Watch SPY until 15:59 ET.
+if BELLE and SPY_T1 and not ("t1" in said and (not SPY_T2 or "t2" in said)):
+    while now().hour * 60 + now().minute < 959:
+        try:
+            spy = spy_price()
+        except Exception:
+            spy = None
+        if spy and "t1" not in said and (spy - SPY_T1) * DIR >= 0:
+            said.add("t1"); tgt_post(1, spy)
+        if spy and SPY_T2 and "t1" in said and "t2" not in said and (spy - SPY_T2) * DIR >= 0:
+            said.add("t2"); tgt_post(2, spy)
+        if "t1" in said and (not SPY_T2 or "t2" in said):
+            break
+        time.sleep(20)
