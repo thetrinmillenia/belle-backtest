@@ -562,6 +562,13 @@ try:
     SWEEP = None if LATE else sweep_setup(now().date(), DIR, spy_price())   # Dec 14 (Titi): morning only, EOD keeps its rules
 except Exception as e:
     print("sweep check failed", e); SWEEP = None
+try:
+    _sp0 = spy_price()
+except Exception:
+    _sp0 = None
+if SWEEP and _sp0 and (_sp0 - SWEEP["target"]) * DIR >= 0:   # Dec 14 bug fix: PDL already hit before the fill (12:30 puts sold in 13 s on "PDL hit")
+    print("sweep target already passed at the fill, no sweep hold:", SWEEP["txt"])
+    SWEEP = None
 if SWEEP:
     print("SWEEP HOLD:", SWEEP["txt"], "| SPY target", round(SWEEP["target"], 2), "| fails past SPY", round(SWEEP["bad"], 2))
 
