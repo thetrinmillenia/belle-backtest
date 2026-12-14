@@ -169,8 +169,8 @@ while mins() < END:
                     sell(p, "tp200")     # Dec 11 (Titi): SPX all out at +200% (same as Penny)
                 elif not sym.startswith("SPY") and peak[sym] >= entry * 2.0 and b <= entry:
                     sell(p, "be")        # Dec 11 (Titi): SPX past +100%, breakeven stop until +200% (same as Penny)
-                elif b <= entry * SL:
-                    sell(p, "sl50")
+                elif b <= entry * (SL if sym.startswith("SPY") else 0.40):   # Dec 14 (Titi): SPX afternoon -60% after the hold, same as Penny
+                    sell(p, "sl50" if sym.startswith("SPY") else "sl60")
                 continue
             if m >= OUT:
                 sell(p, "1557")

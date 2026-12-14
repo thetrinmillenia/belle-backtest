@@ -100,6 +100,26 @@ def targets(d, px, lv, B):
     return ahead[:2]
 
 
+DRAFT = os.environ.get("STUDENT_WEBHOOK_URL", "").strip()
+
+
+def draft_entry(bot, side, k, lim, stop_spx, t1_spx, why, m_entry):
+    """Dec 14 (Titi): EOD bot entries go to #belle-drafts in Belle's usual strike/entry format (approved draft).
+    The JUST FILLED post comes from Penny's manager after the fill, unchanged."""
+    m = lambda v: "$" + f"{v:.2f}".lstrip("0") if v < 1 else f"${v:.2f}"
+    over = "over" if side == "PUTS" else "under"
+    plan = ("Plan: 1 contract. EOD scalp. Stop to breakeven at +100%, sells at +200%. Held to the close."
+            if bot == "esme" else "Plan: 1 contract. EOD scalp. Stop to breakeven at +100%, sells at +200%. Out by 15:59 ET.")
+    msg = (f"$SPX\n${k} {side}\nEXPIRATION {day.month}/{day.day}/{day.year}\n{m(lim)} Entry\n@everyone\n\n"
+           f"• {bot.capitalize()} {hm(m_entry)}: {why}\n• Stop: SPX {over} {stop_spx:,.2f}\n• Target 1: SPX {t1_spx:,.2f}\n\n{plan}")
+    print(msg)
+    if DRAFT and not REPLAY:
+        try:
+            requests.post(DRAFT, json={"content": msg[:1900], "allowed_mentions": {"parse": []}}, timeout=10)
+        except Exception as e:
+            print("draft failed", e)
+
+
 def trade(bot, d, why, sig, B, m_entry, stop=None, T=None, bot_tag=None):
     tag = bot_tag or bot
     if not DRY and already_traded(tag, day):
@@ -125,6 +145,7 @@ def trade(bot, d, why, sig, B, m_entry, stop=None, T=None, bot_tag=None):
             if oid:
                 spx_k = int(c["k"])
                 notes.append(f"bought 1 SPX {spx_k}{cp} at {lim:.2f}")
+                draft_entry(bot, side, spx_k, lim, stop * ratio, t1 * ratio, why, m_entry)
                 dispatch(tag, oid, c["sym"], f"SPX {spx_k}{cp} {name}", side, stop, t1, why)
         else:
             notes.append(f"SPX: nothing between ${SPX_MIN:.2f} and ${SPX_MAX:.2f}")

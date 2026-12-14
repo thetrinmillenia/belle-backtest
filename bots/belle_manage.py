@@ -704,7 +704,7 @@ while True:
             stop = max(stop, peak * 0.90)
         if LATE:   # Nov 12 (Titi): afternoon exit, 13:30 ET on. -50% stop until +100%. Past +100% no sale: the stop trails
             # 20% below the best price (69 afternoon trades: kept +92% on average vs +70% with the 30% trail). Out at 15:59.
-            stop, trail = entry * 0.50, None
+            stop, trail = entry * (0.40 if SYM.startswith("SPXW") else 0.50), None   # Dec 14 (Titi): SPX afternoon stop -60% after the hold (filter test: +$534 vs +$259 at -50%)
             if peak >= entry * 2.0:
                 stop = max(stop, peak * 0.80)
                 if "aft100" not in said and not SPX15:   # Dec 10: SPX now locks +100% (message draft waiting for Titi)

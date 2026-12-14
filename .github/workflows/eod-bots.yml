@@ -30,5 +30,6 @@ jobs:
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           EOD_WEBHOOK_URL: ${{ secrets.EOD_WEBHOOK_URL }}
+          STUDENT_WEBHOOK_URL: ${{ secrets.STUDENT_WEBHOOK_URL }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPLAY: ${{ github.event.inputs.replay }}
