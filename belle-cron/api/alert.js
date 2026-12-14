@@ -476,21 +476,22 @@ export default async function handler(req, res) {
     // spaced out for easy reading (Titi, Oct 17): one idea per line, a blank line between each
     const hm = a.time || `${String(t.h).padStart(2, '0')}:${String(t.min).padStart(2, '0')}`;
     const ct = (() => { const [h, m] = hm.split(':').map(Number); return `${String((h + 23) % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`; })();
+    // Dec 14 (Titi, approved): 5 lines, one idea each, a blank line between. No daily trend, window rule, why-this-strike,
+    // strike choices or Why lines. Penny's details stay in the logs; Discord shows bought or skipped.
+    const sx = (k, v) => v ? `${k} ${v.strike}${cp} $${v.lim.toFixed(2).replace(/^0\./, '.')}${v.qty > 1 ? ` x${v.qty}` : ''}` : `${k} ${k === 'SPX' ? (a.spx ? ruleStrike('SPX', cp, a.spx, mins) : 'n/a') : (a.spy ? ruleStrike('SPY', cp, a.spy, mins) : 'n/a')}${cp}`;
+    const r10 = v => (Math.round(Number(v) * 100) / 100).toString();
+    const spxT2 = a.spxT2 || (a.spyT2 && a.spx && a.spy ? Number(a.spyT2) * a.spx / a.spy : null);
     const lines = [
       `**${ctr ? 'SCALP · ' : ''}${scalp ? 'EOD ' : ''}${a.side}  ${hm} ET (${ct} CT)**`,
-      ctr ? `Against the daily trend (${dCount} ${dTrend < 0 ? 'red' : 'green'} daily candles). Quick trade: take profit +30%, stop -30%.` : (dTrend ? `Daily trend: ${dTrend < 0 ? 'bearish' : 'bullish'} (${dCount} ${dTrend < 0 ? 'red' : 'green'} candles). With the trend.` : null),
-      mins >= 810 ? `${mins >= 900 ? 'Window 4 EOD' : 'Window 3'}: -50% stop. Past +100% no sale, it sells if it drops 20% from its best. Out by 15:59.` : null,
-      `Belle's strike:  SPX ${picked.SPX ? `${picked.SPX.strike}${cp} $${picked.SPX.lim.toFixed(2)}` : `${a.spx ? ruleStrike('SPX', cp, a.spx, mins) : 'n/a'}${cp}`}  |  SPY ${picked.SPY ? `${picked.SPY.strike}${cp} $${picked.SPY.lim.toFixed(2)}` : `${a.spy ? ruleStrike('SPY', cp, a.spy, mins) : 'n/a'}${cp}`}`,   // Nov 25 (Titi): the strike Penny actually bought, with its price
-      a.spx ? `Why this strike:  ${mins >= 810 ? 'EOD' : (mins < 720 ? 'morning' : 'midday')}, ${Math.round(Math.abs((picked.SPX ? picked.SPX.strike : ruleStrike('SPX', cp, a.spx, mins)) - a.spx))} out${picked.SPX ? `, $${Math.round(picked.SPX.lim * 100)}` : ''} (cap $${mins >= 810 ? EOD_MAX : MAX_COST})` : null,
-      a.spxAlt ? `Strike choices:  SPX ${a.spxAlt}  |  SPY ${a.spyAlt}` : null,
-      `Stop:  SPX ${n2(a.spxStop)}  |  SPY ${n2(a.spyStop)}`,
-      `Target 1:  SPX ${n2(a.spxT1)}  |  SPY ${n2(a.spyT1)}`,
-      a.why ? `Why:  ${a.why}` : null,
-      `PENNY:  ${[bought, ...notes].filter(Boolean).join('\n') || 'no trade'}`
+      `${sx('SPX', picked.SPX)}  |  ${sx('SPY', picked.SPY)}`,
+      `Stop: SPX ${n2(a.spxStop)}  |  SPY ${n2(a.spyStop)}`,
+      `T1: SPX ${a.spxT1 ? r10(a.spxT1) : 'n/a'}` + (spxT2 ? `  |  T2: SPX ${r10(spxT2)}` : ''),
+      `Penny: ${Object.keys(picked).length ? 'bought ✅' : `skipped${notes.length ? ` (${notes[0]})` : ''}`}`
     ].filter(Boolean);
     // Dec 9 (Titi): an EOD hold posts nothing to Discord (too many messages). Raven still logs it.
     // Dec 9 (Titi): from 13:30 ET an alert that buys nothing (EOD hold, already holding, chop, ...) posts nothing to Discord. Raven still logs it.
     const eodHold = notes.some(n => /^(EOD|Belle) hold/.test(n)) || (mins >= 810 && !Object.keys(picked).length);
+    console.log('PENNY:', [bought, ...notes].filter(Boolean).join(' | ') || 'no trade');   // Dec 14: full detail kept in the Vercel log
     const posted = eodHold ? 'not posted (EOD hold)' : await discord(lines.join('\n\n'));
     // BELLE DRAFTS (Titi, Oct 21): Window 1 SPY entries in Titi's voice, to her private #belle-drafts channel.
     // She copies them into the community. @everyone is in the text but does not ping in the private channel.
