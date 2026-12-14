@@ -129,4 +129,7 @@ for x in rows:
     b = f"{x['m0'] // 60:02d}:{'00' if x['m0'] % 60 < 30 else '30'}"; blk[b][0] += 1; blk[b][1] += x["actual"]; blk[b][2] += x["new"]
 for b in sorted(blk):
     c, a, n = blk[b]; L.append(f"| {b} | {c} | {a:+,.0f} | {n:+,.0f} |")
+with open("results/history_trades.csv", "w", newline="") as f:
+    w = csv.writer(f); w.writerow(["date", "min", "who", "sym", "trend", "actual", "new", "how"])
+    for x in rows: w.writerow([x["day"], x["m0"], x["who"], x["sym"], x["trend"], round(x["actual"], 2), round(x["new"], 2), x["how"]])
 open("results/history_bt.md", "w").write("\n".join(L) + "\n"); print("\n".join(L))
