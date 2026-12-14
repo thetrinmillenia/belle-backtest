@@ -241,3 +241,45 @@ def w1_loss_streak(day):
     except Exception as e:
         print("loss streak check failed", e)
         return 0
+
+
+def sweep_setup(day, d, spy_now=None):
+    """Dec 14 (Titi): "after PDH ETH and RTH are swept or wicked at the highs, we hold and target PDL until it is hit"
+    (calls: PDL ETH and RTH swept, target PDH). Read on ES (Yahoo ES=F 5m with extended hours).
+    PDH RTH = prior day 09:30-16:00 ET high, PDH ETH = prior Globex session (18:00 the day before to 17:00) high.
+    Swept = today's RTH high reached both (within 1 point, a wick counts) and ES is back under them now.
+    Returns None, or {"target": SPY level, "bad": SPY level (back past the sweep extreme = setup failed), "txt": ...}."""
+    try:
+        j = requests.get("https://query1.finance.yahoo.com/v8/finance/chart/ES=F", timeout=15,
+                         params={"interval": "5m", "range": "5d", "includePrePost": "true"},
+                         headers={"User-Agent": "Mozilla/5.0"}).json()["chart"]["result"][0]
+        q = j["indicators"]["quote"][0]
+        B = [(dt.datetime.fromtimestamp(t, ET), h, l, c) for t, h, l, c in zip(j["timestamp"], q["high"], q["low"], q["close"]) if h and l and c]
+        prev = max(b[0].date() for b in B if b[0].date() < day and dt.time(9, 30) <= b[0].time() < dt.time(16, 0))
+        pprev = prev - dt.timedelta(days=3 if prev.weekday() == 0 else 1)
+        rth = [b for b in B if b[0].date() == prev and dt.time(9, 30) <= b[0].time() < dt.time(16, 0)]
+        eth = [b for b in B if dt.datetime.combine(pprev, dt.time(18), ET) <= b[0] < dt.datetime.combine(prev, dt.time(17), ET)]
+        today = [b for b in B if b[0].date() == day and dt.time(9, 30) <= b[0].time() < dt.time(16, 0)]
+        if not (rth and eth and today):
+            return None
+        es_now = today[-1][3]
+        if d == -1:
+            lv_r, lv_e = max(b[1] for b in rth), max(b[1] for b in eth)
+            ext = max(b[1] for b in today)
+            ok = ext >= max(lv_r, lv_e) - 1.0 and es_now < max(lv_r, lv_e)
+            tgt = min(b[2] for b in rth)   # PDL (RTH)
+            names = ("PDH RTH", "PDH ETH", "PDL")
+        else:
+            lv_r, lv_e = min(b[2] for b in rth), min(b[2] for b in eth)
+            ext = min(b[2] for b in today)
+            ok = ext <= min(lv_r, lv_e) + 1.0 and es_now > min(lv_r, lv_e)
+            tgt = max(b[1] for b in rth)   # PDH (RTH)
+            names = ("PDL RTH", "PDL ETH", "PDH")
+        if not ok:
+            return None
+        r = es_now / spy_now if spy_now else 10.0
+        return {"target": tgt / r, "bad": (ext - d * 1.0) / r,
+                "txt": f"{names[0]} {lv_r:.2f} and {names[1]} {lv_e:.2f} swept (ES {ext:.2f}), target {names[2]} ES {tgt:.2f}"}
+    except Exception as e:
+        print("sweep_setup failed", e)
+        return None

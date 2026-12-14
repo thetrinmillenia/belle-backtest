@@ -16,6 +16,8 @@ import datetime as dt
 import os
 import sys
 import time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from penny_common import sweep_setup  # noqa: E402  Dec 14 (Titi): Penny's sweep hold
 from zoneinfo import ZoneInfo
 
 import requests
@@ -24,6 +26,7 @@ ET = ZoneInfo("America/New_York")
 TRADE = "https://paper-api.alpaca.markets"   # PAPER endpoint only
 DATA = "https://data.alpaca.markets"
 H = {"APCA-API-KEY-ID": os.environ["ALPACA_KEY_ID"].strip(), "APCA-API-SECRET-KEY": os.environ["ALPACA_SECRET_KEY"].strip()}
+sweep_seen = {}
 TP, SL = 2.00, 0.50          # +100% and -50% of the entry price
 LAST10, OUT = 950, 959       # 15:50 and 15:59 ET (Nov 30, Titi: out by 15:59, was 15:57)
 
@@ -151,6 +154,10 @@ while mins() < END:
                 continue   # Nov 12 (Titi): morning SPX belongs to Penny (no sale at +100%, 30% trail)
             if sym.startswith("SPY") and 0 < entry_min(sym) < 810:
                 continue   # Nov 12 (Titi): morning SPY belongs to Penny (her scale out and runner). Sage sold these runners early
+            if sym not in sweep_seen:   # Dec 14 (Titi): a sweep hold belongs to Penny (hold to PDL / PDH), Sage leaves it
+                sweep_seen[sym] = bool(sweep_setup(now().date(), 1 if sym[-9] == "C" else -1))
+            if sweep_seen[sym]:
+                continue
             peak[sym] = max(peak.get(sym, entry), b)
             if entered.get("fe") is None:
                 entered["fe"] = first_eod_min()

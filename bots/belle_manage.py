@@ -27,7 +27,7 @@ from zoneinfo import ZoneInfo
 import requests
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from penny_common import w1_loss_streak  # noqa: E402  range day guard (Oct 29)
+from penny_common import w1_loss_streak, sweep_setup  # noqa: E402  range day guard (Oct 29)
 
 ET = ZoneInfo("America/New_York")
 TRADE = "https://paper-api.alpaca.markets"  # PAPER endpoint only
@@ -554,6 +554,17 @@ last_chk = 0.0
 pos_chk = 0.0
 warn_stop = 0.0
 
+# Dec 14 (Titi): sweep hold. When the prior day's high (RTH and ETH) was swept or wicked and the trade is puts (calls:
+# the prior day's low), hold the whole position and target the other side (PDL / PDH) until it is hit. No % stop, trail,
+# trim or +200% sale; only the -70% emergency stop, ES back past the sweep extreme (setup failed), or 15:57.
+# Dec 14: Belle's 10:50 SPX 7030P / SPY 705P were stopped at -50% at 11:18, then ran +755% / +535% to PDL.
+try:
+    SWEEP = sweep_setup(now().date(), DIR, spy_price())
+except Exception as e:
+    print("sweep check failed", e); SWEEP = None
+if SWEEP:
+    print("SWEEP HOLD:", SWEEP["txt"], "| SPY target", round(SWEEP["target"], 2), "| fails past SPY", round(SWEEP["bad"], 2))
+
 # 2) manage
 peak = entry
 said = set()
@@ -577,7 +588,7 @@ while True:
         bid, spy = None, None
     if spy:
         spy_best = spy if spy_best is None else (max(spy_best, spy) if DIR == 1 else min(spy_best, spy))
-    if spy and SPY_STOP and (spy - SPY_STOP) * DIR <= 0 and not REV_HOLD and not WIN1 and not LATE and not (HOLD_ANY and time.time() - T_FILL < HOLD_SECS and peak < entry * 2.0):   # Nov 4 (Titi): morning trades skip Belle's SPY stop (only -50%)
+    if spy and SPY_STOP and not SWEEP and (spy - SPY_STOP) * DIR <= 0 and not REV_HOLD and not WIN1 and not LATE and not (HOLD_ANY and time.time() - T_FILL < HOLD_SECS and peak < entry * 2.0):   # Nov 4 (Titi): morning trades skip Belle's SPY stop (only -50%)
         reason = "stop"
         break
     if FIB and spy and not LATE:
@@ -598,6 +609,18 @@ while True:
         post(msg)
     if bid:
         peak = max(peak, bid)
+    if SWEEP:   # Dec 14 (Titi): sweep hold, see above
+        if spy and (spy - SWEEP["target"]) * DIR >= 0:
+            reason = "PDL hit" if DIR == -1 else "PDH hit"
+            break
+        if spy and (spy - SWEEP["bad"]) * DIR <= 0:
+            reason = "sweep failed"
+            break
+        sp = tick_dn(entry * 0.30)
+        if STOP_ID is None and left > 0 and sp > 0:
+            STOP_ID, STOP_PX = place_stop(left, sp), sp
+        time.sleep(10)
+        continue
         gain = bid / entry - 1
         hit = [m for m in DRAFT_MS if gain * 100 >= m and f"d{m}" not in said]
         if hit:
