@@ -566,8 +566,8 @@ if SWEEP:
     print("SWEEP HOLD:", SWEEP["txt"], "| SPY target", round(SWEEP["target"], 2), "| fails past SPY", round(SWEEP["bad"], 2))
 
 # Dec 14 (Titi): "stop is not really important for the first two trades. We need to trust the targets and the trigger."
-# Belle's first 2 alerts of the day (SPX + SPY bought together count as one): no -50% stop, trail, trim or +200% sale.
-# Only the -70% emergency stop; at Target 1 the stop moves to breakeven; at Target 2 all out; else 15:57.
+# (Extended the same day to every Belle trade with the 5m-close chart stop, see TGT_HOLD.) No -50% stop, trail, trim or
+# +200% sale. Only the -70% emergency stop; at Target 1 the stop moves to breakeven; at Target 2 all out; else 15:57.
 BELLE = False
 BELLE_NO = 0
 try:
@@ -588,7 +588,22 @@ try:
                 BELLE_NO = len(_grp)
 except Exception as e:
     print("first-2 check failed", e)
-TGT_HOLD = BELLE and 1 <= BELLE_NO <= 2 and SPY_T1 is not None and not SWEEP
+# Dec 14 (Titi, ideas 1 + 6): every Belle trade. One manager (Penny; Sage hands off). The stop is on the chart, not the
+# option: out only when a 5m SPY candle CLOSES past Belle's stop level (wicks do not count). -70% emergency stop.
+# Target 1: stop to breakeven. Target 2: all out. Else 15:57.
+TGT_HOLD = BELLE and SPY_STOP is not None and not SWEEP
+
+
+def close5():
+    """Last completed SPY 5m candle close (IEX), or None."""
+    try:
+        st = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=30)).isoformat()
+        bb = requests.get("https://data.alpaca.markets/v2/stocks/SPY/bars", headers=H, timeout=10,
+                          params={"timeframe": "5Min", "start": st, "feed": "iex", "limit": 20}).json().get("bars") or []
+        done = [b for b in bb if dt.datetime.fromisoformat(b["t"].replace("Z", "+00:00")) + dt.timedelta(minutes=5) <= dt.datetime.now(dt.timezone.utc)]
+        return (done[-1]["c"], done[-1]["t"]) if done else (None, None)
+    except Exception:
+        return None, None
 if BELLE:
     print(f"Belle trade #{BELLE_NO} today | target hold: {TGT_HOLD} | T1 {SPY_T1} T2 {SPY_T2}")
 try:
@@ -663,17 +678,23 @@ while True:
         if spy and (spy - SWEEP["target"]) * DIR >= 0:
             reason = "PDL hit" if DIR == -1 else "PDH hit"
             break
-        if spy and (spy - SWEEP["bad"]) * DIR <= 0:
-            reason = "sweep failed"
+        c5, t5 = close5()
+        if c5 is not None and (c5 - SWEEP["bad"]) * DIR <= 0:   # Dec 14: a 5m close past the sweep extreme, not a wick
+            reason = "sweep failed (5m close)"
             break
         sp = tick_dn(entry * 0.30)
         if STOP_ID is None and left > 0 and sp > 0:
             STOP_ID, STOP_PX = place_stop(left, sp), sp
         time.sleep(10)
         continue
-    if TGT_HOLD:   # Dec 14 (Titi): first 2 Belle trades, trust the targets
+    if TGT_HOLD:   # Dec 14 (Titi): Belle trades, chart stop on 5m closes, trust the targets
         if "t2" in said:
             reason = "Target 2"
+            break
+        c5, t5 = close5()
+        if c5 is not None and (c5 - SPY_STOP) * DIR <= 0:
+            print(f"5m close {c5} past Belle's stop {SPY_STOP} ({t5})")
+            reason = "chart stop (5m close)"
             break
         st = entry if "t1" in said else entry * 0.30
         sp = tick_dn(st)

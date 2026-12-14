@@ -27,6 +27,7 @@ TRADE = "https://paper-api.alpaca.markets"   # PAPER endpoint only
 DATA = "https://data.alpaca.markets"
 H = {"APCA-API-KEY-ID": os.environ["ALPACA_KEY_ID"].strip(), "APCA-API-SECRET-KEY": os.environ["ALPACA_SECRET_KEY"].strip()}
 sweep_seen = {}
+belle_sym = {}   # Dec 14 (Titi): Belle's trades are managed by Penny only (one position manager)
 TP, SL = 2.00, 0.50          # +100% and -50% of the entry price
 LAST10, OUT = 950, 959       # 15:50 and 15:59 ET (Nov 30, Titi: out by 15:59, was 15:57)
 
@@ -112,6 +113,10 @@ def entry_min(sym):
         od = requests.get(f"{TRADE}/v2/orders", headers=H, timeout=10,
                           params={"status": "closed", "symbols": sym, "after": f"{now().date()}T13:00:00Z", "limit": 50}).json()
         fills = [o["filled_at"] for o in (od if isinstance(od, list) else []) if o.get("side") == "buy" and o.get("filled_at")]
+        _b = [o for o in (od if isinstance(od, list) else []) if o.get("side") == "buy" and o.get("filled_at")]
+        if _b:
+            _c = str(max(_b, key=lambda o: o["filled_at"]).get("client_order_id") or "")
+            belle_sym[sym] = _c[:6] == "penny-" and _c[6:10].isdigit()   # Dec 14 (Titi): Belle's own trade
         t = dt.datetime.fromisoformat(max(fills).replace("Z", "+00:00")).astimezone(ET) if fills else None
         entered[sym] = t.hour * 60 + t.minute if t else 0
     return entered[sym]
@@ -154,6 +159,9 @@ while mins() < END:
                 continue   # Nov 12 (Titi): morning SPX belongs to Penny (no sale at +100%, 30% trail)
             if sym.startswith("SPY") and 0 < entry_min(sym) < 810:
                 continue   # Nov 12 (Titi): morning SPY belongs to Penny (her scale out and runner). Sage sold these runners early
+            entry_min(sym)
+            if belle_sym.get(sym):   # Dec 14 (Titi, idea 6): one manager. Penny alone exits Belle's trades
+                continue
             if sym not in sweep_seen:   # Dec 14 (Titi): a sweep hold belongs to Penny (hold to PDL / PDH), Sage leaves it
                 sweep_seen[sym] = bool(sweep_setup(now().date(), 1 if sym[-9] == "C" else -1))
             if sweep_seen[sym]:
