@@ -1,0 +1,21 @@
+name: PM exit test
+on:
+  workflow_dispatch: {}
+        default: ""
+permissions:
+  contents: write
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install requests && python tools/pm_exit_bt.py
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      - run: |
+          git config user.name pm-exit-bt; git config user.email actions@users.noreply.github.com
+          git add results/pm_exit_bt.md; git commit -m "PM exit test" || exit 0; git pull --rebase; git push
