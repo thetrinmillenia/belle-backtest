@@ -128,7 +128,7 @@ try:
 except Exception:
     CLOSE = 960
 EXIT_MIN = min(EXIT_MIN, CLOSE - 1)   # Nov 30 (Titi): out 1 minute before the close (15:59, 12:59 on a half day)
-LATE_OUT = min(959, CLOSE - 1)
+LATE_OUT = min(944 if SYM.startswith("SPY") else 959, CLOSE - 1)   # Dec 14 (Titi): EOD holds to 15:59 for SPX; SPY out 15:44 (Alpaca auto-sells near-the-money SPY at 15:45)
 LAST10 = CLOSE - 10
 EOD = "EOD" in LABEL or "SCALP" in LABEL
 CT = LABEL.endswith(" CT")   # Nov 25 (Titi): against the daily trend = scalp, take profit +30%, stop -30%
@@ -836,7 +836,7 @@ while True:
             # 20% below the best price (69 afternoon trades: kept +92% on average vs +70% with the 30% trail). Out at 15:59.
             stop, trail = entry * (0.40 if SYM.startswith("SPXW") else 0.50), None   # Dec 14 (Titi): SPX afternoon stop -60% after the hold (filter test: +$534 vs +$259 at -50%)
             if peak >= entry * 2.0:
-                stop = max(stop, peak * 0.80)
+                # Dec 14 (Titi): "we need all the gains till 15:59". No 20% trail in EOD any more; breakeven only (below)
                 if "aft100" not in said and not SPX15:   # Dec 10: SPX now locks +100% (message draft waiting for Titi)
                     said.add("aft100")
                     post(f"{LABEL} +100%\n\nHolding. Sells if it drops 20% from its best")
@@ -863,7 +863,7 @@ while True:
             stop = entry * 0.50
             if peak >= entry * 2.0:
                 stop = max(stop, entry)
-            if peak >= entry * 3.0:
+            if peak >= entry * 3.0 and not LATE:   # Dec 14 (Titi): EOD keeps the gains to the exit time, no 30% trail
                 stop = max(stop, peak * 0.70)
             if warned and not WIN1:
                 stop = max(stop, warn_stop)

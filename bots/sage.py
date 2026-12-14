@@ -97,7 +97,7 @@ def sell(p, why):
         m0 = entry_min(sym)
         hm_ = f"{m0 // 60:02d}:{m0 % 60:02d}" if m0 else ""
         w = {"sl50": "the -50% stop", "sl60": "the -60% EOD stop", "be": "came back to the entry after +100% (breakeven rule)",
-             "trail30": "dropped 30% from its best after +200%", "1559": "out by the close (15:59)", "1557": "out by the close (15:57)",
+             "trail30": "dropped 30% from its best after +200%", "1559": "out by the close (15:59)", "1544": "out at 15:44, before Alpaca's 15:45 SPY sell-off", "1557": "out by the close (15:57)",
              "tp100": "+100% taken", "trail": "dropped 30% from its best", "1h": "the 1H candle turned against it",
              "last10": "last 10 minutes, dropped 10% from its best"}.get(why, why)
         if px > 0:
@@ -195,10 +195,8 @@ while mins() < END:
             if m < CLOSE - 1 and m - entry_min(sym) < hold_m:   # Dec 11 (Titi): same 15 min hold as Penny, SPY and SPX
                 continue   # Nov 30 (Titi): SPX hold: Windows 1 and 2 (before 13:30 ET) 30 min, Window 3 (13:30 to 15:00) 15 min, Window 4 (15:00 on) 5 min (Penny keeps a -70% emergency stop)
             if entry_min(sym) >= 810:   # Nov 12 (Titi): afternoon (13:30 ET on), same exit as Penny. Sage is her backup here
-                if m >= min(959, CLOSE - 1):
-                    sell(p, "1559")
-                elif sym.startswith("SPY") and peak[sym] >= entry * 3.0 and b <= peak[sym] * 0.70:
-                    sell(p, "trail30")   # Dec 9 (Titi): SPY from +200%, 30% below the best
+                if m >= min(944 if sym.startswith("SPY") else 959, CLOSE - 1):   # Dec 14 (Titi): SPX to 15:59, SPY 15:44 (Alpaca sells SPY at 15:45)
+                    sell(p, "1544" if sym.startswith("SPY") else "1559")
                 elif sym.startswith("SPY") and peak[sym] >= entry * 2.0 and b <= entry:
                     sell(p, "be")        # Dec 9 (Titi): SPY breakeven from +100%
                 elif not sym.startswith("SPY") and peak[sym] >= entry * 2.0 and b <= entry:
