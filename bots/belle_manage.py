@@ -27,7 +27,7 @@ from zoneinfo import ZoneInfo
 import requests
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from penny_common import w1_loss_streak, sweep_setup, trade_post, exit_text, progress_text  # noqa: E402  range day guard (Oct 29)
+from penny_common import w1_loss_streak, sweep_setup, trade_post, exit_text, progress_text, contract_name, PROGRESS_MS  # noqa: E402  range day guard (Oct 29)
 
 ET = ZoneInfo("America/New_York")
 TRADE = "https://paper-api.alpaca.markets"  # PAPER endpoint only
@@ -67,7 +67,7 @@ def post(text):
 
 DRAFT = os.environ.get("STUDENT_WEBHOOK_URL", "").strip()
 DRAFT_ON = False   # Window 1 SPY only, set after the fill
-DRAFT_MS = (20, 50, 75, 100, 150, 200, 250, 300, 400, 500, 600, 700, 800, 900, 1000)
+DRAFT_MS = (50, 100, 200, 500, 1000)   # Dec 14 (Titi, approved): % updates only at +50/+100/+200/+500/+1,000
 
 
 def draft(text):
@@ -689,11 +689,11 @@ while True:
         tgt_post(2, spy)
     if bid:
         peak = max(peak, bid)
-        _hit = [m for m in sorted(set(DRAFT_MS) | set(range(20, 201, 20))) if (peak / entry - 1) * 100 >= m and f"d{m}" not in said]
+        _hit = [m for m in DRAFT_MS if (peak / entry - 1) * 100 >= m and f"d{m}" not in said]
         if _hit:   # Dec 14 (Titi): Belle drafts get the % for EOD too, every +20% to +200% then the bigger steps; before the hold blocks so nothing skips it
             said.update(f"d{m}" for m in _hit)
-            draft(f"{money(bid)} HERE ON SPY {SIDE_W}\nUP +{(bid / entry - 1) * 100:.0f}% {'☢️' if _hit[-1] >= 100 else '🔥'}\n@everyone")
-        for _k in range(20, 201, 20):   # Dec 14 (Titi, approved): a post at every +20% up to +200%
+            draft(f"{contract_name(SYM)} {money(bid)}\nUP +{(bid / entry - 1) * 100:.0f}% {'☢️' if _hit[-1] >= 100 else '🔥'}\n@everyone")   # Dec 14: contract first
+        for _k in PROGRESS_MS:   # Dec 14 (Titi, approved): only +50/+100/+200/+500/+1,000
             if peak >= entry * (1 + _k / 100) and f"p{_k}" not in said:
                 said.add(f"p{_k}")
                 trade_post(SYM, progress_text(SYM, SIDE, entry * (1 + _k / 100), _k))
@@ -768,7 +768,7 @@ while True:
             stop = max(stop, entry)
             if "be" not in said:
                 said.add("be")
-                post(f"{LABEL} +60%, stop moved to breakeven {entry:.2f}")
+                print(f"{LABEL} +60%, stop moved to breakeven {entry:.2f}")   # Dec 14 (Titi): no Discord post, log only
                 draft(f"Stop moved to breakeven on SPY {SIDE_W} ({money(entry)}). No risk left on this one.\n@everyone")
         if not EOD and not HOLD and not TIER and not LATE and peak >= entry * 2.0:
             # morning runner rule (Oct 30): from +100% the broker stop holds breakeven plus a third of the best gain.
@@ -777,7 +777,7 @@ while True:
             trail = peak * 0.70
             if "be" not in said:
                 said.add("be")
-                post(f"{LABEL} stop moved to {stop:.2f}")
+                print(f"{LABEL} stop moved to {stop:.2f}")   # Dec 14 (Titi): no Discord post, log only
                 draft(f"Stop moved to breakeven on SPY {SIDE_W} ({money(entry)}). No risk left on this one.\n@everyone")
         if EOD and not REV_HOLD and not TIER:   # EOD trail (Titi, Oct 27): fast spikes. 20% below the best from +30%, 15% below the best from +100%
             if peak >= entry * 1.30:
@@ -801,7 +801,7 @@ while True:
                 stop = max(stop, peak * 0.70)
                 if "tier2.0" not in said and not LATE and not SPX15:   # Dec 10: SPX now locks +100% (message draft waiting for Titi)
                     said.add("tier2.0")
-                    post(f"{LABEL} +100%\n\nHolding. Sells if it drops 30% from its best")
+                    print(f"{LABEL} +100%\n\nHolding. Sells if it drops 30% from its best")   # Dec 14 (Titi): no Discord post, log only
             m5 = n.hour * 60 + n.minute
             if m5 % 5 == 0 and m5 != EMA_MIN:   # a 5m candle just closed
                 EMA_MIN = m5
@@ -824,7 +824,7 @@ while True:
                     reason = "flip"
                     break
                 warned = True
-                post(f"{LABEL}: Belle flipped sides, stop tightened to 10% under the current price")
+                print(f"{LABEL}: Belle flipped sides, stop tightened to 10% under the current price")   # Dec 14 (Titi): no Discord post, log only
         if warned and not TIER and not WIN1:   # Nov 4 (Titi): morning trades do not tighten on an opposite alert. Nov 3 (Titi): the SPX test trade rides the full move, an opposite alert does not tighten it
             warn_stop = max(warn_stop, bid * 0.90)   # ratchets up only
             stop = max(stop, warn_stop)
@@ -839,7 +839,7 @@ while True:
                 # Dec 14 (Titi): "we need all the gains till 15:59". No 20% trail in EOD any more; breakeven only (below)
                 if "aft100" not in said and not SPX15:   # Dec 10: SPX now locks +100% (message draft waiting for Titi)
                     said.add("aft100")
-                    post(f"{LABEL} +100%\n\nHolding. Sells if it drops 20% from its best")
+                    print(f"{LABEL} +100%\n\nHolding. Sells if it drops 20% from its best")   # Dec 14 (Titi): no Discord post, log only
         HOLD15 = HOLD_ANY and time.time() - T_FILL < HOLD_SECS and peak < entry * 2.0   # Dec 1 (Titi): the hold ends once the trade reaches +100%, so the 30% trail is live (Dec 1 SPX 7300P passed +100% during the hold and gave it back)
         if HOLD15:   # Nov 30 (Titi): "hold all SPX positions at least 15m, they are selling too soon". No stop, trail or take profit in the first 15 minutes; only a -70% emergency stop
             stop, trail = entry * 0.30, None
@@ -854,7 +854,7 @@ while True:
             stop = max(stop, entry)   # Dec 11 15:00 (Titi): "leave the stop at break even until we see 200%". After +100% the stop is breakeven, then all out at +200%
             if "spx100" not in said:   # Dec 10: draft approved by Titi
                 said.add("spx100")
-                post(f"{LABEL} +100%\n\nStop moved to breakeven.")
+                print(f"{LABEL} +100%\n\nStop moved to breakeven.")   # Dec 14 (Titi): no Discord post, log only
             # Dec 14 (Titi): "remove the 200%". No all-out at +200% any more; the runner rides on the breakeven stop
             # (and the +1,000% floor past +1,500%). Dec 14 Eden SPX 7010P sold +221%, kept going to +265%.
         if SYM.startswith("SPY") and not CT:   # Dec 9 (Titi): SPY stop, all day: -50% to start, breakeven at +100%,
@@ -935,11 +935,11 @@ save(entry, exitp, peak, reason)
 if exitp is not None:
     pct = (exitp / entry - 1) * 100
     if pct < 0 and best < 20:
-        draft(f"STOPPED OUT on SPY {SIDE_W} @ {money(exitp)} avg, {pct:+.0f}%.\nThat is why we size small.\n@everyone")
+        draft(f"STOPPED OUT · {contract_name(SYM)} @ {money(exitp)}, {pct:+.0f}%\nThat is why we size small.\n@everyone")   # Dec 14 format
         tail = f"Setup failed, stopped at {pct:+.0f}%. Risk was managed."
     else:
         sc = ", ".join(money(p) for p, q in banked)
-        draft(f"ALL OUT on SPY {SIDE_W} @ {money(exitp)} avg, {pct:+.0f}%." + (f"\nScaled out at {sc}, then the runner." if banked else "") + "\n@everyone")
+        draft(f"ALL OUT · {contract_name(SYM)} @ {money(exitp)}, {pct:+.0f}%" + (f"\nScaled out at {sc}, then the runner." if banked else "") + "\n@everyone")
         tail = (f"Setup delivered, max profits were {best:.0f}%. 🧀" if best > 100 else
                 f"Solid setup, max profits were {best:.0f}%." if best >= 50 else
                 f"Not satisfied with setup as max profits were {best:.0f}% only.")

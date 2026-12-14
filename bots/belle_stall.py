@@ -113,10 +113,7 @@ def process(B):
                  "SPX above PDC: puts favored EOD (down 67% of days)" if above else "SPX below PDC"]
         if fired:
             lines.append(f"STALL BREAK already fired at {hm(fired[2] + 5)} ET ({ct(fired[2] + 5)} CT)\nStop SPX {fired[1]:.1f}\nHold for the target")
-        elif stall and where == "at the HIGH":
-            lines.append(f"Watch: a 5m close below {lo:.1f} = STALL BREAK puts\nTarget: {mid:.1f}")
-        elif stall and where == "at the LOW":
-            lines.append(f"Watch: a 5m close above {hi:.1f} = STALL BREAK calls\nTarget: {mid:.1f}")
+        # Dec 14 (Titi): the "Watch: a 5m close..." lines are removed
         post("\n\n".join(lines))
 
     # STALL BREAK, 14:00 to 15:30 ET, once a day

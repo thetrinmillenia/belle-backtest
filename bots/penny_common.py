@@ -310,20 +310,35 @@ def trade_post(sym, text):
             pass
 
 
+def contract_name(sym):
+    """Dec 14 (Titi): SPXW261214P07030000 -> SPX 7030P, SPY261214P00705000 -> SPY 705P."""
+    sym = str(sym)
+    root = "SPX" if sym.startswith("SPXW") else "SPY"
+    try:
+        return f"{root} {int(sym[-8:]) / 1000:g}{sym[-9]}"
+    except Exception:
+        return root
+
+
+def _money(v):
+    return "$" + f"{v:.2f}".lstrip("0") if v < 1 else f"${v:.2f}"
+
+
 def exit_text(head, entry, exitp, why, note="", side=""):
-    """Dec 14 (Titi): same words as the morning drafts. STOPPED OUT / ALL OUT on SPX|SPY PUTS @ $x avg, +/-x%, plus why."""
+    """Dec 14 (Titi, approved): ALL OUT · SPX 7030P @ $8.40, +300% / Why: ... No entry time, no extra tag line.
+    head starts with the contract (SPX 7030P ...)."""
     pct = (exitp / entry - 1) * 100
-    root = "SPX" if head.startswith("SPX") else "SPY"
-    m = lambda v: "$" + f"{v:.2f}".lstrip("0") if v < 1 else f"${v:.2f}"
+    k = " ".join(str(head).split()[:2])
     if pct <= -5:
-        t = f"STOPPED OUT on {root} {side} @ {m(exitp)} avg, {pct:+.0f}%.\nThat is why we size small."
+        t = f"STOPPED OUT · {k} @ {_money(exitp)}, {pct:+.0f}%\nThat is why we size small."
     else:
-        t = f"ALL OUT on {root} {side} @ {m(exitp)} avg, {pct:+.0f}%."
-    return f"{t}\nWhy: {why}" + (f"\n{note}" if note else "") + f"\n({head})\n@everyone"
+        t = f"ALL OUT · {k} @ {_money(exitp)}, {pct:+.0f}%"
+    return f"{t}\nWhy: {why}" + (f"\n{note}" if note else "") + "\n@everyone"
+
+
+PROGRESS_MS = (50, 100, 200, 500, 1000)   # Dec 14 (Titi, approved): updates only at these
 
 
 def progress_text(sym, side, px, k):
-    """Dec 14 (Titi): same words as the morning drafts: $x HERE ON SPX|SPY PUTS / UP +x%."""
-    root = "SPX" if str(sym).startswith("SPXW") else "SPY"
-    m = "$" + f"{px:.2f}".lstrip("0") if px < 1 else f"${px:.2f}"
-    return f"{m} HERE ON {root} {side}\nUP +{k}% {'☢️' if k >= 100 else '🔥'}\n@everyone"
+    """Dec 14 (Titi, approved): SPX 7030P $4.20 / UP +100% ☢️ (contract first, no time)."""
+    return f"{contract_name(sym)} {_money(px)}\nUP +{k}% {'☢️' if k >= 100 else '🔥'}\n@everyone"
