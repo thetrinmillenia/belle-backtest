@@ -33,4 +33,7 @@ jobs:
         env:
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          SPX_WEBHOOK_URL: ${{ secrets.SPX_WEBHOOK_URL }}
+          SPY_WEBHOOK_URL: ${{ secrets.SPY_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           PART: ${{ github.event.inputs.part }}

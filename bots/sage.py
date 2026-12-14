@@ -17,7 +17,7 @@ import os
 import sys
 import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from penny_common import sweep_setup  # noqa: E402  Dec 14 (Titi): Penny's sweep hold
+from penny_common import sweep_setup, trade_post, exit_text  # noqa: E402  Dec 14 (Titi): Penny's sweep hold
 from zoneinfo import ZoneInfo
 
 import requests
@@ -83,6 +83,27 @@ def sell(p, why):
         "symbol": sym, "qty": str(qty), "side": "sell", "type": "market", "time_in_force": "day",
         "client_order_id": f"sage-{why}-{int(time.time() * 1000)}"}).json()
     print(f"{now():%H:%M:%S} sold {qty} {sym} ({why}): {r.get('id') or r}")
+    # Dec 14 (Titi, approved): Sage's sales post to Discord too, with the % and why
+    try:
+        time.sleep(2)
+        f = requests.get(f"{TRADE}/v2/orders/{r['id']}", headers=H, timeout=10).json()
+        px = float(f.get("filled_avg_price") or p.get("current_price") or 0)
+        e = float(p["avg_entry_price"])
+        od = requests.get(f"{TRADE}/v2/orders", headers=H, timeout=10, params={"status": "closed", "symbols": sym, "side": "buy", "direction": "desc", "limit": 5}).json()
+        cid = next((str(o.get("client_order_id") or "") for o in (od if isinstance(od, list) else []) if o.get("filled_at")), "")
+        who = "BELLE" if cid[6:10].isdigit() else (cid.split("-")[1].upper() if cid.startswith("penny-") else "")
+        k = int(sym[-8:]) / 1000
+        lab = f"{'SPX' if sym.startswith('SPXW') else 'SPY'} {k:g}{sym[-9]}" + (f" ×{qty}" if qty > 1 else "")
+        m0 = entry_min(sym)
+        hm_ = f"{m0 // 60:02d}:{m0 % 60:02d}" if m0 else ""
+        w = {"sl50": "the -50% stop", "sl60": "the -60% EOD stop", "be": "came back to the entry after +100% (breakeven rule)",
+             "trail30": "dropped 30% from its best after +200%", "1559": "out by the close (15:59)", "1557": "out by the close (15:57)",
+             "tp100": "+100% taken", "trail": "dropped 30% from its best", "1h": "the 1H candle turned against it",
+             "last10": "last 10 minutes, dropped 10% from its best"}.get(why, why)
+        if px > 0:
+            trade_post(sym, exit_text(f"{lab} · {who} {hm_} {'CALLS' if sym[-9] == 'C' else 'PUTS'}".replace("  ", " "), e, px, w))
+    except Exception as ex:
+        print("sage post failed", ex)
 
 
 peak, held, h1_checked, entered = {}, {}, {}, {}

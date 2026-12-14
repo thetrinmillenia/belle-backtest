@@ -291,3 +291,32 @@ def sweep_setup(day, d, spy_now=None):
     except Exception as e:
         print("sweep_setup failed", e)
         return None
+
+
+
+def trade_hook(sym):
+    """Dec 14 (Titi): SPX posts to #spx-trades, SPY to #spy-trades once those webhooks exist; else the usual channel."""
+    k = "SPX_WEBHOOK_URL" if str(sym).startswith("SPXW") else "SPY_WEBHOOK_URL"
+    return os.environ.get(k, "").strip() or os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
+
+
+def trade_post(sym, text):
+    print(text, flush=True)
+    h = trade_hook(sym)
+    if h and not REPLAY:
+        try:
+            requests.post(h, json={"content": text[:1900]}, timeout=10)
+        except Exception:
+            pass
+
+
+def exit_text(head, entry, exitp, why, note=""):
+    """Dec 14 (Titi, approved): ✅ win, ➖ about flat, 🛑 stopped out. Always the % and why."""
+    pct = (exitp / entry - 1) * 100
+    if pct >= 5:
+        t = f"✅ {head} SOLD"
+    elif pct > -5:
+        t = f"➖ {head} SOLD"
+    else:
+        t = f"🛑 {head} STOPPED OUT"
+    return f"{t}\n${exitp:.2f}  ({pct:+.0f}% from ${entry:.2f})\nWhy: {why}" + (f"\n{note}" if note else "")

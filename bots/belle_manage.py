@@ -27,7 +27,7 @@ from zoneinfo import ZoneInfo
 import requests
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from penny_common import w1_loss_streak, sweep_setup  # noqa: E402  range day guard (Oct 29)
+from penny_common import w1_loss_streak, sweep_setup, trade_post, exit_text  # noqa: E402  range day guard (Oct 29)
 
 ET = ZoneInfo("America/New_York")
 TRADE = "https://paper-api.alpaca.markets"  # PAPER endpoint only
@@ -641,6 +641,7 @@ def tgt_post(k, spy):
 peak = entry
 said = set()
 reason = ""
+spy_worst = None
 spy_best = None   # the move's high (calls) or low (puts) on SPY while in the trade, for the REENTER rule
 while True:
     n = now()
@@ -660,6 +661,7 @@ while True:
         bid, spy = None, None
     if spy:
         spy_best = spy if spy_best is None else (max(spy_best, spy) if DIR == 1 else min(spy_best, spy))
+        spy_worst = spy if spy_worst is None else (min(spy_worst, spy) if DIR == 1 else max(spy_worst, spy))   # Dec 14: for the stop-out note
     if spy and SPY_STOP and not SWEEP and not TGT_HOLD and (spy - SPY_STOP) * DIR <= 0 and not REV_HOLD and not WIN1 and not LATE and not (HOLD_ANY and time.time() - T_FILL < HOLD_SECS and peak < entry * 2.0):   # Nov 4 (Titi): morning trades skip Belle's SPY stop (only -50%)
         reason = "stop"
         break
@@ -687,6 +689,10 @@ while True:
         tgt_post(2, spy)
     if bid:
         peak = max(peak, bid)
+        for _k in range(20, 201, 20):   # Dec 14 (Titi, approved): a post at every +20% up to +200%
+            if peak >= entry * (1 + _k / 100) and f"p{_k}" not in said:
+                said.add(f"p{_k}")
+                trade_post(SYM, f"{LABEL} · {ALERT_HM} {SIDE}\n+{_k}%{' 🔥' if _k >= 100 else ''}  (${entry * (1 + _k / 100):.2f})")
     if SWEEP:   # Dec 14 (Titi): sweep hold, see above
         if spy and (spy - SWEEP["target"]) * DIR >= 0:
             reason = "PDL hit" if DIR == -1 else "PDH hit"
@@ -900,13 +906,31 @@ best = (peak / entry - 1) * 100
 if exitp is None:
     post(f"PENNY {LABEL}: exit not confirmed, check Alpaca ({reason})")
 else:
-    pct = (exitp / entry - 1) * 100
-    if reason == "15:57":
-        post(f"{LABEL} out 15:57, best {best:+.0f}%, closed {pct:+.0f}%")
-    elif reason == "stop":
-        post(f"{LABEL} stopped out, closed {pct:+.0f}%")
+    # Dec 14 (Titi, approved): ✅ / ➖ / 🛑 with the % and why. A sale by Sage is posted by Sage.
+    _sage = False
+    if reason == "/out":
+        try:
+            _od = requests.get(f"{TRADE}/v2/orders", headers=H, timeout=10, params={"status": "closed", "symbols": SYM, "side": "sell", "direction": "desc", "limit": 5}).json()
+            _sage = any(str(x.get("client_order_id") or "").startswith("sage-") for x in (_od if isinstance(_od, list) else [])[:1])
+        except Exception:
+            pass
+    _sp = f"SPY {SPY_STOP:.2f}" if SPY_STOP else "Belle's stop"
+    if reason == "EXIT":
+        _w = ("the -70% emergency stop" if STOP_PX and STOP_PX <= entry * 0.31 else
+              "came back to the entry after +100% (breakeven rule)" if STOP_PX and abs(STOP_PX - entry) <= 0.05 else
+              f"dropped from its best, trail stop at ${STOP_PX:.2f}" if STOP_PX and STOP_PX > entry else
+              f"the {round((1 - (STOP_PX or entry * 0.5) / entry) * 100)}% stop")
     else:
-        post(f"{LABEL} out ({reason}), best {best:+.0f}%, closed {pct:+.0f}%")
+        _w = {"15:57": "out by the close (15:57)", "hold 15:55": "out by the close (15:55)", "stop": f"SPY crossed Belle's stop {_sp}",
+              "trail": "dropped from its best (trail)", "breakeven": "came back to the entry after Target 1 (breakeven)",
+              "chart stop (5m close)": f"a 5m candle closed past Belle's stop {_sp}", "sweep failed (5m close)": "a 5m candle closed back past the sweep high",
+              "PDL hit": "sweep target PDL hit", "PDH hit": "sweep target PDH hit", "Target 2": "Target 2 hit", "target": "Target hit",
+              "flip": "Belle alerted the other way", "scalp +30%": "scalp, +30% taken", "/out": "closed by hand (/out)"}.get(reason, reason)
+    _note = ""
+    if exitp < entry and SPY_STOP and spy_worst is not None:
+        _note = f"Belle's chart stop {_sp} " + ("broke." if (spy_worst - SPY_STOP) * DIR <= 0 else "was not touched.")
+    if not _sage:
+        trade_post(SYM, exit_text(f"{LABEL} · {ALERT_HM} {SIDE}", entry, exitp, _w, _note))
 save(entry, exitp, peak, reason)
 if exitp is not None:
     pct = (exitp / entry - 1) * 100
