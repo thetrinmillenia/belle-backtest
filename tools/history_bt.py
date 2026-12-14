@@ -33,19 +33,27 @@ def trend_of(r):
         if v is not None: return v
     return False
 rows = []
+# Dec 14: the paper account was reset on Dec 8, so older orders are gone. Trades come from results/peaks.csv
+# (every Penny entry and exit since Oct 16); Belle's stop / targets / trend flag come from the matching Penny run.
+tg = collections.defaultdict(list)
 for r in runs:
-    o = requests.get(f"{T}/v2/orders/{r['order_id']}", headers=H, timeout=15).json()
-    if not o.get("filled_at"): continue
-    cid = str(o.get("client_order_id") or ""); tf = et(o["filled_at"]); day = tf.date()
+    c = dt.datetime.fromisoformat(r["created"].replace("Z", "+00:00")).astimezone(ET)
+    tg[(c.date(), r["symbol"])].append((c, r))
+for p in csv.DictReader(open("results/peaks.csv")):
+    if p["source"] != "penny" or not p["sold"] or not p["entry"]: continue
+    day = dt.date.fromisoformat(p["date"])
     if day >= dt.date(2026, 12, 14): continue
-    e = float(o["filled_avg_price"]); q = int(float(o["filled_qty"])); m0 = tf.hour * 60 + tf.minute
-    who = "BELLE" if cid[6:10].isdigit() else (cid.split("-")[1].upper() if cid.startswith("penny-") else "OTHER")
-    pk = peaks.get((str(day), r["symbol"]))
-    if not pk or not pk["sold"]: continue
-    actual = (float(pk["sold"]) - e) * 100 * q
-    rows.append(dict(day=day, m0=m0, tf=tf, sym=r["symbol"], who=who, q=q, e=e, actual=actual, new=actual, how="same",
-                     stop=float(r["spy_stop"]) if r["spy_stop"] else None, t1=float(r["spy_t1"]) if r["spy_t1"] else None,
-                     t2=float(r["spy_t2"]) if r["spy_t2"] else None, d=-1 if r["side"] == "PUTS" else 1, trend=trend_of(r)))
+    hh, mm = map(int, p["time_et"].split(":")); tf = dt.datetime.combine(day, dt.time(hh, mm), ET)
+    cand = sorted(tg.get((day, p["contract"]), []), key=lambda z: abs((z[0] - tf).total_seconds()))
+    r = cand[0][1] if cand and abs((cand[0][0] - tf).total_seconds()) <= 600 else None
+    lab = (r["label"] if r else "").upper()
+    who = next((b for b in ("ELLA", "EDEN", "ESME", "EVIE", "ORB") if b in lab), "BELLE")
+    e = float(p["entry"]); q = int(p["qty"] or 1)
+    actual = (float(p["sold"]) - e) * 100 * q
+    side = p["side"]
+    rows.append(dict(day=day, m0=hh * 60 + mm, tf=tf, sym=p["contract"], who=who, q=q, e=e, actual=actual, new=actual, how="same",
+                     stop=float(r["spy_stop"]) if r and r["spy_stop"] else None, t1=float(r["spy_t1"]) if r and r["spy_t1"] else None,
+                     t2=float(r["spy_t2"]) if r and r["spy_t2"] else None, d=-1 if side == "PUTS" else 1, trend=(trend_of(r) if r else False)))
 first_eod = {}
 for x in sorted(rows, key=lambda x: x["tf"]):
     if x["m0"] >= 810 and x["who"] != "ORB": first_eod.setdefault(x["day"], x["m0"])

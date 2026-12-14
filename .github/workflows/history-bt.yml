@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
-      - run: pip install requests && bash tools/extract_targets.sh && python tools/history_bt.py
+      - run: pip install requests && (test -s data/penny_targets_all.csv || bash tools/extract_targets.sh) && python tools/history_bt.py
         env:
           GH_TOKEN: ${{ github.token }}
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
