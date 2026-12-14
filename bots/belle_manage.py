@@ -637,21 +637,6 @@ def tgt_post(k, spy):
     post(f"{'🎯' * k} BELLE TARGET {k} HIT\n{ALERT_HM} {SIDE} · {LABEL}\nSPX {spy * SPX_R:,.2f} reached{c}")
 
 
-# Dec 14 (Titi): "once we are ITM on the contract we hold anyways. Cash settlement isn't bad if we hold till EOD."
-# Once the contract is in the money (SPY vs the strike; SPX = SPY x ratio), it is held: no % stop, trail, trim, Target 2
-# or +200% sale. Only the -70% emergency stop and breakeven once +100%. SPY out at 15:44 (Alpaca sells near-the-money SPY
-# at 15:45; exercise needs shares). SPX in the money at the close is NOT sold: it cash-settles (no wide closing spread).
-STRIKE = int(SYM[-8:]) / 1000
-ITM_HOLD = False
-
-
-def itm_now(spy):
-    if not spy:
-        return False
-    px = spy * SPX_R if SYM.startswith("SPXW") else spy
-    return (STRIKE - px) * (-DIR) > 0 if DIR == -1 else (px - STRIKE) > 0
-
-
 # 2) manage
 peak = entry
 said = set()
@@ -660,22 +645,7 @@ spy_worst = None
 spy_best = None   # the move's high (calls) or low (puts) on SPY while in the trade, for the REENTER rule
 while True:
     n = now()
-    if ITM_HOLD and SYM.startswith("SPY") and n.hour * 60 + n.minute >= min(944, CLOSE - 1):
-        reason = "15:44"
-        break
     if n.hour * 60 + n.minute >= (LATE_OUT if LATE else EXIT_MIN):
-        if ITM_HOLD and SYM.startswith("SPXW"):
-            try:
-                _sp = spy_price()
-            except Exception:
-                _sp = None
-            if itm_now(_sp):   # Dec 14 (Titi): in the money at the close, let SPX cash-settle
-                try:
-                    SETTLE_PX = max(0.0, (STRIKE - _sp * SPX_R) if DIR == -1 else (_sp * SPX_R - STRIKE))
-                except Exception:
-                    SETTLE_PX = None
-                reason = "cash settled"
-                break
         reason = "15:57"
         break
     if REV_HOLD and n.hour * 60 + n.minute >= min(955, CLOSE - 5):
@@ -727,20 +697,6 @@ while True:
             if peak >= entry * (1 + _k / 100) and f"p{_k}" not in said:
                 said.add(f"p{_k}")
                 trade_post(SYM, progress_text(SYM, SIDE, entry * (1 + _k / 100), _k))
-    if not ITM_HOLD and itm_now(spy):
-        ITM_HOLD = True
-        print(f"{n:%H:%M} {LABEL}: in the money, holding to the close")
-    if ITM_HOLD:   # Dec 14 (Titi): in the money = hold
-        st = entry if peak >= entry * 2.0 else entry * 0.30
-        sp = tick_dn(st)
-        if STOP_ID is None and left > 0 and sp > 0:
-            STOP_ID, STOP_PX = place_stop(left, sp), sp
-        elif STOP_ID and sp > STOP_PX + 1e-9:
-            if not move_stop(sp):
-                reason = "EXIT"
-                break
-        time.sleep(10)
-        continue
     if SWEEP:   # Dec 14 (Titi): sweep hold, see above
         if spy and (spy - SWEEP["target"]) * DIR >= 0:
             reason = "PDL hit" if DIR == -1 else "PDH hit"
@@ -934,15 +890,7 @@ while True:
     time.sleep(2 if EOD or CT or n.hour * 60 + n.minute >= LAST10 else 10)   # EOD and the last ten minutes check every 2 seconds (Titi, Oct 27, Nov 6)
 
 # 3) exit
-SETTLE_PX = globals().get("SETTLE_PX")
-if reason == "cash settled":   # Dec 14 (Titi): SPX in the money at the close is left to cash-settle
-    try:
-        if STOP_ID:
-            requests.delete(f"{TRADE}/v2/orders/{STOP_ID}", headers=H, timeout=10)
-    except Exception:
-        pass
-    exitp = SETTLE_PX if SETTLE_PX is not None else (opt_bid() or entry)
-elif STOP_FILL is None and (reason == "/out" or not pos_open()):   # closed from Discord with /out or /lockout
+if STOP_FILL is None and (reason == "/out" or not pos_open()):   # closed from Discord with /out or /lockout
     reason, exitp = "/out", last_sell_fill()
 elif reason == "EXIT" or STOP_FILL is not None:
     exitp = STOP_FILL
@@ -973,7 +921,7 @@ else:
               f"dropped from its best, trail stop at ${STOP_PX:.2f}" if STOP_PX and STOP_PX > entry else
               f"the {round((1 - (STOP_PX or entry * 0.5) / entry) * 100)}% stop")
     else:
-        _w = {"15:57": "out by the close (15:59)", "15:44": "out at 15:44 (Alpaca sells near-the-money SPY at 15:45)", "cash settled": "in the money at the close, cash settled", "hold 15:55": "out by the close (15:55)", "stop": f"SPY crossed Belle's stop {_sp}",
+        _w = {"15:57": "out by the close (15:57)", "hold 15:55": "out by the close (15:55)", "stop": f"SPY crossed Belle's stop {_sp}",
               "trail": "dropped from its best (trail)", "breakeven": "came back to the entry after Target 1 (breakeven)",
               "chart stop (5m close)": f"a 5m candle closed past Belle's stop {_sp}", "sweep failed (5m close)": "a 5m candle closed back past the sweep high",
               "PDL hit": "sweep target PDL hit", "PDH hit": "sweep target PDH hit", "Target 2": "Target 2 hit", "target": "Target hit",
