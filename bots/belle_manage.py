@@ -693,6 +693,14 @@ while True:
         if _hit:   # Dec 14 (Titi): Belle drafts get the % for EOD too, every +20% to +200% then the bigger steps; before the hold blocks so nothing skips it
             said.update(f"d{m}" for m in _hit)
             print(f"draft % update not posted (Dec 14, Titi: % updates live in #spx-trades / #spy-trades): +{(bid / entry - 1) * 100:.0f}%")
+        if spy and "itm" not in said:   # Dec 14 (Titi, approved): one post when the contract goes in the money. Post only, no trading change
+            _k0 = int(SYM[-8:]) / 1000
+            _px = spy * SPX_R if SYM.startswith("SPXW") else spy
+            if (_px - _k0) * DIR > 0:
+                said.add("itm")
+                _root = "SPX" if SYM.startswith("SPXW") else "SPY"
+                trade_post(SYM, f"{money(bid)} HERE ON {_root} {SIDE_W}\nIN THE MONEY 💰  UP +{(bid / entry - 1) * 100:.0f}%\n"
+                                f"{_root} {_px:,.2f} is past the {_k0:g} strike\n({LABEL})\n@everyone")
         for _k in PROGRESS_MS:   # Dec 14 (Titi, approved): only +50/+100/+200/+500/+1,000
             if peak >= entry * (1 + _k / 100) and f"p{_k}" not in said:
                 said.add(f"p{_k}")
