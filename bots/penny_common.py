@@ -310,13 +310,20 @@ def trade_post(sym, text):
             pass
 
 
-def exit_text(head, entry, exitp, why, note=""):
-    """Dec 14 (Titi, approved): ✅ win, ➖ about flat, 🛑 stopped out. Always the % and why."""
+def exit_text(head, entry, exitp, why, note="", side=""):
+    """Dec 14 (Titi): same words as the morning drafts. STOPPED OUT / ALL OUT on SPX|SPY PUTS @ $x avg, +/-x%, plus why."""
     pct = (exitp / entry - 1) * 100
-    if pct >= 5:
-        t = f"✅ {head} SOLD"
-    elif pct > -5:
-        t = f"➖ {head} SOLD"
+    root = "SPX" if head.startswith("SPX") else "SPY"
+    m = lambda v: "$" + f"{v:.2f}".lstrip("0") if v < 1 else f"${v:.2f}"
+    if pct <= -5:
+        t = f"STOPPED OUT on {root} {side} @ {m(exitp)} avg, {pct:+.0f}%.\nThat is why we size small."
     else:
-        t = f"🛑 {head} STOPPED OUT"
-    return f"{t}\n${exitp:.2f}  ({pct:+.0f}% from ${entry:.2f})\nWhy: {why}" + (f"\n{note}" if note else "")
+        t = f"ALL OUT on {root} {side} @ {m(exitp)} avg, {pct:+.0f}%."
+    return f"{t}\nWhy: {why}" + (f"\n{note}" if note else "") + f"\n({head})\n@everyone"
+
+
+def progress_text(sym, side, px, k):
+    """Dec 14 (Titi): same words as the morning drafts: $x HERE ON SPX|SPY PUTS / UP +x%."""
+    root = "SPX" if str(sym).startswith("SPXW") else "SPY"
+    m = "$" + f"{px:.2f}".lstrip("0") if px < 1 else f"${px:.2f}"
+    return f"{m} HERE ON {root} {side}\nUP +{k}% {'☢️' if k >= 100 else '🔥'}\n@everyone"

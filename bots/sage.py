@@ -101,7 +101,7 @@ def sell(p, why):
              "tp100": "+100% taken", "trail": "dropped 30% from its best", "1h": "the 1H candle turned against it",
              "last10": "last 10 minutes, dropped 10% from its best"}.get(why, why)
         if px > 0:
-            trade_post(sym, exit_text(f"{lab} · {who} {hm_} {'CALLS' if sym[-9] == 'C' else 'PUTS'}".replace("  ", " "), e, px, w))
+            trade_post(sym, exit_text(f"{lab} · {who} {hm_} {'CALLS' if sym[-9] == 'C' else 'PUTS'}".replace("  ", " "), e, px, w, "", 'CALLS' if sym[-9] == 'C' else 'PUTS'))
     except Exception as ex:
         print("sage post failed", ex)
 

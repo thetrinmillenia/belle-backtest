@@ -27,7 +27,7 @@ from zoneinfo import ZoneInfo
 import requests
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from penny_common import w1_loss_streak, sweep_setup, trade_post, exit_text  # noqa: E402  range day guard (Oct 29)
+from penny_common import w1_loss_streak, sweep_setup, trade_post, exit_text, progress_text  # noqa: E402  range day guard (Oct 29)
 
 ET = ZoneInfo("America/New_York")
 TRADE = "https://paper-api.alpaca.markets"  # PAPER endpoint only
@@ -692,7 +692,7 @@ while True:
         for _k in range(20, 201, 20):   # Dec 14 (Titi, approved): a post at every +20% up to +200%
             if peak >= entry * (1 + _k / 100) and f"p{_k}" not in said:
                 said.add(f"p{_k}")
-                trade_post(SYM, f"{LABEL} · {ALERT_HM} {SIDE}\n+{_k}%{' 🔥' if _k >= 100 else ''}  (${entry * (1 + _k / 100):.2f})")
+                trade_post(SYM, progress_text(SYM, SIDE, entry * (1 + _k / 100), _k))
     if SWEEP:   # Dec 14 (Titi): sweep hold, see above
         if spy and (spy - SWEEP["target"]) * DIR >= 0:
             reason = "PDL hit" if DIR == -1 else "PDH hit"
@@ -930,7 +930,7 @@ else:
     if exitp < entry and SPY_STOP and spy_worst is not None:
         _note = f"Belle's chart stop {_sp} " + ("broke." if (spy_worst - SPY_STOP) * DIR <= 0 else "was not touched.")
     if not _sage:
-        trade_post(SYM, exit_text(f"{LABEL} · {ALERT_HM} {SIDE}", entry, exitp, _w, _note))
+        trade_post(SYM, exit_text(f"{LABEL} · {ALERT_HM} {SIDE}", entry, exitp, _w, _note, SIDE))
 save(entry, exitp, peak, reason)
 if exitp is not None:
     pct = (exitp / entry - 1) * 100
