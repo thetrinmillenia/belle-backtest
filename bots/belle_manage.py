@@ -591,7 +591,13 @@ except Exception as e:
 # Dec 14 (Titi, ideas 1 + 6): every Belle trade. One manager (Penny; Sage hands off). The stop is on the chart, not the
 # option: out only when a 5m SPY candle CLOSES past Belle's stop level (wicks do not count). -70% emergency stop.
 # Target 1: stop to breakeven. Target 2: all out. Else 15:57.
-TGT_HOLD = BELLE and SPY_STOP is not None and not SWEEP and not LATE   # Dec 14 (Titi): "EOD is different": morning only, EOD (13:30+) keeps its own rules
+try:
+    TDAY = bool(TREND) if TIER else trend_day(DIR)
+except Exception:
+    TDAY = False
+if SWEEP and not TDAY:   # Dec 14 (Titi): the new holds only on trend days (Dec 8-11 test: chop days lost holding)
+    SWEEP = None
+TGT_HOLD = BELLE and SPY_STOP is not None and not SWEEP and not LATE and TDAY   # Dec 14 (Titi): "EOD is different": morning only, EOD (13:30+) keeps its own rules
 
 
 def close5():
