@@ -168,15 +168,20 @@ L += ["", "## 2. Belle alerts (right = the contract reached +100%)", "",
 score = {"right": 0, "not right": 0}
 for tm, group in sorted(alerts.items()):
     best = max(group, key=lambda t: (t["best"] or -100))
-    top = best["best"] if best["best"] is not None else -100
     pct = max((t["pct"] or -100) for t in group)
+    if all(t["best"] is None for t in group):   # Dec 14 fix: same-day option bars are blocked until the next morning, so no grade yet (was graded -100%)
+        side = "Calls" if best["sym"][-9] == "C" else "Puts"
+        L.append(f"| {tm} | {side} | {window(best['t_in'])} | Pending (no option bars yet) | n/a |  | {pct:+.0f}% |")
+        score.setdefault("pending", 0); score["pending"] += 1
+        continue
+    top = best["best"]
     verdict = "right" if top >= 100 else "not right"
     score[verdict] += 1
     side = "Calls" if best["sym"][-9] == "C" else "Puts"
     hit = f"{best['t100']:%H:%M}" if best["t100"] else ""
     held = "" if not best["t100"] else (" (out before it)" if best["t_out"] and best["t_out"] < best["t100"] else " (holding)")
     L.append(f"| {tm} | {side} | {window(best['t_in'])} | {verdict.title()} | {top:+.0f}% | {hit}{held} | {pct:+.0f}% |")
-L += ["", f"Score: {score['right']} right, {score['not right']} not right.", ""]
+L += ["", f"Score: {score['right']} right, {score['not right']} not right" + (f", {score['pending']} pending (rerun Harper tomorrow for the grades)" if score.get("pending") else "") + ".", ""]
 # Nov 4 (Titi): VIX check. Priced move from VIX1D at the open vs what SPX actually did
 def ychart(sym, interval, rng):
     r = requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}", params={"interval": interval, "range": rng},
