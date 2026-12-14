@@ -11,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
-      - run: pip install requests && python tools/week_rules_bt.py && BE=0 python tools/week_rules_bt.py
+      - run: pip install requests && BE=0 STALL=15 python tools/week_rules_bt.py && BE=0 STALL=30 python tools/week_rules_bt.py
         env:
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}

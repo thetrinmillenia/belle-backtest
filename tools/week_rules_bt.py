@@ -8,6 +8,7 @@ ET = ZoneInfo("America/New_York"); UTC = dt.timezone.utc
 H = {"APCA-API-KEY-ID": os.environ["ALPACA_KEY_ID"], "APCA-API-SECRET-KEY": os.environ["ALPACA_SECRET_KEY"]}
 D, T = "https://data.alpaca.markets", "https://paper-api.alpaca.markets"
 BE = os.environ.get("BE", "1") == "1"
+STALL = int(os.environ.get("STALL", "0"))   # minutes with no new SPY extreme after +100% = stall, sell
 BOTS = ("ELLA", "EDEN", "ESME", "EVIE", "ORB")
 def et(s): return dt.datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(ET)
 def get(url, p): return requests.get(url, headers=H, params=p, timeout=30).json()
@@ -44,7 +45,7 @@ for r in csv.DictReader(open("data/penny_targets_wk.csv")):
         s5 = bars("/v2/stocks/SPY/bars", {"timeframe": "5Min", "start": (tf - dt.timedelta(minutes=5)).astimezone(UTC).isoformat(), "end": end.astimezone(UTC).isoformat(), "feed": "iex", "limit": 1000})
         spy = {et(b["t"]).replace(second=0): b for b in sb}
         c5 = {et(b["t"]) + dt.timedelta(minutes=5): b["c"] for b in s5}
-        hit1 = False; x = None
+        hit1 = False; x = None; armed = False; best_x = None; best_t = tf
         for b in ob:
             t = et(b["t"]); mm = t.hour * 60 + t.minute
             if mm >= 957: x, why = b["o"], "15:57"; break
@@ -52,6 +53,11 @@ for r in csv.DictReader(open("data/penny_targets_wk.csv")):
             st = e if (hit1 and BE) else e * 0.30
             if b["l"] <= st: x, why = st, ("breakeven" if (hit1 and BE) else "-70%"); break
             sp = spy.get(t)
+            if STALL and sp:
+                ext = (sp["l"] if d == -1 else sp["h"])
+                if b["h"] >= 2 * e: armed = True
+                if best_x is None or (ext - best_x) * d > 0: best_x, best_t = ext, t
+                if armed and (t - best_t).total_seconds() >= STALL * 60: x, why = b["c"], f"stall {STALL}m"; break
             if sp and t1 and not hit1 and ((sp["l"] if d == -1 else sp["h"]) - t1) * d >= 0: hit1 = True
             if sp and t2 and hit1 and ((sp["l"] if d == -1 else sp["h"]) - t2) * d >= 0: x, why = b["c"], "Target 2"; break
         if x is None and ob: x, why = ob[-1]["c"], "end"
@@ -72,4 +78,4 @@ A = sum(v[0] for v in tot.values()); N = sum(v[1] for v in tot.values())
 L += [f"| **Week** | **{A:+,.0f}** | **{N:+,.0f}** | **{N - A:+,.0f}** |", "", "| Day | Time | Trade | Qty | Entry | Actual | New | New exit |", "|---|---|---|---|---|---|---|---|"]
 for d_, t, lab, q, e, a, n, w in rows:
     L.append(f"| {d_} | {t} | {lab} | {q} | {e:.2f} | {'' if a is None else f'{a:+.0f}'} | {'' if n is None else f'{n:+.0f}'} | {w} |")
-open(f"results/week_rules_bt{'' if BE else '_nobe'}.md", "w").write("\n".join(L) + "\n"); print("\n".join(L[:14]))
+open(f"results/week_rules_bt{'' if BE else '_nobe'}{f'_stall{STALL}' if STALL else ''}.md", "w").write("\n".join(L) + "\n"); print("\n".join(L[:14]))
