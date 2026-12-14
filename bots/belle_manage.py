@@ -559,7 +559,7 @@ warn_stop = 0.0
 # trim or +200% sale; only the -70% emergency stop, ES back past the sweep extreme (setup failed), or 15:57.
 # Dec 14: Belle's 10:50 SPX 7030P / SPY 705P were stopped at -50% at 11:18, then ran +755% / +535% to PDL.
 try:
-    SWEEP = sweep_setup(now().date(), DIR, spy_price())
+    SWEEP = None if LATE else sweep_setup(now().date(), DIR, spy_price())   # Dec 14 (Titi): morning only, EOD keeps its rules
 except Exception as e:
     print("sweep check failed", e); SWEEP = None
 if SWEEP:
@@ -591,7 +591,7 @@ except Exception as e:
 # Dec 14 (Titi, ideas 1 + 6): every Belle trade. One manager (Penny; Sage hands off). The stop is on the chart, not the
 # option: out only when a 5m SPY candle CLOSES past Belle's stop level (wicks do not count). -70% emergency stop.
 # Target 1: stop to breakeven. Target 2: all out. Else 15:57.
-TGT_HOLD = BELLE and SPY_STOP is not None and not SWEEP
+TGT_HOLD = BELLE and SPY_STOP is not None and not SWEEP and not LATE   # Dec 14 (Titi): "EOD is different": morning only, EOD (13:30+) keeps its own rules
 
 
 def close5():

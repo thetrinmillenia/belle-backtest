@@ -160,11 +160,11 @@ while mins() < END:
             if sym.startswith("SPY") and 0 < entry_min(sym) < 810:
                 continue   # Nov 12 (Titi): morning SPY belongs to Penny (her scale out and runner). Sage sold these runners early
             entry_min(sym)
-            if belle_sym.get(sym):   # Dec 14 (Titi, idea 6): one manager. Penny alone exits Belle's trades
+            if belle_sym.get(sym) and entry_min(sym) < 810:   # Dec 14 (Titi, idea 6): one manager for Belle's morning trades; EOD unchanged
                 continue
-            if sym not in sweep_seen:   # Dec 14 (Titi): a sweep hold belongs to Penny (hold to PDL / PDH), Sage leaves it
+            if sym not in sweep_seen and entry_min(sym) < 810:   # Dec 14 (Titi): a morning sweep hold belongs to Penny (hold to PDL / PDH), Sage leaves it
                 sweep_seen[sym] = bool(sweep_setup(now().date(), 1 if sym[-9] == "C" else -1))
-            if sweep_seen[sym]:
+            if sweep_seen.get(sym):
                 continue
             peak[sym] = max(peak.get(sym, entry), b)
             if entered.get("fe") is None:
