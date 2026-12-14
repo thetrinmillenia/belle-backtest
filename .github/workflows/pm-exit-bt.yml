@@ -1,7 +1,6 @@
 name: PM exit test
 on:
   workflow_dispatch: {}
-        default: ""
 permissions:
   contents: write
 jobs:
