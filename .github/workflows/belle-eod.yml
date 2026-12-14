@@ -1,8 +1,7 @@
 name: Belle eod
 
 on:
-  schedule:
-    - cron: "5 20,21 * * 1-5"
+  # Dec 14 (Titi): the 16:05 recap is replaced by the report card (Nora job). Manual run still works.
   workflow_dispatch:
     inputs:
       force:

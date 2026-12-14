@@ -36,6 +36,11 @@ async function discord(text) {
   if (!process.env.DISCORD_WEBHOOK_URL) return 'no DISCORD_WEBHOOK_URL';
   try { const r = await fetch(process.env.DISCORD_WEBHOOK_URL.trim(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: text.slice(0, 1900) }) }); return r.status; } catch (e) { return 'discord error ' + String(e).slice(0, 80); }
 }
+async function discordTo(root, text) {   // Dec 14 (Titi): SPX posts to #spx-trades, SPY to #spy-trades; main channel until the webhook exists
+  const u = (process.env[`${root}_WEBHOOK_URL`] || process.env.DISCORD_WEBHOOK_URL || '').trim();
+  if (!u) return 'no webhook';
+  try { const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: text.slice(0, 1900) }) }); return r.status; } catch (e) { return 'discord error ' + e; }
+}
 const n2 = x => (x == null || isNaN(x) ? 'n/a' : Number(x).toFixed(2));
 function occ(root, ymd, cp, strike) { return `${root}${ymd}${cp}${String(Math.round(strike * 1000)).padStart(8, '0')}`; }
 function tick(p, root) { if (root === 'SPY') return Math.ceil(p * 100 - 1e-9) / 100; return p >= 3 ? Math.ceil(p * 10 - 1e-9) / 10 : Math.ceil(p * 20 - 1e-9) / 20; }
@@ -481,18 +486,23 @@ export default async function handler(req, res) {
     const sx = (k, v) => v ? `${k} ${v.strike}${cp} $${v.lim.toFixed(2).replace(/^0\./, '.')}${v.qty > 1 ? ` x${v.qty}` : ''}` : `${k} ${k === 'SPX' ? (a.spx ? ruleStrike('SPX', cp, a.spx, mins) : 'n/a') : (a.spy ? ruleStrike('SPY', cp, a.spy, mins) : 'n/a')}${cp}`;
     const r10 = v => (Math.round(Number(v) * 100) / 100).toString();
     const spxT2 = a.spxT2 || (a.spyT2 && a.spx && a.spy ? Number(a.spyT2) * a.spx / a.spy : null);
-    const lines = [
-      `**${ctr ? 'SCALP · ' : ''}${scalp ? 'EOD ' : ''}${a.side}  ${hm} ET (${ct} CT)**`,
-      `${sx('SPX', picked.SPX)}  |  ${sx('SPY', picked.SPY)}`,
-      `Stop: SPX ${n2(a.spxStop)}  |  SPY ${n2(a.spyStop)}`,
-      `T1: SPX ${a.spxT1 ? r10(a.spxT1) : 'n/a'}` + (spxT2 ? `  |  T2: SPX ${r10(spxT2)}` : ''),
-      `Penny: ${Object.keys(picked).length ? 'bought ✅' : `skipped${notes.length ? ` (${notes[0]})` : ''}`}`
-    ].filter(Boolean);
+    // Dec 14 (Titi): one post per channel, SPX only in #spx-trades and SPY only in #spy-trades
+    const head = `**${ctr ? 'SCALP · ' : ''}${scalp ? 'EOD ' : ''}${a.side}  ${hm} ET (${ct} CT)**`;
+    const why = root => { const n = notes.find(x => x.startsWith(root)) || notes.find(x => !/^(SPX|SPY)/.test(x)); return n ? ` (${n.replace(/^(SPX|SPY):?\s*/, '').replace(/^skipped,?\s*/, '')})` : ''; };
+    const lines = root => [
+      head,
+      sx(root, picked[root]),
+      `Stop: ${root} ${n2(root === 'SPX' ? a.spxStop : a.spyStop)}`,
+      root === 'SPX'
+        ? `T1: SPX ${a.spxT1 ? r10(a.spxT1) : 'n/a'}` + (spxT2 ? `  |  T2: SPX ${r10(spxT2)}` : '')
+        : `T1: SPY ${n2(a.spyT1)}` + (a.spyT2 ? `  |  T2: SPY ${n2(a.spyT2)}` : ''),
+      `Penny: ${picked[root] ? 'bought ✅' : `skipped${why(root)}`}`
+    ];
     // Dec 9 (Titi): an EOD hold posts nothing to Discord (too many messages). Raven still logs it.
     // Dec 9 (Titi): from 13:30 ET an alert that buys nothing (EOD hold, already holding, chop, ...) posts nothing to Discord. Raven still logs it.
     const eodHold = notes.some(n => /^(EOD|Belle) hold/.test(n)) || (mins >= 810 && !Object.keys(picked).length);
     console.log('PENNY:', [bought, ...notes].filter(Boolean).join(' | ') || 'no trade');   // Dec 14: full detail kept in the Vercel log
-    const posted = eodHold ? 'not posted (EOD hold)' : await discord(lines.join('\n\n'));
+    const posted = eodHold ? 'not posted (EOD hold)' : [a.spx ? 'SPX ' + await discordTo('SPX', lines('SPX').join('\n\n')) : '', a.spy ? 'SPY ' + await discordTo('SPY', lines('SPY').join('\n\n')) : ''].filter(Boolean).join(', ');
     // BELLE DRAFTS (Titi, Oct 21): Window 1 SPY entries in Titi's voice, to her private #belle-drafts channel.
     // She copies them into the community. @everyone is in the text but does not ping in the private channel.
     if (process.env.STUDENT_WEBHOOK_URL && picked.SPY && mins >= 600 && mins <= 750) {

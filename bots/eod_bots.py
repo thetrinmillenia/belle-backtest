@@ -39,6 +39,17 @@ day = market_day(n0.hour if not REPLAY else 13, "eod")
 ratio = spx_ratio(day)
 
 
+def post_to(root, text):
+    """Dec 14 (Titi): SPX alerts to #spx-trades, SPY to #spy-trades (the usual channel until those webhooks exist)."""
+    print(text)
+    h = os.environ.get(f"{root}_WEBHOOK_URL", "").strip() or EOD_HOOK
+    if h and not REPLAY:
+        try:
+            requests.post(h, json={"content": text[:1900]}, timeout=10)
+        except Exception:
+            pass
+
+
 def post(text):
     print(text)
     if EOD_HOOK and not REPLAY:
@@ -133,6 +144,7 @@ def trade(bot, d, why, sig, B, m_entry, stop=None, T=None, bot_tag=None):
     name = bot.upper() + " EOD"
     spx_k, spy_k = int(round(px * ratio / 5) * 5), int(round(px))
     notes = []
+    got = {}   # Dec 14: root -> (limit, qty) bought
     t1 = T[0][0] if T else px + d * 1.0
     t2 = T[1][0] if len(T) > 1 else None
     if DRY:
@@ -144,6 +156,7 @@ def trade(bot, d, why, sig, B, m_entry, stop=None, T=None, bot_tag=None):
             oid = buy(tag, c["sym"], 1, lim, "SPX")
             if oid:
                 spx_k = int(c["k"])
+                got["SPX"] = (lim, 1)
                 notes.append(f"bought 1 SPX {spx_k}{cp} at {lim:.2f}")
                 draft_entry(bot, side, spx_k, lim, stop * ratio, t1 * ratio, why, m_entry)
                 dispatch(tag, oid, c["sym"], f"SPX {spx_k}{cp} {name}", side, stop, t1, why)
@@ -155,19 +168,27 @@ def trade(bot, d, why, sig, B, m_entry, stop=None, T=None, bot_tag=None):
             oid = buy(tag, y["sym"], SPY_QTY, lim, "SPY")
             if oid:
                 spy_k = int(y["k"])
+                got["SPY"] = (lim, SPY_QTY)
                 notes.append(f"bought {SPY_QTY} SPY {spy_k}{cp} at {lim:.2f}")
                 dispatch(tag, oid, y["sym"], f"SPY {spy_k}{cp} {name}", side, stop, t1, why)
         else:
             notes.append(f"SPY: nothing between ${SPY_MIN:.2f} and ${SPY_MAX:.2f}")
-    tl = [f"Target {i + 1}:  {k}  SPX {v * ratio:.1f}  |  SPY {v:.2f}" for i, (v, k) in enumerate(T)] or ["Target:  none ahead"]
-    msg = [f"**{name}  {side}  {hm(m_entry)} ET ({ct(m_entry)} CT)**",
-           f"Strike:  SPX {spx_k}{cp}  |  SPY {spy_k}{cp}",
-           f"Entry:  SPX {px * ratio:.1f}  |  SPY {px:.2f}",
-           *tl,
-           f"Stop:  SPX {stop * ratio:.1f}  |  SPY {stop:.2f}" + ("  (held to the close, -50% on the option)" if bot == "esme" else ""),
-           f"Why:  {why}",
-           "PENNY:  " + ("\n".join(notes) or "no trade")]
-    post("\n".join(msg))
+    # Dec 14 (Titi, approved format): 5 lines, a blank line between, SPX and SPY in their own channels. Why/Penny detail in the log.
+    print("PENNY:", " | ".join(notes) or "no trade", "| why:", why)
+    m = lambda v: "$" + f"{v:.2f}".lstrip("0") if v < 1 else f"${v:.2f}"
+    for root, k, r in (("SPX", spx_k, ratio), ("SPY", spy_k, 1.0)):
+        g = got.get(root)
+        strike = f"{root} {k}{cp}" + (f" {m(g[0])}" + (f" x{g[1]}" if g[1] > 1 else "") if g else "")
+        fmt = (lambda v: f"{v * r:,.0f}") if root == "SPX" else (lambda v: f"{v:.2f}")
+        tline = "  |  ".join(f"T{i + 1}: {root} {fmt(v)}" for i, (v, _n) in enumerate(T[:2])) or "T1: none ahead"
+        skip = next((n for n in notes if n.startswith(root)), "")
+        post_to(root, "\n\n".join([
+            f"**{name}  {side}  {hm(m_entry)} ET ({ct(m_entry)} CT)**",
+            strike,
+            f"Stop: {root} {stop * r:,.2f}",
+            tline,
+            "Penny: " + ("bought ✅" if g else ("test run" if DRY else f"skipped ({skip.split(':', 1)[-1].strip()})" if skip else "skipped")),
+        ]))
     print("targets", T, "t2", t2)
 
 

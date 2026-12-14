@@ -634,7 +634,7 @@ def tgt_post(k, spy):
     except Exception:
         b = None
     c = f"\nContract ${b:.2f} ({(b / entry - 1) * 100:+.0f}% from ${entry:.2f} entry)" if b else ""
-    post(f"{'🎯' * k} BELLE TARGET {k} HIT\n{ALERT_HM} {SIDE} · {LABEL}\nSPX {spy * SPX_R:,.2f} reached{c}")
+    trade_post(SYM, f"{'🎯' * k} BELLE TARGET {k} HIT\n{ALERT_HM} {SIDE} · {LABEL}\nSPX {spy * SPX_R:,.2f} reached{c}")   # Dec 14: to #spx-trades / #spy-trades
 
 
 # 2) manage
@@ -672,18 +672,18 @@ while True:
         for key, lv, nm in (("f1", SPY_T1, "Target 1 (-0.27)"), ("f2", SPY_T2, "Target 2 (-0.62)"), ("f3", SPY_T3, "Symmetrical Price (-1)")):
             if key not in said and (spy - lv) * DIR >= 0:
                 said.update({key, "t1"})
-                post(f"{LABEL} fib {nm} hit, holding")
+                trade_post(SYM, f"{LABEL} fib {nm} hit, holding")   # Dec 14: to the trade channel
     if spy and SPY_T1 and "t1" not in said and (spy - SPY_T1) * DIR >= 0:
         said.add("t1")
         if HOLD:
-            post(f"{LABEL} target hit: 50% of the day's swing, taking profit")
+            trade_post(SYM, f"{LABEL} target hit: 50% of the day's swing, taking profit")
             reason = "target"
             break
         if BELLE:
             tgt_post(1, spy)
         else:
             msg = f"{LABEL} Target 1 hit"
-            post(msg)
+            trade_post(SYM, msg)
     if BELLE and spy and SPY_T2 and "t1" in said and "t2" not in said and (spy - SPY_T2) * DIR >= 0:
         said.add("t2")
         tgt_post(2, spy)

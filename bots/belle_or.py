@@ -15,7 +15,7 @@ import sys
 import time
 
 from penny_common import (DRY, REPLAY, already_traded, w1_loss_streak, buy, ct, dispatch, hm, market_day, now, pdc_spy,
-                          pick, post, spx_ratio, spy_bars, tick)
+                          pick, spx_ratio, spy_bars, tick, trade_post)
 
 SPX_MIN, SPX_MAX = 0.70, 2.50   # Nov 5 (Titi): SPX is never skipped. Was 1.50: the 10:30 ET puts jumped from over $2.50 to under $1.50 one strike apart
 SPY_MAX = 0.60
@@ -73,6 +73,7 @@ def trade(d, kind, last, orh, orl, stop):
     spx_k = int(round(last["c"] / 5) * 5)
     spy_k = int(round(last["c"] / ratio))
     notes = []
+    got = {}   # Dec 14: root -> (limit, qty)
     if DRY:
         notes.append("test run, no orders")
     else:   # Dec 9 (Titi): no trade is ever blocked for holding (was: "Penny already holds an option, no new trade")
@@ -83,6 +84,7 @@ def trade(d, kind, last, orh, orl, stop):
             if oid:
                 notes.append(f"bought 1 SPX {c['k']:g}{cp} at {lim:.2f} (${lim * 100:.0f} total)")
                 spx_k = int(c["k"])
+                got["SPX"] = (lim, 1)
                 dispatch("orb", oid, c["sym"], f"SPX {c['k']:g}{cp} ORB", side, stop / ratio, t1 / ratio, why, t2 / ratio, t3 / ratio)
         else:
             notes.append(f"SPX skipped, nothing between ${SPX_MIN:.2f} and ${SPX_MAX:.2f}")
@@ -93,6 +95,7 @@ def trade(d, kind, last, orh, orl, stop):
             if oid:
                 notes.append(f"bought {SPY_QTY} SPY {y['k']:g}{cp} at {lim:.2f} (${lim * 100 * SPY_QTY:.0f} total)")
                 spy_k = int(y["k"])
+                got["SPY"] = (lim, SPY_QTY)
                 dispatch("orb", oid, y["sym"], f"SPY {y['k']:g}{cp} ORB", side, stop / ratio, t1 / ratio, why, t2 / ratio, t3 / ratio)
         else:
             notes.append("SPY skipped, nothing at $0.60 or less")
@@ -100,13 +103,21 @@ def trade(d, kind, last, orh, orl, stop):
         reason = f"Swept the {'ORH' if d == -1 else 'ORL'} {orh if d == -1 else orl:.1f} and closed back inside on the 15m"
     else:
         reason = f"Two 15m closes {'above the ORH' if d == 1 else 'below the ORL'} {orh if d == 1 else orl:.1f}"
-    msg = [f"**{side}  {hm(last['m'] + 15)} ET ({ct(last['m'] + 15)} CT)**",
-           f"Belle's strike:  SPX {spx_k}{cp}  |  SPY {spy_k}{cp}",
-           f"Stop:  SPX {stop:.1f}  |  SPY {stop / ratio:.2f}",
-           f"Target 1:  {t1:.1f}  |  Target 2:  {t2:.1f}  |  Target 3:  {t3:.1f}",
-           f"Why:  {reason}",
-           "PENNY:  " + ("\n".join(notes) or "no trade")]
-    post("\n\n".join(msg))
+    # Dec 14 (Titi, approved format): 5 lines, SPX to #spx-trades, SPY to #spy-trades; the fib levels stay on the target line
+    print("PENNY:", " | ".join(notes) or "no trade", "| why:", reason)
+    m = lambda v: "$" + f"{v:.2f}".lstrip("0") if v < 1 else f"${v:.2f}"
+    fibs = ("-0.27", "-0.62", "-1") if kind == "CONTINUATION" else ("mid", "ORL" if d == -1 else "ORH", "-0.27")
+    for root, k, r, occ in (("SPX", spx_k, 1.0, "SPXW"), ("SPY", spy_k, ratio, "SPY")):
+        g = got.get(root)
+        f = (lambda v: f"{v / r:,.0f}") if root == "SPX" else (lambda v: f"{v / r:.2f}")
+        skip = next((n for n in notes if n.startswith(root)), "")
+        trade_post(occ, "\n\n".join([
+            f"**ORB {kind}  {side}  {hm(last['m'] + 15)} ET ({ct(last['m'] + 15)} CT)**",
+            f"{root} {k}{cp}" + (f" {m(g[0])}" + (f" x{g[1]}" if g[1] > 1 else "") if g else ""),
+            f"Stop: {root} {stop / r:,.2f}",
+            "  |  ".join(f"T{i + 1} ({fb}): {root} {f(v)}" for i, (fb, v) in enumerate(zip(fibs, (t1, t2, t3)))),
+            "Penny: " + ("bought ✅" if g else ("test run" if DRY else f"skipped ({skip.split(',', 1)[-1].strip()})" if skip else "skipped")),
+        ]))
 
 
 def process(B):

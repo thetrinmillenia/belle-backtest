@@ -54,6 +54,10 @@ jobs:
         env:
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      - name: Belle report card to #belle-reports (Titi, Dec 14; replaces the 16:05 recap)
+        run: python bots/report_card.py
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
       - name: Bot health (did every timed bot start on time today)
         run: python bots/health.py
         env:
