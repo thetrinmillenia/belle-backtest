@@ -74,7 +74,7 @@ def draft(text):
     """BELLE DRAFTS (Titi, Oct 21): Window 1 SPY posts in Titi's voice, to her private #belle-drafts channel.
     She copies them into the community. @everyone is in the text but does not ping in the private channel."""
     # Nov 12 (Titi): Windows 3 and 4 post the SPX trade the same way (same words, SPX in place of SPY)
-    if not (DRAFT and DRAFT_ON and ((LABEL.startswith("SPY") and WIN1) or (LABEL.startswith("SPX") and not WIN1))):
+    if not (DRAFT and DRAFT_ON and ((LABEL.startswith("SPY") and (WIN1 or LATE)) or (LABEL.startswith("SPX") and not WIN1))):   # Dec 14 (Titi): EOD SPY drafts too
         return
     if LABEL.startswith("SPX"):
         text = text.replace("SPY", "SPX")
@@ -689,6 +689,10 @@ while True:
         tgt_post(2, spy)
     if bid:
         peak = max(peak, bid)
+        _hit = [m for m in sorted(set(DRAFT_MS) | set(range(20, 201, 20))) if (peak / entry - 1) * 100 >= m and f"d{m}" not in said]
+        if _hit:   # Dec 14 (Titi): Belle drafts get the % for EOD too, every +20% to +200% then the bigger steps; before the hold blocks so nothing skips it
+            said.update(f"d{m}" for m in _hit)
+            draft(f"{money(bid)} HERE ON SPY {SIDE_W}\nUP +{(bid / entry - 1) * 100:.0f}% {'☢️' if _hit[-1] >= 100 else '🔥'}\n@everyone")
         for _k in range(20, 201, 20):   # Dec 14 (Titi, approved): a post at every +20% up to +200%
             if peak >= entry * (1 + _k / 100) and f"p{_k}" not in said:
                 said.add(f"p{_k}")
@@ -729,10 +733,6 @@ while True:
         time.sleep(10)
         continue
         gain = bid / entry - 1
-        hit = [m for m in DRAFT_MS if gain * 100 >= m and f"d{m}" not in said]
-        if hit:
-            said.update(f"d{m}" for m in hit)
-            draft(f"{money(bid)} HERE ON SPY {SIDE_W}\nUP +{gain * 100:.0f}% {'☢️' if hit[-1] >= 100 else '🔥'}\n@everyone")
         levels = ((0.20, "+20%"), (0.50, "+50%"), (1.00, "+100%, take partial"))
         if EOD:   # EOD (Titi, Oct 27): take partials at +100% and +200%, the trail is 15% below the best after +100%
             levels = ((0.20, "+20%"), (0.50, "+50%"), (1.00, "+100%, take partial, trail now 15% below the best"), (2.00, "+200%, take partial"))
