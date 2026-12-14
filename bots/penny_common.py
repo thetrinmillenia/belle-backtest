@@ -250,7 +250,15 @@ def sweep_setup(day, d, spy_now=None):
     Swept = today's RTH high reached both (within 1 point, a wick counts) and ES is back under them now.
     Returns None, or {"target": SPY level, "bad": SPY level (back past the sweep extreme = setup failed), "txt": ...}."""
     try:
-        j = requests.get("https://query1.finance.yahoo.com/v8/finance/chart/ES=F", timeout=15,
+        # the contract TradingView's ES1! shows: the quarterly contract that has not expired yet (3rd Friday)
+        exp = None
+        for y in (day.year, day.year + 1):
+            for mo in (3, 6, 9, 12):
+                f = dt.date(y, mo, 15); f += dt.timedelta(days=(4 - f.weekday()) % 7)   # 3rd Friday
+                if f >= day and exp is None:
+                    exp = (y, mo)
+        sym = f"ES{'HMUZ'[(exp[1] // 3) - 1]}{exp[0] % 100:02d}.CME"
+        j = requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}", timeout=15,
                          params={"interval": "5m", "range": "5d", "includePrePost": "true"},
                          headers={"User-Agent": "Mozilla/5.0"}).json()["chart"]["result"][0]
         q = j["indicators"]["quote"][0]
