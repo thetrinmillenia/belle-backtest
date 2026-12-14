@@ -692,7 +692,7 @@ while True:
         _hit = [m for m in DRAFT_MS if (peak / entry - 1) * 100 >= m and f"d{m}" not in said]
         if _hit:   # Dec 14 (Titi): Belle drafts get the % for EOD too, every +20% to +200% then the bigger steps; before the hold blocks so nothing skips it
             said.update(f"d{m}" for m in _hit)
-            draft(f"{contract_name(SYM)} {money(bid)}\nUP +{(bid / entry - 1) * 100:.0f}% {'☢️' if _hit[-1] >= 100 else '🔥'}\n@everyone")   # Dec 14: contract first
+            print(f"draft % update not posted (Dec 14, Titi: % updates live in #spx-trades / #spy-trades): +{(bid / entry - 1) * 100:.0f}%")
         for _k in PROGRESS_MS:   # Dec 14 (Titi, approved): only +50/+100/+200/+500/+1,000
             if peak >= entry * (1 + _k / 100) and f"p{_k}" not in said:
                 said.add(f"p{_k}")
@@ -761,6 +761,7 @@ while True:
                         left -= n_sell
                         msg += f", sold {n_sell} of {QTY} at {px:.2f}, {left} left"
                         draft(f"TRIMMING 🚨\n{QTY - left}/{QTY} SOLD @ {money(px)}. {left} left, {'they ride' if left > 1 else 'the last one rides'}.\n@everyone")
+                        trade_post(SYM, f"TRIMMING 🚨 · {contract_name(SYM)}\n{QTY - left}/{QTY} SOLD @ {money(px)}. {left} left, {'they ride' if left > 1 else 'the last one rides'}.\n@everyone")   # Dec 14 (Titi): trims go to all three channels
                 post(f"{LABEL} {msg}")
         stop = entry * (0.60 if W1_RUN and SYM.startswith("SPY") else 0.50 if EOD or WIN1 else 0.57)   # Nov 12 (Titi): Window 1 SPY stop -40% (87 trade test)   # starting stop 43% (Oct 20); Window 3 50% (Oct 29 backtest: +$212 vs +$19); Nov 4 (Titi): morning -50%
         trail = None
