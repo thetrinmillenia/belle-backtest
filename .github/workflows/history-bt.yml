@@ -1,0 +1,22 @@
+name: History test
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  actions: read
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install requests && bash tools/extract_targets.sh && python tools/history_bt.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      - run: |
+          git config user.name history-bt; git config user.email actions@users.noreply.github.com
+          git add results/history_bt.md data/penny_targets_all.csv; git commit -m "History test" || exit 0; git pull --rebase; git push
