@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 ET = ZoneInfo("America/New_York"); UTC = dt.timezone.utc
 H = {"APCA-API-KEY-ID": os.environ["ALPACA_KEY_ID"], "APCA-API-SECRET-KEY": os.environ["ALPACA_SECRET_KEY"]}
 D, T = "https://data.alpaca.markets", "https://paper-api.alpaca.markets"
+BE = os.environ.get("BE", "1") == "1"
 BOTS = ("ELLA", "EDEN", "ESME", "EVIE", "ORB")
 def et(s): return dt.datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(ET)
 def get(url, p): return requests.get(url, headers=H, params=p, timeout=30).json()
@@ -48,8 +49,8 @@ for r in csv.DictReader(open("data/penny_targets_wk.csv")):
             t = et(b["t"]); mm = t.hour * 60 + t.minute
             if mm >= 957: x, why = b["o"], "15:57"; break
             if t in c5 and t > tf and (c5[t] - stop) * d <= 0: x, why = b["o"], "5m close past stop"; break
-            st = e if hit1 else e * 0.30
-            if b["l"] <= st: x, why = st, ("breakeven" if hit1 else "-70%"); break
+            st = e if (hit1 and BE) else e * 0.30
+            if b["l"] <= st: x, why = st, ("breakeven" if (hit1 and BE) else "-70%"); break
             sp = spy.get(t)
             if sp and t1 and not hit1 and ((sp["l"] if d == -1 else sp["h"]) - t1) * d >= 0: hit1 = True
             if sp and t2 and hit1 and ((sp["l"] if d == -1 else sp["h"]) - t2) * d >= 0: x, why = b["c"], "Target 2"; break
@@ -57,7 +58,7 @@ for r in csv.DictReader(open("data/penny_targets_wk.csv")):
         if x is not None: new = (x - e) * 100 * q
     rows.append((str(day), f"{tf:%H:%M}", r["label"], q, e, actual, new, why))
 rows.sort()
-L = ["# Last week (Dec 7-11) with the new morning rules", "",
+L = ["# Last week (Dec 7-11) with the new morning rules" + ("" if BE else " (NO breakeven at Target 1)"), "",
      "Morning Belle trades: out only on a SPY 5m close past Belle's stop, -70% emergency, BE at Target 1, out at Target 2, else 15:57.",
      "EOD (13:30+) and bot trades: what Penny actually did (unchanged). Sweep hold not included.", "",
      "| Day | Penny actual | New rules | Difference |", "|---|---|---|---|"]
@@ -71,4 +72,4 @@ A = sum(v[0] for v in tot.values()); N = sum(v[1] for v in tot.values())
 L += [f"| **Week** | **{A:+,.0f}** | **{N:+,.0f}** | **{N - A:+,.0f}** |", "", "| Day | Time | Trade | Qty | Entry | Actual | New | New exit |", "|---|---|---|---|---|---|---|---|"]
 for d_, t, lab, q, e, a, n, w in rows:
     L.append(f"| {d_} | {t} | {lab} | {q} | {e:.2f} | {'' if a is None else f'{a:+.0f}'} | {'' if n is None else f'{n:+.0f}'} | {w} |")
-open("results/week_rules_bt.md", "w").write("\n".join(L) + "\n"); print("\n".join(L[:14]))
+open(f"results/week_rules_bt{'' if BE else '_nobe'}.md", "w").write("\n".join(L) + "\n"); print("\n".join(L[:14]))
