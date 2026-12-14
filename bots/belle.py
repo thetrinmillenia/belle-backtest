@@ -185,6 +185,45 @@ def equal_levels(x, tol=1.0):
     return sorted(set(eqh))[-2:], sorted(set(eql))[:2]
 
 
+def third_friday(y, m):
+    d = dt.date(y, m, 15)
+    return d + dt.timedelta(days=(4 - d.weekday()) % 7)
+
+
+def volume_expected(now, ev):
+    """Dec 14 (Titi, approved): VOLUME EXPECTED on opex weeks/days, triple witching, CPI and FOMC days, plus a weekday
+    heads-up (Mon/Thu/Fri trend watch, Tuesday chop watch). Heads-up only, nothing is blocked."""
+    d = now.date()
+    tf = third_friday(d.year, d.month)
+    quarterly = d.month in (3, 6, 9, 12)
+    lines, head = [], "📈 VOLUME EXPECTED"
+    if d == tf:
+        head += " · TRIPLE WITCHING TODAY" if quarterly else " · MONTHLY OPEX TODAY"
+        lines.append("Index options and ES futures settle at the open. SPXW 0DTE and SPY run to 16:00." if quarterly
+                     else "Monthly options expire today. SPXW 0DTE and SPY run to 16:00.")
+        lines.append("About 3x normal volume. Expect a wild close 15:45 to 16:00." if quarterly else "Expect more volume into the close.")
+    elif 0 <= (tf - d).days <= 4:
+        if quarterly:
+            lines.append(f"Triple witching week. {tf.strftime('%a %b')} {tf.day}: index options, stock options and ES futures expire, plus the S&P rebalance.")
+        else:
+            lines.append(f"Opex week. Monthly options expire {tf.strftime('%a %b')} {tf.day}.")
+        lines.append("Opex weeks trend about 2x as often in our data (33% vs 16% of days, 102 vs 78 pt ranges).")
+    for e in (ev or []):
+        t = str(e.get("title", ""))
+        if e["t"].date() == d and e.get("impact") == "High" and any(k in t for k in ("CPI", "FOMC", "Federal Funds", "Fed Interest Rate")):
+            head += f" · {'CPI' if 'CPI' in t else 'FOMC'} {e['t'].strftime('%H:%M')} ET ({(e['t'] - pd.Timedelta(hours=1)).strftime('%H:%M')} CT)"
+            lines.append("News days with a PDC rejection have led to the biggest trend days in our data.")
+            break
+    wd = d.weekday()
+    if wd in (0, 3, 4):
+        lines.append(f"{now.strftime('%A')} = trend watch day (Mondays 38% trend days, Thursdays 43%).")
+    elif wd == 1:
+        lines.append("Chop watch: Tuesdays have not trended in our data. Take profits faster.")
+    if head == "📈 VOLUME EXPECTED" and not any("week" in l for l in lines):
+        return "\n".join(lines) if lines else ""
+    return head + "\n" + "\n".join(lines)
+
+
 def events(now, upto=None):
     try:
         ev = requests.get(CAL_URL, timeout=20, headers={"User-Agent": "Mozilla/5.0"}).json()
@@ -364,6 +403,12 @@ def morning(now):
     except Exception as e:
         print("expected move failed", e)
     parts.append(f"**Day ATR for a {now.strftime('%A')}:** about {ATR.get(now.weekday(), 80)} SPX pts (1 year average).")
+    try:
+        v = volume_expected(now, ev)
+        if v:
+            parts.append(v)
+    except Exception as e:
+        print("volume expected failed", e)
     parts.append("**Belle's read:** " + belle_summary(reads, high_today) + mss_note(*shifts.get("ES", (None, None)), (reads.get("ES") or (None,))[0]))
     parts.append(earnings_today(now))
     parts.append(FOOT)
