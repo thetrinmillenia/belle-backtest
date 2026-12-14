@@ -17,7 +17,7 @@ import os
 import sys
 import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from penny_common import sweep_setup, trade_post, exit_text  # noqa: E402  Dec 14 (Titi): Penny's sweep hold
+from penny_common import sweep_setup, trade_post, exit_text, spx_ratio  # noqa: E402  Dec 14 (Titi): Penny's sweep hold
 from zoneinfo import ZoneInfo
 
 import requests
@@ -27,6 +27,23 @@ TRADE = "https://paper-api.alpaca.markets"   # PAPER endpoint only
 DATA = "https://data.alpaca.markets"
 H = {"APCA-API-KEY-ID": os.environ["ALPACA_KEY_ID"].strip(), "APCA-API-SECRET-KEY": os.environ["ALPACA_SECRET_KEY"].strip()}
 sweep_seen = {}
+_spx_r = {}
+
+
+def spx_itm(sym):
+    """Dec 14 (Titi): SPX in the money is held to the close and left to cash-settle (Penny does the same)."""
+    if not sym.startswith("SPXW"):
+        return False
+    try:
+        d0 = now().date()
+        if d0 not in _spx_r:
+            _spx_r[d0] = spx_ratio(d0)
+        spy = (requests.get(f"{DATA}/v2/stocks/SPY/trades/latest", headers=H, params={"feed": "iex"}, timeout=10).json().get("trade") or {}).get("p")
+        k = int(sym[-8:]) / 1000
+        px = spy * _spx_r[d0]
+        return (k - px) > 0 if sym[-9] == "P" else (px - k) > 0
+    except Exception:
+        return False
 belle_sym = {}   # Dec 14 (Titi): Belle's trades are managed by Penny only (one position manager)
 TP, SL = 2.00, 0.50          # +100% and -50% of the entry price
 LAST10, OUT = 950, 959       # 15:50 and 15:59 ET (Nov 30, Titi: out by 15:59, was 15:57)
@@ -194,6 +211,8 @@ while mins() < END:
             hold_m = 30 if (fe is not None and entry_min(sym) >= 810 and abs(entry_min(sym) - fe) <= 3) else (15 if entry_min(sym) < 900 else 5)   # Dec 11 (Titi): 30 min hold on the first EOD alert
             if m < CLOSE - 1 and m - entry_min(sym) < hold_m:   # Dec 11 (Titi): same 15 min hold as Penny, SPY and SPX
                 continue   # Nov 30 (Titi): SPX hold: Windows 1 and 2 (before 13:30 ET) 30 min, Window 3 (13:30 to 15:00) 15 min, Window 4 (15:00 on) 5 min (Penny keeps a -70% emergency stop)
+            if entry_min(sym) >= 810 and spx_itm(sym):   # Dec 14 (Titi): SPX in the money = hold, cash settles at the close
+                continue
             if entry_min(sym) >= 810:   # Nov 12 (Titi): afternoon (13:30 ET on), same exit as Penny. Sage is her backup here
                 if m >= min(944 if sym.startswith("SPY") else 959, CLOSE - 1):   # Dec 14 (Titi): SPX to 15:59, SPY 15:44 (Alpaca sells SPY at 15:45)
                     sell(p, "1544" if sym.startswith("SPY") else "1559")
