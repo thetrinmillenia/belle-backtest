@@ -848,10 +848,9 @@ while True:
             stop = max(stop, entry)   # Dec 11 15:00 (Titi): "leave the stop at break even until we see 200%". After +100% the stop is breakeven, then all out at +200%
             if "spx100" not in said:   # Dec 10: draft approved by Titi
                 said.add("spx100")
-                post(f"{LABEL} +100%\n\nStop moved to breakeven. Sells at +200% if it keeps going")
-            if bid >= entry * 3.0:
-                reason = "SPX +200%"
-                break
+                post(f"{LABEL} +100%\n\nStop moved to breakeven.")
+            # Dec 14 (Titi): "remove the 200%". No all-out at +200% any more; the runner rides on the breakeven stop
+            # (and the +1,000% floor past +1,500%). Dec 14 Eden SPX 7010P sold +221%, kept going to +265%.
         if SYM.startswith("SPY") and not CT:   # Dec 9 (Titi): SPY stop, all day: -50% to start, breakeven at +100%,
             # from +200% trail hard 30% below the best. Replaces the older SPY stops above. The opposite-alert tightening
             # and the last-ten-minutes rule still apply.

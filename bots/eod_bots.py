@@ -108,8 +108,8 @@ def draft_entry(bot, side, k, lim, stop_spx, t1_spx, why, m_entry):
     The JUST FILLED post comes from Penny's manager after the fill, unchanged."""
     m = lambda v: "$" + f"{v:.2f}".lstrip("0") if v < 1 else f"${v:.2f}"
     over = "over" if side == "PUTS" else "under"
-    plan = ("Plan: 1 contract. EOD scalp. Stop to breakeven at +100%, sells at +200%. Held to the close."
-            if bot == "esme" else "Plan: 1 contract. EOD scalp. Stop to breakeven at +100%, sells at +200%. Out by 15:59 ET.")
+    plan = ("Plan: 1 contract. EOD scalp. Stop to breakeven at +100%. Held to the close."
+            if bot == "esme" else "Plan: 1 contract. EOD scalp. Stop to breakeven at +100%. Out by 15:59 ET.")
     msg = (f"$SPX\n${k} {side}\nEXPIRATION {day.month}/{day.day}/{day.year}\n{m(lim)} Entry\n@everyone\n\n"
            f"• {bot.capitalize()} {hm(m_entry)}: {why}\n• Stop: SPX {over} {stop_spx:,.2f}\n• Target 1: SPX {t1_spx:,.2f}\n\n{plan}")
     print(msg)
