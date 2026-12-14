@@ -12,7 +12,7 @@ sys.argv = ["x"]
 def load(name):
     src = open(f"tools/{name}.py").read().split("\nents = []")[0] if name == "pm_exit_bt" else None
     return src
-exec(open("tools/pm_exit_bt.py").read().split("\nents = []")[0])          # bars_for, mins
+exec(open("tools/pm_exit_bt.py").read().split("\ndef sim")[0])          # bars_for, mins
 exec(open("tools/entry_quality_bt.py").read().split("\ncache, rows")[0])  # day_bars, ema
 
 def sim(bb, e, m0, hold, sl):
