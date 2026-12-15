@@ -1062,6 +1062,70 @@ if exitp is not None:
     draft(f"Just a note. I am fully hands off here. No active position remaining in SPY.\n\nI will let markets settle before alerting the next setup.\n\n{tail}\n@everyone")
 
 # 4) re-entry removed Nov 12 (Titi): it only fired after the old breakeven and 43% stops, and the 87 trade test lost (2 wins in 18).
+# Dec 15 night (Titi): re-entry is back for the new morning rules. "reentry on pops if stops isnt hit or off EMAs".
+# After a morning trade is sold for profit-taking (stall, step stop, +50%, IRL, +100% lock), Penny buys again when a 5m SPY
+# candle tags the 13 or 50 EMA and closes back in the trade's direction, as long as Belle's chart stop has not broken
+# (a 5m close past it ends the watch). At most 2 re-entries per setup, none after 15:45 ET. Same stop and targets.
+# Not after the chart stop, the -70% emergency stop or the ADR level (target reached).
+import re as _re  # noqa: E402
+_RE_N = int((_re.search(r" RE(\d)", LABEL) or [None, "0"])[1])
+_RE_OK = reason in ("+100% stall (10 min, no new high)", "step stop", "+100% lock", "+50% (against the trend)", "IRL (5m close)") or (
+    reason == "EXIT" and STOP_PX and STOP_PX >= entry - 1e-9)
+if AM and exitp is not None and _RE_OK and _RE_N < 2 and SPY_STOP:
+    from penny_common import pick as _pick, buy as _buy, tick as _tick, dispatch as _dispatch  # noqa: E402
+    print(f"re-entry watch #{_RE_N + 1}: 5m tag of the 13/50 EMA, stop SPY {SPY_STOP}")
+    _seen = None
+    while now().hour * 60 + now().minute < 945:
+        try:
+            _bb = _spy5(dt.datetime.combine(now().date(), dt.time(9, 30), ET), dt.datetime.now(ET))
+            _done = [b for b in _bb if b["T"] + dt.timedelta(minutes=5) <= dt.datetime.now(ET)]
+        except Exception:
+            _done = []
+        if len(_done) >= 15 and _done[-1]["t"] != _seen:
+            _seen = _done[-1]["t"]
+            _b = _done[-1]
+            if (_b["c"] - SPY_STOP) * DIR <= 0:
+                print("chart stop broke on a 5m close, no re-entry")
+                break
+            _cl = [b["c"] for b in _done]
+            def _ema(n):
+                k, e = 2 / (n + 1), _cl[0]
+                for c in _cl[1:]:
+                    e = c * k + e * (1 - k)
+                return e
+            _tag = None
+            for _n in (13, 50):
+                _e = _ema(_n)
+                if (DIR == 1 and _b["l"] <= _e < _b["c"]) or (DIR == -1 and _b["h"] >= _e > _b["c"]):
+                    _tag = _n
+                    break
+            if _tag:
+                _root = "SPXW" if SYM.startswith("SPXW") else "SPY"
+                _late = now().hour * 60 + now().minute >= 810
+                _lo, _hi = (0.19, 0.60) if _root == "SPY" else ((1.00, 2.00) if _late else (0.70, 2.50))
+                _px = _b["c"] * SPX_R if _root == "SPXW" else _b["c"]
+                _c = _pick(now().date(), _root, SYM[-9], _px, _lo, _hi, 5 if _root == "SPXW" else 1)
+                if not _c:
+                    print("re-entry: nothing in the price band, still watching")
+                    time.sleep(30)
+                    continue
+                _lim = _tick(_c["ask"], "SPX" if _root == "SPXW" else "SPY")
+                _oid = _buy("re", _c["sym"], QTY, _lim, "SPX" if _root == "SPXW" else "SPY")
+                if _oid:
+                    _base = _re.sub(r" RE\d", "", LABEL).replace(" CT", "")
+                    _lab = f"{_base.split(' ')[0]} {_c['k']:g}{SYM[-9]}" + (" ORB" if " ORB" in _base else "") + f" RE{_RE_N + 1}" + (" CT" if CT else "")
+                    _why = f"Re-entry {_RE_N + 1}: 5m tag of the {_tag} EMA, Belle's stop SPY {SPY_STOP:.2f} not hit"
+                    trade_post(_c["sym"], "\n\n".join([
+                        f"${'SPX' if _root == 'SPXW' else 'SPY'}\n${_c['k']:g} {SIDE_W}\nEXPIRATION {now().month}/{now().day}/{now().year}\n{money(_lim)} Entry (re-entry {_RE_N + 1})\n@everyone",
+                        f"• {_why}\n• Stop: SPY {'under' if DIR == 1 else 'over'} {SPY_STOP:.2f}" + (f"\n• Target 1: SPY {SPY_T1:.2f}" if SPY_T1 else ""),
+                        "EOD LOTTO: small size, only money you're OK losing. No stop, held to the close." if _late else
+                        ("Against the trend: quick profit. Stop to breakeven at +10%, out at +50%." if CT else
+                         "With the trend: hold. Out on a 5m close past the stop or at the ADR level. If +100% stalls for 10 min, take it.")]))
+                    _dispatch("re", _oid, _c["sym"], _lab, SIDE_W, SPY_STOP, SPY_T1 or 0.0, _why,
+                              SPY_T2 if SPY_T3 else None, SPY_T3 if SPY_T3 else None)
+                    print("re-entry bought:", _lab, _lim)
+                break
+        time.sleep(30)
 
 
 # Dec 14 (Titi): Belle's targets still get their Discord post after Penny is out (Dec 14 10:50 puts: stopped at 11:18,
