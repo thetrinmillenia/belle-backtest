@@ -195,8 +195,8 @@ while mins() < END:
             if m < CLOSE - 1 and m - entry_min(sym) < hold_m:   # Dec 11 (Titi): same 15 min hold as Penny, SPY and SPX
                 continue   # Nov 30 (Titi): SPX hold: Windows 1 and 2 (before 13:30 ET) 30 min, Window 3 (13:30 to 15:00) 15 min, Window 4 (15:00 on) 5 min (Penny keeps a -70% emergency stop)
             if entry_min(sym) >= 810:   # Nov 12 (Titi): afternoon (13:30 ET on), same exit as Penny. Sage is her backup here
-                if m >= min(944 if sym.startswith("SPY") else 959, CLOSE - 1):   # Dec 14 (Titi): SPX to 15:59, SPY 15:44 (Alpaca sells SPY at 15:45)
-                    sell(p, "1544" if sym.startswith("SPY") else "1559")
+                if m >= min(959, CLOSE - 1):   # Dec 15 (Titi): SPX and SPY both hold to 15:59 (no 15:44 SPY sale)
+                    sell(p, "1559")
                 # Dec 15 (Titi): EOD trades (13:30 ET on) are held to the close. Sage no longer sells them at breakeven or on
                 # its -50% / -60% stops: on Dec 15 those sold the 13:30, 15:00 and 15:49 puts right before the closing flush
                 # (SPX 6915P and 6910P were worth over +1,000% at 16:00). Only the time exits above remain.

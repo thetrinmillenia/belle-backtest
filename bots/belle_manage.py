@@ -128,7 +128,7 @@ try:
 except Exception:
     CLOSE = 960
 EXIT_MIN = min(EXIT_MIN, CLOSE - 1)   # Nov 30 (Titi): out 1 minute before the close (15:59, 12:59 on a half day)
-LATE_OUT = min(944 if SYM.startswith("SPY") else 959, CLOSE - 1)   # Dec 14 (Titi): EOD holds to 15:59 for SPX; SPY out 15:44 (Alpaca auto-sells near-the-money SPY at 15:45)
+LATE_OUT = min(959, CLOSE - 1)   # Dec 15 (Titi): after 13:30 everything (SPX and SPY) holds to 15:59. No 15:44 SPY sale; if Alpaca auto-sells an at-risk SPY after 15:45, that sale stands
 LAST10 = CLOSE - 10
 EOD = "EOD" in LABEL or "SCALP" in LABEL
 CT = LABEL.endswith(" CT")   # Nov 25 (Titi): against the daily trend = scalp, take profit +30%, stop -30%
