@@ -99,6 +99,7 @@ def run(tr, ob, s1, b5, adr):
     hi = max([b["h"] for b in s1 if rth(b) and b["T"] < te] or [0])
     lo = min([b["l"] for b in s1 if rth(b) and b["T"] < te] or [1e9])
     level = irl(b5, te, calls)
+    adr_on = (hi - lo) < adr   # Dec 15: the ADR target only counts if the day had not already used its full ADR at the entry
     best, best_t, lock, irl_exit_at = e, te, None, None
     for b in ob:
         t = t_et(b["t"])
@@ -111,7 +112,7 @@ def run(tr, ob, s1, b5, adr):
             if stop and ((calls and s["l"] <= stop) or (not calls and s["h"] >= stop)):
                 return b["c"], t, "chart stop"
             tgt = lo + adr if calls else hi - adr
-            if (calls and s["h"] >= tgt) or (not calls and s["l"] <= tgt):
+            if adr_on and ((calls and s["h"] >= tgt) or (not calls and s["l"] <= tgt)):
                 return b["c"], t, "ADR level"
         if irl_exit_at and t >= irl_exit_at:
             return b["o"], t, "IRL close"
