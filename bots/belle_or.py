@@ -103,20 +103,19 @@ def trade(d, kind, last, orh, orl, stop):
         reason = f"Swept the {'ORH' if d == -1 else 'ORL'} {orh if d == -1 else orl:.1f} and closed back inside on the 15m"
     else:
         reason = f"Two 15m closes {'above the ORH' if d == 1 else 'below the ORL'} {orh if d == 1 else orl:.1f}"
-    # Dec 14 (Titi, approved format): 5 lines, SPX to #spx-trades, SPY to #spy-trades; the fib levels stay on the target line
+    # Dec 15 night (Titi): the ORB post matches the other alerts (#belle-drafts format), T1 / T2, no fib labels
     print("PENNY:", " | ".join(notes) or "no trade", "| why:", reason)
     m = lambda v: "$" + f"{v:.2f}".lstrip("0") if v < 1 else f"${v:.2f}"
-    fibs = ("-0.27", "-0.62", "-1") if kind == "CONTINUATION" else ("mid", "ORL" if d == -1 else "ORH", "-0.27")
     for root, k, r, occ in (("SPX", spx_k, 1.0, "SPXW"), ("SPY", spy_k, ratio, "SPY")):
         g = got.get(root)
-        f = (lambda v: f"{v / r:,.0f}") if root == "SPX" else (lambda v: f"{v / r:.2f}")
+        f = (lambda v: f"{v / r:,.2f}")
         skip = next((n for n in notes if n.startswith(root)), "")
+        entry = (m(g[0]) + " Entry") if g else ("Test run" if DRY else f"No fill ({skip.split(',', 1)[-1].strip()})" if skip else "No fill")
         trade_post(occ, "\n\n".join([
-            f"**ORB {kind}  {side}  {hm(last['m'] + 15)} ET ({ct(last['m'] + 15)} CT)**",
-            f"{root} {k}{cp}" + (f" {m(g[0])}" + (f" x{g[1]}" if g[1] > 1 else "") if g else ""),
-            f"Stop: {root} {stop / r:,.2f}",
-            "  |  ".join(f"T{i + 1} ({fb}): {root} {f(v)}" for i, (fb, v) in enumerate(zip(fibs, (t1, t2, t3)))),
-            "Penny: " + ("bought ✅" if g else ("test run" if DRY else f"skipped ({skip.split(',', 1)[-1].strip()})" if skip else "skipped")),
+            f"${root}\n${k} {side}\nEXPIRATION {day.month}/{day.day}/{day.year}\n{entry}\n@everyone",
+            f"• ORB {kind.lower()} {hm(last['m'] + 15)} ET ({ct(last['m'] + 15)} CT): {reason}\n"
+            f"• Stop: {root} {'under' if d == 1 else 'over'} {f(stop)}\n• Target 1: {root} {f(t1)}\n• Target 2: {root} {f(t2)}",
+            "With the trend: hold. Out on a 5m close past the stop or at the ADR level. If +100% stalls for 10 min, take it.",
         ]))
 
 
