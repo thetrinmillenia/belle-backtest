@@ -90,38 +90,51 @@ def irl(b5, entry_t, calls):
 
 
 def run(tr, ob, s1, b5, adr):
+    """Dec 15 night (Titi): the live rules as built. EOD (13:30+): no stop, held to 15:59. Morning: chart stop on a 5m
+    close past Belle's stop, -70% emergency stop. With the trend: ADR level sells (only if the day had not used its ADR),
+    +100% that stalls 10 min sells, past +200% the stop locks +100% and the stall rule is off. Against: step table + IRL."""
     calls = tr["side"] == "CALLS"
     with_trend = (tr["trend"] == "bull") == calls
     e = float(tr["entry"])
     stop = float(tr["stop_spy"]) if tr["stop_spy"] else None
     te = dt.datetime.combine(dt.date.fromisoformat(tr["date"]), dt.time.fromisoformat(tr["time_et"]), ET)
+    eod = te.time() >= dt.time(13, 30)
     spy = {b["T"].replace(second=0): b for b in s1}
     hi = max([b["h"] for b in s1 if rth(b) and b["T"] < te] or [0])
     lo = min([b["l"] for b in s1 if rth(b) and b["T"] < te] or [1e9])
     level = irl(b5, te, calls)
-    adr_on = (hi - lo) < adr   # Dec 15: the ADR target only counts if the day had not already used its full ADR at the entry
+    adr_on = (hi - lo) < adr
     best, best_t, lock, irl_exit_at = e, te, None, None
     for b in ob:
         t = t_et(b["t"])
         if t < te:
             continue
         l, h = clean(b)
+        if t.time() >= dt.time(15, 59):
+            return b["c"], t, "15:59 close"
+        if eod:
+            continue
         s = spy.get(t.replace(second=0))
+        if l <= 0.30 * e:
+            return 0.30 * e, t, "-70% emergency"
         if s:
             hi, lo = max(hi, s["h"]), min(lo, s["l"])
-            if stop and ((calls and s["l"] <= stop) or (not calls and s["h"] >= stop)):
-                return b["c"], t, "chart stop"
+            if stop and t.minute % 5 == 4:
+                b5now = next((x for x in b5 if x["T"] <= t < x["T"] + dt.timedelta(minutes=5)), None)
+                if b5now and ((calls and b5now["c"] < stop) or (not calls and b5now["c"] > stop)):
+                    return b["c"], t, "chart stop (5m close)"
             tgt = lo + adr if calls else hi - adr
-            if adr_on and ((calls and s["h"] >= tgt) or (not calls and s["l"] <= tgt)):
+            if adr_on and with_trend and ((calls and s["h"] >= tgt) or (not calls and s["l"] <= tgt)):
                 return b["c"], t, "ADR level"
         if irl_exit_at and t >= irl_exit_at:
             return b["o"], t, "IRL close"
         if h > best:
             best, best_t = h, t
         if with_trend:
-            if best >= 3 * e and l <= best * 0.8:
-                return best * 0.8, t, "trail after +200%"
-            if best >= 2 * e and t - best_t >= dt.timedelta(minutes=10):
+            if best >= 3 * e:
+                if l <= 2 * e:
+                    return 2 * e, t, "+100% lock after +200%"
+            elif best >= 2 * e and t - best_t >= dt.timedelta(minutes=10):
                 return b["c"], t, "+100% stall"
         else:
             if h >= 1.5 * e:
@@ -136,8 +149,6 @@ def run(tr, ob, s1, b5, adr):
                 b5now = next((x for x in b5 if x["T"] <= t < x["T"] + dt.timedelta(minutes=5)), None)
                 if b5now and ((calls and b5now["c"] < level) or (not calls and b5now["c"] > level)):
                     irl_exit_at = b5now["T"] + dt.timedelta(minutes=5)
-        if t.time() >= dt.time(15, 59):
-            return b["c"], t, "15:59 close"
     return (ob[-1]["c"] if ob else e), te, "no data"
 
 
