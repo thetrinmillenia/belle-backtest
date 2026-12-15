@@ -23,6 +23,7 @@ import requests
 ET = ZoneInfo("America/New_York")
 DATA = "https://data.alpaca.markets"
 H = {"APCA-API-KEY-ID": os.environ["ALPACA_KEY_ID"].strip(), "APCA-API-SECRET-KEY": os.environ["ALPACA_SECRET_KEY"].strip()}
+EMERG = float(os.environ.get("EMERG", "0.30"))   # 0 = no emergency stop
 IN, OUT = "results/exit_rules_inputs.csv", "results/exit_rules_bt.md"
 
 
@@ -115,7 +116,7 @@ def run(tr, ob, s1, b5, adr):
         if eod:
             continue
         s = spy.get(t.replace(second=0))
-        if l <= 0.30 * e:
+        if EMERG and l <= EMERG * e:
             return 0.30 * e, t, "-70% emergency"
         if s:
             hi, lo = max(hi, s["h"]), min(lo, s["l"])
