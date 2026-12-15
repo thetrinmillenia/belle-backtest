@@ -1,64 +1,46 @@
 {
- "updated": "2026-12-11T22:24-05:00",
+ "updated": "2026-12-15T02:41-05:00",
  "events": [
   {
-   "date": "2026-12-08",
-   "time_et": "09:30",
-   "title": "Treasury Sec Bessent Speaks",
+   "date": "2026-12-15",
+   "time_et": "08:30",
+   "title": "Core PPI m/m",
+   "impact": "red"
+  },
+  {
+   "date": "2026-12-15",
+   "time_et": "08:30",
+   "title": "PPI m/m",
+   "impact": "red"
+  },
+  {
+   "date": "2026-12-16",
+   "time_et": "08:30",
+   "title": "Core Retail Sales m/m",
+   "impact": "red"
+  },
+  {
+   "date": "2026-12-16",
+   "time_et": "08:30",
+   "title": "Retail Sales m/m",
+   "impact": "red"
+  },
+  {
+   "date": "2026-12-17",
+   "time_et": "08:30",
+   "title": "Philly Fed Manufacturing Index",
    "impact": "orange"
   },
   {
-   "date": "2026-12-09",
-   "time_et": "14:00",
-   "title": "Federal Funds Rate",
-   "impact": "red"
+   "date": "2026-12-18",
+   "time_et": "10:00",
+   "title": "Revised UoM Consumer Sentiment",
+   "impact": "orange"
   },
   {
-   "date": "2026-12-09",
-   "time_et": "14:00",
-   "title": "FOMC Economic Projections",
-   "impact": "red"
-  },
-  {
-   "date": "2026-12-09",
-   "time_et": "14:00",
-   "title": "FOMC Statement",
-   "impact": "red"
-  },
-  {
-   "date": "2026-12-09",
-   "time_et": "14:30",
-   "title": "FOMC Press Conference",
-   "impact": "red"
-  },
-  {
-   "date": "2026-12-10",
-   "time_et": "08:30",
-   "title": "Core CPI m/m",
-   "impact": "red"
-  },
-  {
-   "date": "2026-12-10",
-   "time_et": "08:30",
-   "title": "Core CPI y/y",
-   "impact": "red"
-  },
-  {
-   "date": "2026-12-10",
-   "time_et": "08:30",
-   "title": "CPI m/m",
-   "impact": "red"
-  },
-  {
-   "date": "2026-12-10",
-   "time_et": "08:30",
-   "title": "CPI y/y",
-   "impact": "red"
-  },
-  {
-   "date": "2026-12-11",
-   "time_et": "14:00",
-   "title": "FOMC Member Waller Speaks",
+   "date": "2026-12-18",
+   "time_et": "10:00",
+   "title": "Revised UoM Inflation Expectations",
    "impact": "orange"
   }
  ]
