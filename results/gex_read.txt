@@ -1,0 +1,18 @@
+GEX READ 09:00 ET (08:00 CT)
+
+SPY 701.77 | SPX ~7029
+
+Flip: 702 (SPX 7031)
+
+Magnets: 703 · 710
+
+Put wall: 700 (SPX 7011)
+
+Speed-up below: 699 · 695
+
+Above 703: slow grind up, targets 705 then 710
+Below 700: fast move down, targets 699 then 695
+700 to 703: pin zone, chop
+
+OPEX Friday: 700 is the level all week
+2026-12-15
