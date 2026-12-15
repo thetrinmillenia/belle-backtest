@@ -336,7 +336,7 @@ def exit_text(head, entry, exitp, why, note="", side=""):
     return f"{t}\nWhy: {why}" + (f"\n{note}" if note else "") + "\n@everyone"
 
 
-PROGRESS_MS = (50, 100, 200, 500, 1000)   # Dec 14 (Titi, approved): updates only at these
+PROGRESS_MS = (20, 50, 80, 100, 150, 200) + tuple(range(300, 5001, 100))   # Dec 15 (Titi, approved): +20/50/80/100/150/200, then every whole 100%
 
 
 def progress_text(sym, side, px, k):

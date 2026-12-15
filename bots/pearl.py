@@ -424,6 +424,7 @@ def sell():
 # Nov 3 (Titi): at +200% the stop moves to +15% (the 1,000% days pulled back to +18% to +31% after +200%).
 # The trail starts only once SPY tags the first major level ahead (PDH, PDL, PWH, PWL, PW50), or from the start when none is ahead.
 LV_AHEAD, LV_TAG = major_levels(), None
+LATE = n0.hour * 60 + n0.minute >= 810   # Dec 15: EOD entry
 print("levels ahead:", LV_AHEAD)
 peak, reason, said100, said300, ema_min, side_now = entry, None, False, False, -1, None
 while reason is None:
@@ -459,6 +460,8 @@ while reason is None:
             print("200 EMA check failed", e)
     if m >= EXIT_MIN:
         reason = "15:59"
+    elif LATE:   # Dec 15 (Titi): "EOD is a lotto". Entries from 13:30 ET have no stop, no +100% sale, no 200 EMA exit: held to 15:59
+        time.sleep(2)
     elif not TREND and px and px >= entry * 2.0:
         reason = "+100%"
     elif px and px <= stop:

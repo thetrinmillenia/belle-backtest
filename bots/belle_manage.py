@@ -67,7 +67,7 @@ def post(text):
 
 DRAFT = os.environ.get("STUDENT_WEBHOOK_URL", "").strip()
 DRAFT_ON = False   # Window 1 SPY only, set after the fill
-DRAFT_MS = (50, 100, 200, 500, 1000)   # Dec 14 (Titi, approved): % updates only at +50/+100/+200/+500/+1,000
+DRAFT_MS = PROGRESS_MS   # Dec 15 (Titi, approved): same % schedule as the trade channels
 
 
 def draft(text):
@@ -543,7 +543,7 @@ if TIER:
 if REV_HOLD:
     print("reversal hold on", SYM)
 PM_SCALP = LABEL.startswith("SPX") and not WIN1   # Dec 10 (Titi): afternoon SPX drafts say it is a scalp, take the 100%
-draft((f"JUST FILLED IN SPX @ {money(entry)} avg\nEOD SCALP 🔥 Quick in and out. Take the 100%, out by 15:59.\n" if PM_SCALP else f"JUST FILLED IN @ {money(entry)} avg\n") + "@everyone")   # Dec 10 (Titi): the scalp note only on the first post
+draft((f"JUST FILLED IN SPX @ {money(entry)} avg\nEOD LOTTO: no stop, held to the close.\n" if PM_SCALP else f"JUST FILLED IN @ {money(entry)} avg\n") + "@everyone")   # Dec 10 (Titi): the scalp note only on the first post
 # scale out (Titi, Oct 17): SPY buys 3 contracts. Sell 1 at +50%, 1 at +100%, the last one rides the stop.
 QTY = max(1, int(float(o.get("filled_qty") or 1)))
 left = QTY
@@ -692,7 +692,7 @@ while True:
         _hit = [m for m in DRAFT_MS if (peak / entry - 1) * 100 >= m and f"d{m}" not in said]
         if _hit:   # Dec 14 (Titi): Belle drafts get the % for EOD too, every +20% to +200% then the bigger steps; before the hold blocks so nothing skips it
             said.update(f"d{m}" for m in _hit)
-            print(f"draft % update not posted (Dec 14, Titi: % updates live in #spx-trades / #spy-trades): +{(bid / entry - 1) * 100:.0f}%")
+            draft(progress_text(SYM, SIDE, entry * (1 + max(_hit) / 100), max(_hit)))   # Dec 15 (Titi): #belle-drafts gets the % updates too
         if spy and "itm" not in said:   # Dec 14 (Titi, approved): one post when the contract goes in the money. Post only, no trading change
             _k0 = int(SYM[-8:]) / 1000
             _px = spy * SPX_R if SYM.startswith("SPXW") else spy
@@ -852,7 +852,7 @@ while True:
         HOLD15 = HOLD_ANY and time.time() - T_FILL < HOLD_SECS and peak < entry * 2.0   # Dec 1 (Titi): the hold ends once the trade reaches +100%, so the 30% trail is live (Dec 1 SPX 7300P passed +100% during the hold and gave it back)
         if HOLD15:   # Nov 30 (Titi): "hold all SPX positions at least 15m, they are selling too soon". No stop, trail or take profit in the first 15 minutes; only a -70% emergency stop
             stop, trail = entry * 0.30, None
-        if CT and not HOLD15:   # Nov 25 (Titi): scalp against the daily trend. -30% stop, all out at +30%
+        if CT and not HOLD15 and not LATE:   # Nov 25 (Titi): scalp against the daily trend. -30% stop, all out at +30% (Dec 15: not EOD)
             stop, trail = entry * 0.70, None
             if bid >= entry * 1.30:
                 reason = "scalp +30%"
@@ -882,6 +882,8 @@ while True:
                 stop = entry * 0.30
         if peak >= entry * 16.0:   # Nov 25 (Titi): past +1,500% the stop never goes under +1,000%
             stop = max(stop, entry * 11.0)
+        if LATE:   # Dec 15 (Titi): "EOD is a lotto". From 13:30 ET no stop at all, SPX and SPY: held to 15:59
+            stop, trail = 0.0, None
         # keep the broker stop at the floor, only ever moving it up
         sp = tick_dn(stop)
         if STOP_ID is None and left > 0 and sp > 0:
