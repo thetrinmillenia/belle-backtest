@@ -1,10 +1,14 @@
-name: GEX Dash levels (test, prints only)
+name: GEX Dash levels (logs only, no Discord post)
 on:
+  schedule:
+    - cron: "5 14 * * 1-5"   # 09:05 ET in winter (08:05 CT). Logs the day's levels to results/gex_log.csv
   workflow_dispatch:
     inputs:
       days:
-        description: "trade days, space separated"
+        description: "trade days, space separated (empty = today)"
         default: ""
+permissions:
+  contents: write
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -15,7 +19,17 @@ jobs:
           python-version: "3.11"
       - run: pip install requests
       - name: levels (Titi, Dec 15)
-        run: for d in ${{ inputs.days }}; do python bots/gex_dash.py $d SPY,QQQ; done; cat results/gex_log.csv
+        run: |
+          days="${{ inputs.days }}"
+          if [ -z "$days" ]; then python bots/gex_dash.py "" SPY,QQQ; else for d in $days; do python bots/gex_dash.py $d SPY,QQQ; done; fi
+          cat results/gex_log.csv
         env:
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      - name: save the log
+        run: |
+          git config user.name "gex-dash"
+          git config user.email "gex-dash@users.noreply.github.com"
+          git add results/gex_log.csv
+          git commit -m "GEX Dash levels $(date -u +%F)" || echo "No changes"
+          git pull --rebase -q && git push
