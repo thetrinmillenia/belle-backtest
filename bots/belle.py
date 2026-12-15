@@ -207,7 +207,6 @@ def volume_expected(now, ev):
             lines.append(f"Triple witching week. {tf.strftime('%a %b')} {tf.day}: index options, stock options and ES futures expire, plus the S&P rebalance.")
         else:
             lines.append(f"Opex week. Monthly options expire {tf.strftime('%a %b')} {tf.day}.")
-        lines.append("Opex weeks trend about 2x as often in our data (33% vs 16% of days, 102 vs 78 pt ranges).")
     for e in (ev or []):
         t = str(e.get("title", ""))
         if e["t"].date() == d and e.get("impact") == "High" and any(k in t for k in ("CPI", "FOMC", "Federal Funds", "Fed Interest Rate")):
@@ -215,10 +214,7 @@ def volume_expected(now, ev):
             lines.append("News days with a PDC rejection have led to the biggest trend days in our data.")
             break
     wd = d.weekday()
-    if wd in (0, 3, 4):
-        lines.append(f"{now.strftime('%A')} = trend watch day (Mondays 38% trend days, Thursdays 43%).")
-    elif wd == 1:
-        lines.append("Chop watch: Tuesdays have not trended in our data. Take profits faster.")
+    # Dec 15: the weekday and opex-week stats were removed after the 2-year SPY check did not confirm them (results/open_vs_day.md)
     if head == "📈 VOLUME EXPECTED" and not any("week" in l for l in lines):
         return "\n".join(lines) if lines else ""
     return head + "\n" + "\n".join(lines)
