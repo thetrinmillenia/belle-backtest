@@ -1,0 +1,21 @@
+name: GEX Dash levels (test, prints only)
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "trade days, space separated"
+        default: ""
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests
+      - name: levels (Titi, Dec 15)
+        run: for d in ${{ inputs.days }}; do python bots/gex_dash.py $d SPY,QQQ; done; cat results/gex_log.csv
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
