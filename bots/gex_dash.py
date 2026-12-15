@@ -24,7 +24,7 @@ import requests
 
 ET = ZoneInfo("America/New_York")
 DATA = "https://data.alpaca.markets"
-H = {"APCA-API-KEY-ID": os.environ.get("ALPACA_KEY_ID", ""), "APCA-API-SECRET-KEY": os.environ.get("ALPACA_SECRET", "")}
+H = {"APCA-API-KEY-ID": os.environ.get("ALPACA_KEY_ID", "").strip(), "APCA-API-SECRET-KEY": os.environ.get("ALPACA_SECRET_KEY", "").strip()}
 N0, N1, OI_LEN, STEP = 12, 4, 10, 1.0
 LOG = os.path.join(os.path.dirname(__file__), "..", "results", "gex_log.csv")
 
