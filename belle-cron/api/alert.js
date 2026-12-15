@@ -489,15 +489,26 @@ export default async function handler(req, res) {
     // Dec 14 (Titi): one post per channel, SPX only in #spx-trades and SPY only in #spy-trades
     const head = `**${ctr ? 'SCALP · ' : ''}${scalp ? 'EOD ' : ''}${a.side}  ${hm} ET (${ct} CT)**`;
     const why = root => { const n = notes.find(x => x.startsWith(root)) || notes.find(x => !/^(SPX|SPY)/.test(x)); return n ? ` (${n.replace(/^(SPX|SPY):?\s*/, '').replace(/^skipped,?\s*/, '')})` : ''; };
-    const lines = root => [
-      head,
-      sx(root, picked[root]),
-      `Stop: ${root} ${n2(root === 'SPX' ? a.spxStop : a.spyStop)}`,
-      root === 'SPX'
-        ? `T1: SPX ${a.spxT1 ? r10(a.spxT1) : 'n/a'}` + (spxT2 ? `  |  T2: SPX ${r10(spxT2)}` : '')
-        : `T1: SPY ${n2(a.spyT1)}` + (a.spyT2 ? `  |  T2: SPY ${n2(a.spyT2)}` : ''),
-      `Penny: ${picked[root] ? 'bought ✅' : `skipped${why(root)}`}`
-    ];
+    // Dec 15 night (Titi): #spx-trades / #spy-trades get the #belle-drafts format (replaces the 5-line alert), % updates follow from Penny
+    const lines = root => {
+      const p = picked[root], side = cp === 'C' ? 'CALLS' : 'PUTS';
+      const px = root === 'SPX' ? a.spx : a.spy;
+      const k = p ? Math.round(p.strike) : (px ? ruleStrike(root, cp, px, mins) : 'n/a');
+      const m = v => '$' + Number(v).toFixed(2).replace(/^0\./, '.');
+      const stopV = root === 'SPX' ? (a.spxStop || (a.spyStop && a.spx && a.spy ? Number(a.spyStop) * a.spx / a.spy : null)) : a.spyStop;
+      const t1V = root === 'SPX' ? a.spxT1 : a.spyT1;
+      const t2V = root === 'SPX' ? spxT2 : a.spyT2;
+      const over = cp === 'C' ? 'under' : 'over';
+      const eod = mins >= 810;
+      const plan = eod ? "EOD LOTTO: small size, only money you're OK losing. No stop, held to the close."
+        : ctr ? 'Against the trend: quick profit. Stop to breakeven at +10%, out at +50%.'
+        : 'With the trend: hold. Out on a 5m close past the stop or at the ADR level. If +100% stalls for 10 min, take it.';
+      return [
+        `$${root}\n$${k} ${side}\nEXPIRATION ${t.m}/${t.d}/${t.y}\n${p ? m(p.lim) + ' Entry' : `No fill${why(root)}`}\n@everyone`,
+        [a.why ? `• ${a.why}` : null, eod ? null : `• Stop: ${root} ${over} ${n2(stopV)}`, t1V ? `• Target 1: ${root} ${n2(t1V)}` : null, t2V ? `• Target 2: ${root} ${n2(t2V)}` : null].filter(Boolean).join('\n'),
+        plan
+      ];
+    };
     // Dec 9 (Titi): an EOD hold posts nothing to Discord (too many messages). Raven still logs it.
     // Dec 9 (Titi): from 13:30 ET an alert that buys nothing (EOD hold, already holding, chop, ...) posts nothing to Discord. Raven still logs it.
     const eodHold = notes.some(n => /^(EOD|Belle) hold/.test(n)) || (mins >= 810 && !Object.keys(picked).length);
@@ -517,7 +528,7 @@ export default async function handler(req, res) {
           `$SPY\n$${k} ${side}\nEXPIRATION ${t.m}/${t.d}/${t.y}\n${m(p.lim)} Entry\n@everyone`,
           [a.why ? `• ${a.why}` : null, `• Stop: SPY ${cp === 'C' ? 'under' : 'over'} ${n2(a.spyStop)}`, `• Target 1: SPY ${n2(a.spyT1)}`].filter(Boolean).join('\n'),
           `Strike lesson:\n• ${ks[0]}${cp} ${ask(0)}: closer, costs more, moves faster\n• ${ks[1]}${cp} ${ask(1)}: my pick\n• ${ks[2]}${cp} ${ask(2)}: cheaper, needs a bigger move`,
-          'Plan: 3 contracts. Sell 1 at +50%, 1 at +100%, the last one rides.'
+          ctr ? 'Plan: against the trend, quick profit. Stop to breakeven at +10%, out at +50%.' : 'Plan: with the trend, hold. Out on a 5m close past the stop or at the ADR level. If +100% stalls for 10 min, take it.'
         ].join('\n\n');
         await fetch(process.env.STUDENT_WEBHOOK_URL.trim(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: msg.slice(0, 1900), allowed_mentions: { parse: [] } }) });
       } catch (e) { }
