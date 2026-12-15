@@ -617,6 +617,63 @@ def close5():
         return (done[-1]["c"], done[-1]["t"]) if done else (None, None)
     except Exception:
         return None, None
+# Dec 15 night (Titi): morning exit overhaul. Every morning trade (before 13:30 ET) with a Belle chart stop.
+# Sells only on the chart (a 5m SPY candle CLOSING past Belle's stop), never on an option-price breakeven.
+# WITH the daily trend: the ADR level sells all (only if the day had not used its full ADR at the entry); a trade at
+#   +100% that makes no new high for 10 minutes sells (stall); past +200% the stall rule is off, the stop locks +100%
+#   and it rides to the ADR level, the chart stop or 15:59.
+# AGAINST the trend (CT): a 5m close back through the IRL (last 5m swing low for calls / high for puts before the
+#   entry) sells; step table on the contract: +10% stop to breakeven, +20% stop +10%, +30% +20%, +40% +30%, +50% sell.
+# The -70% emergency stop stays. Replaces the target hold, the sweep hold and the older morning stops.
+# Test (Dec 14-15 replay, results/exit_rules_bt.md): see the commit.
+def _spy5(start, end):
+    out, tok = [], None
+    while True:
+        p = {"timeframe": "5Min", "feed": "iex", "start": start.isoformat(), "end": end.isoformat(), "limit": 10000}
+        if tok:
+            p["page_token"] = tok
+        j = requests.get(f"{DATA}/v2/stocks/SPY/bars", headers=H, timeout=15, params=p).json()
+        out += j.get("bars") or []
+        tok = j.get("next_page_token")
+        if not tok:
+            break
+    for b in out:
+        b["T"] = dt.datetime.fromisoformat(b["t"].replace("Z", "+00:00")).astimezone(ET)
+    return [b for b in out if dt.time(9, 30) <= b["T"].time() < dt.time(16, 0)]
+
+
+AM = SPY_STOP is not None and not LATE
+AM_WITH = not CT
+AM_ADR = AM_HI = AM_LO = AM_IRL = None
+AM_ADR_ON = False
+if AM:
+    SWEEP, TGT_HOLD = None, False
+    try:
+        _d0 = now().date()
+        _hist = _spy5(dt.datetime.combine(_d0 - dt.timedelta(days=21), dt.time(9, 30), ET), dt.datetime.combine(_d0, dt.time(9, 0), ET))
+        _rng = {}
+        for _b in _hist:
+            _h, _l = _rng.get(_b["T"].date(), (_b["h"], _b["l"]))
+            _rng[_b["T"].date()] = (max(_h, _b["h"]), min(_l, _b["l"]))
+        _last = [h - l for _, (h, l) in sorted(_rng.items())][-10:]
+        AM_ADR = sum(_last) / len(_last) if _last else None
+        _tday = _spy5(dt.datetime.combine(_d0, dt.time(9, 30), ET), dt.datetime.now(ET))
+        if _tday:
+            AM_HI, AM_LO = max(b["h"] for b in _tday), min(b["l"] for b in _tday)
+        AM_ADR_ON = bool(AM_ADR and AM_HI and (AM_HI - AM_LO) < AM_ADR)
+        _done = [b for b in _tday if b["T"] + dt.timedelta(minutes=5) <= dt.datetime.now(ET)]
+        for _i in range(len(_done) - 2, 0, -1):
+            if DIR == 1 and _done[_i]["l"] < _done[_i - 1]["l"] and _done[_i]["l"] <= _done[_i + 1]["l"]:
+                AM_IRL = _done[_i]["l"]; break
+            if DIR == -1 and _done[_i]["h"] > _done[_i - 1]["h"] and _done[_i]["h"] >= _done[_i + 1]["h"]:
+                AM_IRL = _done[_i]["h"]; break
+    except Exception as e:
+        print("morning rules setup failed", e)
+    _adr_lv = (AM_LO + AM_ADR if DIR == 1 else AM_HI - AM_ADR) if AM_ADR and AM_HI else None
+    print(f"MORNING RULES | {'with' if AM_WITH else 'against'} the trend | chart stop SPY {SPY_STOP} (5m close) | "
+          f"ADR {AM_ADR and round(AM_ADR, 2)} level {_adr_lv and round(_adr_lv, 2)} {'on' if AM_ADR_ON else 'off (ADR already used)'} | IRL {AM_IRL}")
+AM_BEST, AM_BEST_T, AM_LAST5 = 0.0, time.time(), None
+
 if BELLE:
     print(f"Belle trade #{BELLE_NO} today | target hold: {TGT_HOLD} | T1 {SPY_T1} T2 {SPY_T2}")
 try:
@@ -662,7 +719,7 @@ while True:
     if spy:
         spy_best = spy if spy_best is None else (max(spy_best, spy) if DIR == 1 else min(spy_best, spy))
         spy_worst = spy if spy_worst is None else (min(spy_worst, spy) if DIR == 1 else max(spy_worst, spy))   # Dec 14: for the stop-out note
-    if spy and SPY_STOP and not SWEEP and not TGT_HOLD and (spy - SPY_STOP) * DIR <= 0 and not REV_HOLD and not WIN1 and not LATE and not (HOLD_ANY and time.time() - T_FILL < HOLD_SECS and peak < entry * 2.0):   # Nov 4 (Titi): morning trades skip Belle's SPY stop (only -50%)
+    if spy and SPY_STOP and not AM and not SWEEP and not TGT_HOLD and (spy - SPY_STOP) * DIR <= 0 and not REV_HOLD and not WIN1 and not LATE and not (HOLD_ANY and time.time() - T_FILL < HOLD_SECS and peak < entry * 2.0):   # Nov 4 (Titi): morning trades skip Belle's SPY stop (only -50%)
         reason = "stop"
         break
     if FIB and spy and not LATE:
@@ -705,6 +762,54 @@ while True:
             if peak >= entry * (1 + _k / 100) and f"p{_k}" not in said:
                 said.add(f"p{_k}")
                 trade_post(SYM, progress_text(SYM, SIDE, entry * (1 + _k / 100), _k))
+    if AM:   # Dec 15 night (Titi): morning rules, see the setup above
+        if spy and AM_HI is not None:
+            AM_HI, AM_LO = max(AM_HI, spy), min(AM_LO, spy)
+        c5, t5 = close5()
+        if c5 is not None and t5 != AM_LAST5:
+            AM_LAST5 = t5
+            if (c5 - SPY_STOP) * DIR <= 0:
+                print(f"5m close {c5} past Belle's stop {SPY_STOP} ({t5})")
+                reason = "chart stop (5m close)"
+                break
+            if not AM_WITH and AM_IRL is not None and (c5 - AM_IRL) * DIR < 0:
+                print(f"5m close {c5} back through the IRL {AM_IRL} ({t5})")
+                reason = "IRL (5m close)"
+                break
+        if AM_WITH and AM_ADR_ON and spy and ((DIR == 1 and spy >= AM_LO + AM_ADR) or (DIR == -1 and spy <= AM_HI - AM_ADR)):
+            reason = "ADR level"
+            break
+        if bid and bid > AM_BEST:
+            AM_BEST, AM_BEST_T = bid, time.time()
+        st = entry * 0.30   # -70% emergency stop
+        if AM_WITH:
+            if AM_BEST >= entry * 3.0:
+                st = max(st, entry * 2.0)   # past +200%: never below +100%
+            elif AM_BEST >= entry * 2.0 and time.time() - AM_BEST_T >= 600:
+                reason = "+100% stall (10 min, no new high)"
+                break
+        else:
+            if bid and bid >= entry * 1.5:
+                reason = "+50% (against the trend)"
+                break
+            for _stp, _keep in ((1.4, 1.3), (1.3, 1.2), (1.2, 1.1), (1.1, 1.0)):
+                if AM_BEST >= entry * _stp:
+                    st = max(st, entry * _keep)
+                    break
+        if peak >= entry * 16.0:   # Nov 25 (Titi): past +1,500% the stop never goes under +1,000%
+            st = max(st, entry * 11.0)
+        sp = tick_dn(st)
+        if STOP_ID is None and left > 0 and sp > 0:
+            STOP_ID, STOP_PX = place_stop(left, sp), sp
+        elif STOP_ID and sp > STOP_PX + 1e-9:
+            if not move_stop(sp):
+                reason = "EXIT"
+                break
+        if bid and st >= entry and bid <= st:
+            reason = "step stop" if not AM_WITH else "+100% lock"
+            break
+        time.sleep(5)
+        continue
     if SWEEP:   # Dec 14 (Titi): sweep hold, see above
         if spy and (spy - SWEEP["target"]) * DIR >= 0:
             reason = "PDL hit" if DIR == -1 else "PDH hit"
