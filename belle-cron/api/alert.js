@@ -533,8 +533,8 @@ export default async function handler(req, res) {
         const side = cp === 'C' ? 'CALLS' : 'PUTS';
         const msg = [
           `$SPX\n$${k} ${side}\nEXPIRATION ${t.m}/${t.d}/${t.y}\n${p ? m(p.lim) + ' Entry' : 'Entry: no quote yet'}${p && p.outside ? `\nOutside my $${EOD_MIN} to $${EOD_MAX} range, size carefully` : ''}\n@everyone`,
-          [a.why ? `• ${a.why}` : null, `• Stop: SPX ${cp === 'C' ? 'under' : 'over'} ${n2(a.spxStop)}`, `• Target 1: SPX ${n2(a.spxT1)}`].filter(Boolean).join('\n'),
-          'Plan: 1 contract. Stop -50%. Past +100% no sale, it sells if it drops 20% from its best. Out by 15:59 ET.'
+          // Dec 15 (Titi, approved): EOD is a lotto. No stop, held to the close
+          `EOD LOTTO: small size, only money you're OK losing. No stop, held to the close.\n• Target: SPX ${n2(a.spxT1)}`
         ].join('\n\n');
         await fetch(process.env.STUDENT_WEBHOOK_URL.trim(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: msg.slice(0, 1900), allowed_mentions: { parse: [] } }) });
       } catch (e) { }
