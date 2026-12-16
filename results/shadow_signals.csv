@@ -182,3 +182,5 @@ date,time_et,side,contract,entry,reason
 2026-12-10,15:30,CALLS,SPY261210C00706000,0.93,EOD hold: Belle trades the morning only
 2026-12-14,15:10,PUTS,SPXW261214P07010000,2.33,EOD hold: Belle's afternoon limit
 2026-12-14,15:10,PUTS,SPY261214P00700000,0.35,EOD hold: Belle's afternoon limit
+2026-12-16,11:40,CALLS,SPXW261216C06940000,6.5,Belle hold: 2 trades in a row closed red
+2026-12-16,11:40,CALLS,SPY261216C00694000,0.45,Belle hold: 2 trades in a row closed red
