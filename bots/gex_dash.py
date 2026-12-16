@@ -196,6 +196,12 @@ def post(text):
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--post":   # daily: log, wait for 09:30 ET, post SPY
         day = dt.datetime.now(ET).date()
+        if dt.datetime.now(ET).time() < dt.time(8, 20):
+            print("too early, the next start takes it")
+            sys.exit(0)
+        if os.path.exists(LOG) and any(x.startswith(f"{day},SPY,") for x in open(LOG)):
+            print("already logged and posted today")
+            sys.exit(0)
         lv = levels("SPY", day)
         print(lv)
         new = not os.path.exists(LOG)
