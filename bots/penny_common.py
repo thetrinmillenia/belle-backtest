@@ -331,13 +331,13 @@ def exit_text(head, entry, exitp, why, eod=False, avg=False):
     head starts with the contract (SPX 6910P ...). avg=True when part of it was sold earlier."""
     pct = (exitp / entry - 1) * 100
     k = " ".join(str(head).split()[:2])
-    closed = "out by the close" in why
+    closed, at = "out by the close" in why, f"{now():%H:%M}"   # Titi: we hold to 15:59, not to the close
     w = why[:1].upper() + why[1:]
     if pct > 0:
-        last = ("Held to the close. That is the EOD lotto." if eod else "Held to the close.") if closed else f"{w}."
+        last = (f"Held to {at} ET. That is the EOD lotto." if eod else f"Held to {at} ET.") if closed else f"{w}."
         rows = ["ALL OUT 💰", f"{k} @ {_money(exitp)}{' avg' if avg else ''}", f"UP +{pct:,.0f}% from {_money(entry)}", last]
     else:
-        last = "Out at the close" if closed else w
+        last = f"Out at {at} ET" if closed else w
         rows = ["ALL OUT", f"{k} @ {_money(exitp)}{' avg' if avg else ''}", f"{pct:,.0f}% from {_money(entry)}", f"{last}. Small size, next trade."]
     return "\n\n".join(rows + ["@everyone"])
 

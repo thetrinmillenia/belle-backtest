@@ -963,7 +963,7 @@ while True:
                 if _rv:
                     reason = f"5m {_rv} against the trade"
                     break
-        time.sleep(5)   # Alpaca's free data plan allows 200 calls a minute across every open trade
+        time.sleep(1 if now().hour * 60 + now().minute >= LATE_OUT - 1 and now().second >= 50 else 5)   # 5 s keeps us under Alpaca's 200 calls a minute; every second from 15:58:50 so the sale goes out at 15:59:00 (Titi: out by 15:59:10)
         continue
     if SWEEP:   # Dec 14 (Titi): sweep hold, see above
         if spy and (spy - SWEEP["target"]) * DIR >= 0:
