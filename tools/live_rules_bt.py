@@ -34,7 +34,7 @@ def ema(v, n):
     return m
 S5 = [dict(b, T=et(b["t"])) for b in get("/v2/stocks/SPY/bars", {"timeframe": "5Min", "feed": "iex", "start": "2026-09-01T00:00:00Z", "end": "2026-12-16T01:00:00Z"})]
 S5 = [b for b in S5 if dt.time(9, 30) <= b["T"].time() < dt.time(16, 0)]
-DAY = [dict(b, d=b["t"][:10]) for b in get("/v2/stocks/SPY/bars", {"timeframe": "1Day", "feed": "sip", "start": "2026-08-15", "end": "2026-12-15"})]
+DAY = [dict(b, d=b["t"][:10]) for b in get("/v2/stocks/SPY/bars", {"timeframe": "1Day", "feed": "iex", "start": "2026-08-15T00:00:00Z", "end": "2026-12-16T01:00:00Z"})]
 tg = collections.defaultdict(list)
 for r in csv.DictReader(open("data/penny_targets_all.csv")):
     if r["symbol"]: tg[(et(r["created"]).date(), r["symbol"])].append((et(r["created"]), r["spy_stop"], r["label"]))
