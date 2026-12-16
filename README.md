@@ -24,6 +24,7 @@ A small team of trading bots for **SPX and SPY 0DTE options**. Some bots find th
 | 🕑 | **Ella EOD** | The 2 PM trade: the first EOD entry, at the open of the 14:00 candle | 14:00 |
 | 🕒 | **Eden EOD** | The power hour trade, at the open of the 15:00 candle | 15:00 |
 | 🕞 | **Esme EOD** | The 15:50 algo trade: the last entry of the day, for the closing move | 15:50 |
+| 🌙 | **Evie EOD** | Hunts sweeps and flags all afternoon. **Off for now** | 13:30 to 15:55 |
 
 **Buy it and manage it**
 
