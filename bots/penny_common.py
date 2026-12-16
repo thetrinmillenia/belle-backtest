@@ -120,7 +120,7 @@ def quotes(syms):
 def pick(day, root, cp, px, lo, hi, step):
     """Closest strike to the money whose ask is inside [lo, hi], walking out of the money."""
     base = (int(px // step) * step) if cp == "P" else (int(px // step) * step + step)
-    ks = [base - i * step if cp == "P" else base + i * step for i in range(12)]
+    ks = [base - i * step if cp == "P" else base + i * step for i in range(60)]   # Dec 16 (Titi): "I need BOTH for every trade". Was 12 strikes (60 SPX points), so ORB found no SPX contract in budget on Dec 9, 10, 11, 14, 15 and 16
     syms = [occ(day, root, cp, k) for k in ks]
     q = quotes(syms)
     near = None   # Nov 5 (Titi): never skip for price. The quote closest to the band is bought when nothing fits

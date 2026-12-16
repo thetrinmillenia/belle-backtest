@@ -95,7 +95,7 @@ Updated Dec 15, 2026. Times are ET (CT is one hour earlier).
 | **Ella, Eden and Esme** | $100 to $200 | $0.19 to $0.60 |
 | **Willow** | $150 to $250 | $0.60 or less |
 
-After 14:40 every bot trades SPX only.
+Every trade buys both SPX and SPY. From 14:30 every bot trades SPX only.
 
 ### Exits (Stella and Max)
 
@@ -108,7 +108,7 @@ After 14:40 every bot trades SPX only.
 | **EOD SPY** (from 13:30) | No stop. Sell 1 at +50% and 1 at +100%. The runner sells at the next gamma wall or the flip, or on a 5m reversal candle against the trade (engulfing, star or pin bar). If not, 15:59 |
 | **EOD SPX, entered 13:30 to 13:59** | No stop. Out at +100%. If it never gets there, 15:59 |
 | **EOD SPX, entered from 14:00** | The lotto: no stop, rides to 15:59. At +1,000% it sells if the contract is still OTM; if it is ITM it keeps riding. Small size only |
-| **Re-entry** | All day. Trades sold for profit or at breakeven: buy again when a 5m candle tags the 13 or 50 EMA and closes back with the trade. 2 at most, none after 15:45 (SPY none after 14:40), none once the chart stop breaks |
+| **Re-entry** | All day. Trades sold for profit or at breakeven: buy again when a 5m candle tags the 13 or 50 EMA and closes back with the trade. 2 at most, none after 15:45 (SPY none from 14:30), none once the chart stop breaks |
 
 Morning means entered before 13:30.
 
@@ -120,7 +120,7 @@ Morning means entered before 13:30.
 
 ## 🔑 The keys every bot knows
 
-1. **SPX is the EOD play**, or the play on a trending day that holds. After 14:40 it is SPX only, no SPY.
+1. **SPX is the EOD play**, or the play on a trending day that holds. From 14:30 it is SPX only, no SPY.
 2. **The 15:50 trade goes the same way as the 13:30 alert.** Harper scores this every day.
 3. **In the morning, trust Target 1.**
 4. **Direction first.** An EOD lotto only pays when the bias is right.
@@ -223,7 +223,7 @@ The 10 things each bot always remembers. Press a name to open it. Times are ET.
 5. No trend and no Belle trade: calls in discount, puts in premium
 6. Direction has to be right, so check the bias before the entry
 7. SPX contract: $100 to $200
-8. SPX only, no SPY after 14:40
+8. SPX only, no SPY from 14:30
 9. Small size only, and never a bigger size to win the race
 10. One trade a day: race Ella and Esme for the most gains by the close
 
@@ -256,7 +256,7 @@ The 10 things each bot always remembers. Press a name to open it. Times are ET.
 6. Limit orders only, never chase the price
 7. Cancel if it is not filled in 10 minutes
 8. Cancel if Belle's stop is hit before the fill
-9. After 14:40, SPX only, no SPY
+9. From 14:30, SPX only, no SPY
 10. Hand every fill to Stella and Max
 
 </details>

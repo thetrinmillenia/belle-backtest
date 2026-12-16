@@ -176,10 +176,10 @@ export default async function handler(req, res) {
     try { const cj = await (await fetch(`${TRADE}/v2/calendar?start=${t.y}-${t.m}-${t.d}&end=${t.y}-${t.m}-${t.d}`, { headers: H() })).json(); if (Array.isArray(cj) && cj[0] && cj[0].close) { const [ch, cm] = cj[0].close.split(':').map(Number); closeMin = ch * 60 + cm; } } catch (e) { }
     if (closeMin < 960 && mins > closeMin - 30) return res.status(200).json({ ok: true, traded: false, why: 'half day: no alerts in the last 30 minutes or after the close' });
     // morning: SPY first; afternoon: SPX first. Penny buys both when the cash allows.
-    const order = mins < 760 ? ['SPY', 'SPXW'] : (mins >= 880 ? ['SPXW'] : ['SPXW', 'SPY']);   // Dec 15 night (Titi): after 14:40 ET SPX only (was 15:30)
+    const order = mins < 760 ? ['SPY', 'SPXW'] : (mins >= 870 ? ['SPXW'] : ['SPXW', 'SPY']);   // Dec 15 night (Titi): from 14:30 ET SPX only (Dec 16, was 14:40)
     //   // Nov 25 (Titi): SPX is the main focus, always first in the afternoon. From 15:30 ET SPX only: Alpaca rejects new same-day SPY ("expires soon", 15:35 SPY 712P)
     const picked = {}, notes = [];
-    if (mins >= 880) notes.push('No SPY after 14:40 ET');
+    if (mins >= 870) notes.push('No SPY from 14:30 ET');
     // Nov 25 (Titi): daily trend from SPY daily candles. 2+ closes in a row the same color = the trend. An alert against it is a SCALP:
     // take profit +30%, stop -30% (114 SPX alerts Oct 19 to Nov 19: against-trend trades -$915 normal, -$219 as +30/-30 scalps)
     let dTrend = 0, dCount = 0;
@@ -529,7 +529,7 @@ export default async function handler(req, res) {
     // Dec 9 (Titi): from 13:30 ET an alert that buys nothing (EOD hold, already holding, chop, ...) posts nothing to Discord. Raven still logs it.
     const eodHold = notes.some(n => /^(EOD|Belle) hold/.test(n)) || (mins >= 810 && !Object.keys(picked).length);
     console.log('PENNY:', [bought, ...notes].filter(Boolean).join(' | ') || 'no trade');   // Dec 14: full detail kept in the Vercel log
-    const posted = eodHold ? 'not posted (EOD hold)' : [a.spx ? 'SPX ' + await discordTo('SPX', lines('SPX').join('\n\n')) : '', a.spy && mins < 880 ? 'SPY ' + await discordTo('SPY', lines('SPY').join('\n\n')) : ''].filter(Boolean).join(', ');
+    const posted = eodHold ? 'not posted (EOD hold)' : [a.spx ? 'SPX ' + await discordTo('SPX', lines('SPX').join('\n\n')) : '', a.spy && mins < 870 ? 'SPY ' + await discordTo('SPY', lines('SPY').join('\n\n')) : ''].filter(Boolean).join(', ');
     // BELLE DRAFTS (Titi, Oct 21): Window 1 SPY entries in Titi's voice, to her private #belle-drafts channel.
     // She copies them into the community. @everyone is in the text but does not ping in the private channel.
     if (process.env.STUDENT_WEBHOOK_URL && picked.SPY && mins >= 600 && mins <= 750) {

@@ -173,6 +173,20 @@ def last_sell_fill():
     return None
 
 
+def stop_sold():
+    """(price, stop) when the newest sale of this contract was a stop order, else None (Dec 16: a stop that filled while it was
+    being moved was read as "closed by hand", so SPX got no re-entry watch while SPY did)."""
+    try:
+        od = requests.get(f"{TRADE}/v2/orders", headers=H, timeout=10,
+                          params={"status": "closed", "symbols": SYM, "side": "sell", "direction": "desc", "limit": 10}).json()
+        f = sorted((x for x in od if x.get("filled_avg_price") and x.get("filled_at")), key=lambda x: x["filled_at"])
+        if f and f[-1].get("type") == "stop":
+            return float(f[-1]["filled_avg_price"]), float(f[-1]["stop_price"])
+    except Exception as e:
+        print("stop check failed", e)
+    return None
+
+
 def get_order(oid):
     return requests.get(f"{TRADE}/v2/orders/{oid}", headers=H, timeout=10).json()
 
@@ -1182,6 +1196,11 @@ while True:
     time.sleep(2 if EOD or CT or n.hour * 60 + n.minute >= LAST10 else 10)   # EOD and the last ten minutes check every 2 seconds (Titi, Oct 27, Nov 6)
 
 # 3) exit
+if STOP_FILL is None and (reason == "/out" or not pos_open()):
+    _ss = stop_sold()
+    if _ss:
+        STOP_FILL, STOP_PX = _ss
+        reason = "EXIT"
 if STOP_FILL is None and (reason == "/out" or not pos_open()):   # closed from Discord with /out or /lockout
     reason, exitp = "/out", last_sell_fill()
 elif reason == "EXIT" or STOP_FILL is not None:
@@ -1274,8 +1293,8 @@ if (AM or MAX_EOD) and exitp is not None and _RE_OK and _RE_N < 2 and SPY_STOP:
                     break
             if _tag:
                 _root = "SPXW" if SYM.startswith("SPXW") else "SPY"
-                if _root == "SPY" and now().hour * 60 + now().minute >= 880:
-                    print("no SPY after 14:40 ET, no re-entry")
+                if _root == "SPY" and now().hour * 60 + now().minute >= 870:
+                    print("no SPY from 14:30 ET, no re-entry")
                     break
                 _late = now().hour * 60 + now().minute >= 810
                 _lo, _hi = (0.19, 0.60) if _root == "SPY" else ((1.00, 2.00) if _late else (0.70, 2.50))

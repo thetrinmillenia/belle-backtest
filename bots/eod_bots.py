@@ -35,7 +35,7 @@ EOD_HOOK = os.environ.get("EOD_WEBHOOK_URL", "").strip() or os.environ.get("DISC
 SPX_MIN, SPX_MAX = 1.00, 2.00   # Dec 11 (Titi): SPX cap $2.00, same as the relay
 SPY_MIN, SPY_MAX = 0.19, 0.60
 SPY_QTY = 3
-SPX_ONLY = 880                  # Dec 15 night (Titi): after 14:40 ET trade SPX only, no SPY
+SPX_ONLY = 870                  # Dec 16 (Titi): from 14:30 ET trade SPX only, no SPY (was 14:40)
 MIN_GAP = 0.30                  # a target must be at least 0.30 SPY (about 3 SPX points) ahead
 
 n0 = now()
