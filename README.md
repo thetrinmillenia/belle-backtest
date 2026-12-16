@@ -103,7 +103,7 @@ After 14:40 every bot trades SPX only.
 |---|---|
 | **Morning SPX, with the trend** | Out on a 5m SPY close past the chart stop, at the ADR level, or when +100% makes no new high for 10 minutes (under +200%). If not, 15:59 |
 | **Morning SPY, with the trend** | Sell 1 at +50% and 1 at +100%, after a 15 minute hold. The last one rides to the chart stop or 15:59 |
-| **Morning, against the trend** | Stop to breakeven at +10%, then it steps up every +10%. All out at +50%. Also out on a 5m close back through the last swing, or past the chart stop |
+| **Morning, against the trend** | All out at +50%. If it does not get there: once it is up +25% the stop sits at +20%. No breakeven stop at +10%. Also out on a 5m close back through the last swing, or past the chart stop |
 | **Every morning trade** | Held at least 5 minutes: nothing sells before that except the -70% emergency stop |
 | **EOD SPY** (from 14:30) | No stop. Sell 1 at +50% and 1 at +100%. The runner sells at the next gamma wall or the flip, or on a 5m reversal candle against the trade (engulfing, star or pin bar). If not, 15:59 |
 | **EOD SPX** (from 14:30) | The lotto: no stop, rides to 15:59. At +1,000% it sells if the contract is still OTM; if it is ITM it keeps riding. Small size only |
@@ -267,7 +267,7 @@ The 10 things each bot always remembers. Press a name to open it. Times are ET.
 2. Morning: exit on a 5m SPY close past the chart stop
 3. A wick past the stop is not an exit
 4. Morning emergency stop: -70%
-5. Against the trend: breakeven at +10%, then step the stop up
+5. Against the trend: sell at +50%, or at +20% if it was up +25% and falls back
 6. Against the trend: exit if a 5m closes back through the last swing
 7. From 13:30: no stop, the risk is the price of the contract
 8. Everything is out by 15:59

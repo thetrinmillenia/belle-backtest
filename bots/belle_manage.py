@@ -627,7 +627,7 @@ def close5():
 #   that makes no new high for 10 minutes sells (stall); past +200% no stall, no lock: chart stop, -70% or 15:59.
 #   SPY: sells 1 at +50% and 1 at +100%; the runner only on the chart stop, -70% or 15:59 (Titi: "always keep this").
 # AGAINST the trend (CT): a 5m close back through the IRL (last 5m swing low for calls / high for puts before the
-#   entry) sells; step table on the contract: +10% stop to breakeven, +20% stop +10%, +30% +20%, +40% +30%, +50% sell.
+#   entry) sells; on the contract: +50% sells, and once up +25% the stop sits at +20% (Dec 16, Titi).
 # The -70% emergency stop stays. Replaces the target hold, the sweep hold and the older morning stops.
 # Test (Dec 14-15 replay, results/exit_rules_bt.md): see the commit.
 def _spy5(start, end):
@@ -881,11 +881,10 @@ while True:
     if AM:   # MAX (Titi, Dec 15 night): morning rules, see the setup above
         _spy3 = SYM.startswith("SPY") and QTY >= 2 and AM_WITH   # SPY: sell 1 at +50%, 1 at +100%, the runner rides
         _h5, _h15 = time.time() - T_FILL < 300, time.time() - T_FILL < AM_HOLD_S
-        if not _h15 and "h15" not in said:   # the hold is over: the step stop counts from here, not from a pop during the hold
-            said.add("h15")
-            print("hold over, normal morning stops on")
+        if not _h5 and "h5" not in said and bid:   # the +20% lock counts from here, not from a pop in the first 5 minutes
+            said.add("h5")
             if not AM_WITH:
-                AM_BEST, AM_BEST_T = bid or 0.0, time.time()
+                AM_BEST, AM_BEST_T = bid, time.time()
         if spy and AM_HI is not None:
             AM_HI, AM_LO = max(AM_HI, spy), min(AM_LO, spy)
         c5, t5 = close5()
@@ -929,10 +928,11 @@ while True:
             if bid and bid >= entry * 1.5 and not _h5:
                 reason = "+50% (against the trend)"
                 break
-            for _stp, _keep in ((1.4, 1.3), (1.3, 1.2), (1.2, 1.1), (1.1, 1.0)):
-                if AM_BEST >= entry * _stp and not _h15:
-                    st = max(st, entry * _keep)
-                    break
+            # Dec 16 (Titi): "they should sell at 20% if 50% isnt reached". Once up +25% the stop sits at +20%; no breakeven at +10%
+            # any more (was +10% -> 0, +20% -> +10%, +30% -> +20%, +40% -> +30%). On from minute 5, also during today's 15 minute hold:
+            # the 10:50 calls had no profit lock during the hold and were sold at -51% and -45% when it ended.
+            if AM_BEST >= entry * 1.25 and not _h5:
+                st = max(st, entry * 1.2)
         sp = tick_dn(st)
         if STOP_ID is None and left > 0 and sp > 0:
             STOP_ID, STOP_PX = place_stop(left, sp), sp
