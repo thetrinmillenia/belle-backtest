@@ -27,13 +27,14 @@ from eod_setups import last_sweep, premium_discount, scan
 
 from eod_race import standings
 
-from penny_common import (LOTTO, _start, entry_text, DATA, DRY, ET, H, TRADE, REPLAY, _daily_spy, already_traded, buy, ct, dispatch, et, hm, market_day, now, pick,
+from penny_common import (LOTTO, entry_text, DATA, DRY, ET, H, TRADE, REPLAY, _daily_spy, already_traded, buy, ct, dispatch, et, hm, market_day, now, pick,
                           spx_ratio, spy_bars, tick)
 
 EOD_HOOK = os.environ.get("EOD_WEBHOOK_URL", "").strip() or os.environ.get("DISCORD_WEBHOOK_URL", "").strip()   # Dec 10 (Titi): until the EOD channel exists, post to the usual channel
 SPX_MIN, SPX_MAX = 1.00, 2.00   # Dec 11 (Titi): SPX cap $2.00, same as the relay
 SPY_MIN, SPY_MAX = 0.19, 0.60
 SPY_QTY = 3
+SPX_ONLY = 880                  # Dec 15 night (Titi): after 14:40 ET trade SPX only, no SPY
 MIN_GAP = 0.30                  # a target must be at least 0.30 SPY (about 3 SPX points) ahead
 
 n0 = now()
@@ -183,7 +184,7 @@ def trade(bot, d, why, sig, B, m_entry, stop=None, T=None, bot_tag=None):
                 dispatch(tag, oid, c["sym"], f"SPX {spx_k}{cp} {name}", side, stop, t1, why, t2)
         else:
             notes.append(f"SPX: nothing between ${SPX_MIN:.2f} and ${SPX_MAX:.2f}")
-        y = pick(day, "SPY", cp, px, SPY_MIN, SPY_MAX, 1)
+        y = pick(day, "SPY", cp, px, SPY_MIN, SPY_MAX, 1) if m_entry < SPX_ONLY else None
         if y:
             lim = tick(y["ask"], "SPY")
             oid = buy(tag, y["sym"], SPY_QTY, lim, "SPY")
@@ -192,18 +193,11 @@ def trade(bot, d, why, sig, B, m_entry, stop=None, T=None, bot_tag=None):
                 got["SPY"] = (lim, SPY_QTY)
                 notes.append(f"bought {SPY_QTY} SPY {spy_k}{cp} at {lim:.2f}")
                 dispatch(tag, oid, y["sym"], f"SPY {spy_k}{cp} {name}", side, stop, t1, why, t2)
-            else:   # after 15:30 ET Alpaca rejects new same-day SPY: Raven tracks what it would have made, no order
-                notes.append("SPY: tracked only, Alpaca takes no new SPY after 15:30 ET")
-                try:
-                    r = _start("shadow.yml", {"mode": "record", "sym": f"{y['sym']}|{bot.upper()} SPY after the 15:30 cutoff", "side": side, "sent": str(int(time.time()))})
-                    print("raven", r.status_code)
-                except Exception as e:
-                    print("raven failed", e)
-        else:
+        elif m_entry < SPX_ONLY:
             notes.append(f"SPY: nothing between ${SPY_MIN:.2f} and ${SPY_MAX:.2f}")
     # Dec 14 (Titi, approved format): 5 lines, a blank line between, SPX and SPY in their own channels. Why/Penny detail in the log.
     print("PENNY:", " | ".join(notes) or "no trade", "| why:", why)
-    for root, k, r in (("SPX", spx_k, ratio), ("SPY", spy_k, 1.0)):   # Dec 15 night (Titi): same layout as Belle's alerts
+    for root, k, r in (("SPX", spx_k, ratio), ("SPY", spy_k, 1.0))[:1 if m_entry >= SPX_ONLY else 2]:   # Dec 15 night (Titi): same layout as Belle's alerts
         g = got.get(root)
         skip = next((n for n in notes if n.startswith(root)), "")
         post_to(root, entry_text(day, root, k, side, g[0] if g else None,

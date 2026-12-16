@@ -97,11 +97,11 @@ def sell(p, why):
         m0 = entry_min(sym)
         hm_ = f"{m0 // 60:02d}:{m0 % 60:02d}" if m0 else ""
         w = {"sl50": "the -50% stop", "sl60": "the -60% EOD stop", "be": "came back to the entry after +100% (breakeven rule)",
-             "trail30": "dropped 30% from its best after +200%", "1559": "out by the close (15:59)", "1544": "out at 15:44, before Alpaca's 15:45 SPY sell-off", "1557": "out by the close (15:57)",
+             "trail30": "dropped 30% from its best after +200%", "1559": "out by the close", "1544": "out at 15:44, before Alpaca's 15:45 SPY sell-off", "1557": "out by the close",
              "tp100": "+100% taken", "trail": "dropped 30% from its best", "1h": "the 1H candle turned against it",
              "last10": "last 10 minutes, dropped 10% from its best"}.get(why, why)
         if px > 0:
-            trade_post(sym, exit_text(f"{lab} · {who} {hm_} {'CALLS' if sym[-9] == 'C' else 'PUTS'}".replace("  ", " "), e, px, w, "", 'CALLS' if sym[-9] == 'C' else 'PUTS'))
+            trade_post(sym, exit_text(lab, e, px, w, (m0 or 0) >= 810))
     except Exception as ex:
         print("sage post failed", ex)
 

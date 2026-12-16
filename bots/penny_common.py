@@ -326,16 +326,20 @@ def _money(v):
     return "$" + f"{v:.2f}".lstrip("0") if v < 1 else f"${v:.2f}"
 
 
-def exit_text(head, entry, exitp, why, note="", side=""):
-    """Dec 14 (Titi, approved): ALL OUT · SPX 7030P @ $8.40, +300% / Why: ... No entry time, no extra tag line.
-    head starts with the contract (SPX 7030P ...)."""
+def exit_text(head, entry, exitp, why, eod=False, avg=False):
+    """Dec 15 night (Titi, approved): the ALL OUT post, one idea per line with a blank line between.
+    head starts with the contract (SPX 6910P ...). avg=True when part of it was sold earlier."""
     pct = (exitp / entry - 1) * 100
     k = " ".join(str(head).split()[:2])
-    if pct <= -5:
-        t = f"STOPPED OUT · {k} @ {_money(exitp)}, {pct:+.0f}%\n\nThat is why we size small."
+    closed = "out by the close" in why
+    w = why[:1].upper() + why[1:]
+    if pct > 0:
+        last = ("Held to the close. That is the EOD lotto." if eod else "Held to the close.") if closed else f"{w}."
+        rows = ["ALL OUT 💰", f"{k} @ {_money(exitp)}{' avg' if avg else ''}", f"UP +{pct:,.0f}% from {_money(entry)}", last]
     else:
-        t = f"ALL OUT · {k} @ {_money(exitp)}, {pct:+.0f}%"
-    return f"{t}\n\nWhy: {why}" + (f"\n\n{note}" if note else "") + "\n\n@everyone"   # Dec 15 night: blank line between lines
+        last = "Out at the close" if closed else w
+        rows = ["ALL OUT", f"{k} @ {_money(exitp)}{' avg' if avg else ''}", f"{pct:,.0f}% from {_money(entry)}", f"{last}. Small size, next trade."]
+    return "\n\n".join(rows + ["@everyone"])
 
 
 PROGRESS_MS = (20, 50, 80, 100, 150, 200) + tuple(range(300, 5001, 100))   # Dec 15 (Titi, approved): +20/50/80/100/150/200, then every whole 100%

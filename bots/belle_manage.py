@@ -915,6 +915,10 @@ while True:
         time.sleep(5)
         continue
     if MAX_EOD and bid:   # MAX at EOD (Titi, Dec 15 night), see the setup above
+        # Dec 15 night (Titi): "a goal of 800% minimum after reaching 1000%"
+        if peak >= entry * 11.0 and bid <= entry * 9.0:
+            reason = "+800% locked in after +1,000%"
+            break
         if MAX_1330 and SYM.startswith("SPXW") and bid >= entry * 2.0:
             reason = "+100% taken"
             break
@@ -1169,25 +1173,20 @@ else:
               f"dropped from its best, trail stop at ${STOP_PX:.2f}" if STOP_PX and STOP_PX > entry else
               f"the {round((1 - (STOP_PX or entry * 0.5) / entry) * 100)}% stop")
     else:
-        _w = {"15:57": "out by the close (15:57)", "hold 15:55": "out by the close (15:55)", "stop": f"SPY crossed Belle's stop {_sp}",
+        _w = {"15:57": "out by the close", "hold 15:55": "out by the close", "stop": f"SPY crossed Belle's stop {_sp}",
               "trail": "dropped from its best (trail)", "breakeven": "came back to the entry after Target 1 (breakeven)",
               "chart stop (5m close)": f"a 5m candle closed past Belle's stop {_sp}", "sweep failed (5m close)": "a 5m candle closed back past the sweep high",
               "PDL hit": "sweep target PDL hit", "PDH hit": "sweep target PDH hit", "Target 2": "Target 2 hit", "target": "Target hit",
               "flip": "Belle alerted the other way", "scalp +30%": "scalp, +30% taken", "/out": "closed by hand (/out)"}.get(reason, reason)
-    _note = ""
-    if exitp < entry and SPY_STOP and spy_worst is not None:
-        _note = f"Belle's chart stop {_sp} " + ("broke." if (spy_worst - SPY_STOP) * DIR <= 0 else "was not touched.")
     if not _sage:
-        trade_post(SYM, exit_text(f"{LABEL} · {ALERT_HM} {SIDE}", entry, exitp, _w, _note, SIDE))
+        trade_post(SYM, exit_text(LABEL, entry, exitp, _w, LATE, bool(banked)))
 save(entry, exitp, peak, reason)
 if exitp is not None:
     pct = (exitp / entry - 1) * 100
+    draft(exit_text(LABEL, entry, exitp, _w, LATE, bool(banked)))   # Dec 15 night (Titi, approved)
     if pct < 0 and best < 20:
-        draft(f"STOPPED OUT · {contract_name(SYM)} @ {money(exitp)}, {pct:+.0f}%\nThat is why we size small.\n@everyone")   # Dec 14 format
         tail = f"Setup failed, stopped at {pct:+.0f}%. Risk was managed."
     else:
-        sc = ", ".join(money(p) for p, q in banked)
-        draft(f"ALL OUT · {contract_name(SYM)} @ {money(exitp)}, {pct:+.0f}%" + (f"\nScaled out at {sc}, then the runner." if banked else "") + "\n@everyone")
         tail = (f"Setup delivered, max profits were {best:.0f}%. 🧀" if best > 100 else
                 f"Solid setup, max profits were {best:.0f}%." if best >= 50 else
                 f"Not satisfied with setup as max profits were {best:.0f}% only.")

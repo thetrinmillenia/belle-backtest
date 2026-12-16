@@ -95,7 +95,7 @@ Updated Dec 15, 2026. Times are ET (CT is one hour earlier).
 | **Ella, Eden and Esme** | $100 to $200 | $0.19 to $0.60 |
 | **Willow** | $150 to $250 | $0.60 or less |
 
-No new SPY from Belle after 15:30.
+After 14:40 every bot trades SPX only.
 
 ### Exits (Stella and Max)
 
@@ -107,7 +107,7 @@ No new SPY from Belle after 15:30.
 | **Every morning trade** | Emergency stop at -70% |
 | **EOD SPY** (from 13:30) | No stop. Sell 1 at +50% and 1 at +100%. The runner sells at the next gamma wall or the flip, or on a 5m engulfing candle against the trade. If not, 15:59 |
 | **EOD SPX, entered 13:30 to 13:59** | No stop. Out at +100%. If it never gets there, 15:59 |
-| **EOD SPX, entered from 14:00** | The lotto: no stop, rides to 15:59. Small size only |
+| **EOD SPX, entered from 14:00** | The lotto: no stop, rides to 15:59. Once it reaches +1,000%, it sells if it falls back to +800%. Small size only |
 | **Re-entry** | Morning trades sold for profit or at breakeven: buy again when a 5m candle tags the 13 or 50 EMA and closes back with the trade. 2 at most, none after 15:45, none once the chart stop breaks |
 
 Morning means entered before 13:30.
@@ -115,6 +115,17 @@ Morning means entered before 13:30.
 ### Pearl (live, off)
 
 1 SPX contract, $70 to $150. One morning trade a day. Only on the right side of the 5m 200 EMA. Done for the day after 1 loss. Morning trades: -40% stop, +100% sale on choppy days, a trail on trend days. Trades from 13:30 have no stop: the 13:30 ones sell at +100%, later ones hold to 15:59.
+
+---
+
+## 🔑 The keys every bot knows
+
+1. **SPX is the EOD play**, or the play on a trending day that holds. After 14:40 it is SPX only, no SPY.
+2. **The 15:50 trade goes the same way as the 13:30 alert.** Harper scores this every day.
+3. **In the morning, trust Target 1.**
+4. **Direction first.** An EOD lotto only pays when the bias is right.
+5. **Once a contract reaches +1,000%, keep at least +800%.** The goal is 500% or more on average from the big runners.
+6. **Reversal candles end a winner:** engulfing, morning and evening star, and pin bars, with the Strat as confirmation.
 
 ---
 
@@ -212,7 +223,7 @@ The 10 things each bot always remembers. Press a name to open it. Times are ET.
 5. No trend and no Belle trade: calls in discount, puts in premium
 6. Direction has to be right, so check the bias before the entry
 7. SPX contract: $100 to $200
-8. SPY contracts: 3, at $0.19 to $0.60 each
+8. SPX only, no SPY after 14:40
 9. Small size only, and never a bigger size to win the race
 10. One trade a day: race Ella and Esme for the most gains by the close
 
@@ -228,7 +239,7 @@ The 10 things each bot always remembers. Press a name to open it. Times are ET.
 5. No sweep either: calls in discount, puts in premium
 6. Do not use the EMA trend here, it tested weaker at 15:50
 7. SPX is the main contract: $100 to $200
-8. SPY only if the broker still accepts it this late
+8. No SPY this late
 9. No stop, out at 15:59
 10. One trade a day, small size: race Ella and Eden for the most gains by the close
 
@@ -245,7 +256,7 @@ The 10 things each bot always remembers. Press a name to open it. Times are ET.
 6. Limit orders only, never chase the price
 7. Cancel if it is not filled in 10 minutes
 8. Cancel if Belle's stop is hit before the fill
-9. No new SPY from Belle after 15:30, SPX only
+9. After 14:40, SPX only, no SPY
 10. Hand every fill to Stella and Max
 
 </details>
@@ -275,7 +286,7 @@ The 10 things each bot always remembers. Press a name to open it. Times are ET.
 4. ADR: how far the day normally runs
 5. EOD SPY: sell 1 at +50% and 1 at +100%
 6. EOD SPY runner: sell at the next gamma wall or the flip, or on a 5m engulfing candle against the trade
-7. EOD SPX: a 13:30 entry sells at +100%, a later one rides to 15:59
+7. EOD SPX: a 13:30 entry sells at +100%, a later one rides. Past +1,000%, never give back below +800%
 8. Morning SPY with the trend: sell 1 at +50% and 1 at +100%, let 1 run
 9. Morning SPX with the trend: sell at the ADR level, or when +100% stalls for 10 minutes
 10. There is always another trade: morning re-entry only on a 13 or 50 EMA tag, 2 at most
