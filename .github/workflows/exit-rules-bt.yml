@@ -11,7 +11,7 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install requests
-      - run: python tools/max_levels_bt.py
+      - run: python tools/eod_race.py
         env:
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
