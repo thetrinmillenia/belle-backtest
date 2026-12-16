@@ -899,7 +899,7 @@ while True:
                     _t = f"TRIMMING 🚨 · {contract_name(SYM)}\n\n{QTY - left}/{QTY} SOLD @ {money(px)}\n\n{left} left, the last one rides\n\n@everyone"
                     draft(_t)
                     trade_post(SYM, _t)
-        time.sleep(3)
+        time.sleep(5)   # Alpaca's free data plan allows 200 calls a minute across every open trade
         continue
     if SWEEP:   # Dec 14 (Titi): sweep hold, see above
         if spy and (spy - SWEEP["target"]) * DIR >= 0:
