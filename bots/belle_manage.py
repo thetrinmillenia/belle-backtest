@@ -740,22 +740,38 @@ def engulfs(a, b, direction):
     return a["c"] < a["o"] and b["c"] > b["o"] and b["c"] >= a["o"] and b["o"] <= a["c"] + 0.02
 
 
-def engulf_against():
-    """Dec 15 night (Titi): an engulfing candle gets the runner out. Last two closed SPY 5m candles, each candle read once.
-    116 days of EOD SPY that reached +100%: +74% kept with it, +66% without."""
+def reversal(a, b, c, direction):
+    """Dec 15 night (Titi's candle charts): the name of the 5m reversal that c completes against the trade, or ""."""
+    if engulfs(b, c, direction):
+        return "engulfing candle"
+    body, rg = abs(c["c"] - c["o"]), (c["h"] - c["l"]) or 0.01
+    up, lo = c["h"] - max(c["o"], c["c"]), min(c["o"], c["c"]) - c["l"]
+    if direction == 1 and up >= 2 * max(body, 0.02) and up >= 0.6 * rg and c["h"] >= max(a["h"], b["h"]):
+        return "shooting star"
+    if direction == -1 and lo >= 2 * max(body, 0.02) and lo >= 0.6 * rg and c["l"] <= min(a["l"], b["l"]):
+        return "hammer"
+    ab, mid = abs(a["c"] - a["o"]), (a["o"] + a["c"]) / 2
+    if ab > 0.1 and abs(b["c"] - b["o"]) <= 0.35 * ab and (a["c"] - a["o"]) * direction > 0 > (c["c"] - c["o"]) * direction and (c["c"] - mid) * direction < 0:
+        return "evening star" if direction == 1 else "morning star"
+    return ""
+
+
+def reversal_against():
+    """Dec 15 night (Titi): a reversal candle gets the runner out. The last closed SPY 5m candles, each read once.
+    189 days of EOD SPX that reached +100%: +102% kept with these exits, +55% held to the close."""
     global ENG_CHK, ENG_SEEN
     if time.time() - ENG_CHK < 20:
-        return False
+        return ""
     ENG_CHK = time.time()
     try:
         b = [x for x in _spy5(now() - dt.timedelta(minutes=30), dt.datetime.now(ET)) if x["T"] + dt.timedelta(minutes=5) <= dt.datetime.now(ET)]
     except Exception as e:
-        print("engulf check failed", e)
-        return False
-    if len(b) < 2 or b[-1]["t"] == ENG_SEEN or b[-1]["T"].timestamp() + 300 <= T_FILL:
-        return False
+        print("candle check failed", e)
+        return ""
+    if len(b) < 3 or b[-1]["t"] == ENG_SEEN or b[-1]["T"].timestamp() + 300 <= T_FILL:
+        return ""
     ENG_SEEN = b[-1]["t"]
-    return engulfs(b[-2], b[-1], DIR)
+    return reversal(b[-3], b[-2], b[-1], DIR)
 
 
 MAX_LV = [(v, k) for v, k in max_levels(DIR) if "wall" in k or "Gamma" in k] if MAX_EOD and SYM.startswith("SPY") else []
@@ -943,8 +959,9 @@ while True:
                     print("MAX: gamma level reached", _hit, "SPY", spy)
                     reason = f"gamma level {_hit[0][0]:g} hit"
                     break
-                if engulf_against():
-                    reason = "engulfing candle against the trade"
+                _rv = reversal_against()
+                if _rv:
+                    reason = f"5m {_rv} against the trade"
                     break
         time.sleep(5)   # Alpaca's free data plan allows 200 calls a minute across every open trade
         continue
