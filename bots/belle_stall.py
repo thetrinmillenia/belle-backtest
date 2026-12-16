@@ -15,7 +15,7 @@ On the entry Penny buys 1 SPX + 3 SPY on the Alpaca PAPER account and the Penny 
 import sys
 import time
 
-from penny_common import (DRY, REPLAY, already_traded, buy, ct, dispatch, hm, holding, market_day, now, pdc_spy,
+from penny_common import (LOTTO, entry_text, DRY, REPLAY, already_traded, buy, ct, dispatch, hm, holding, market_day, now, pdc_spy,
                           pearl_go, pick, post, spx_ratio, spy_bars, tick)
 
 STALL_RANGE = 15.0   # SPX points over the last 60 minutes (12 x 5m). Oct 29 backtest: 15 pts 5 of 5 (+49.7), 10 pts 2 of 2 (+22.9)
@@ -52,6 +52,7 @@ def enter(d, start, ext, last, why_base):
     spx_k = int(round(last["c"] / 5) * 5)
     spy_k = int(round(last["c"] / ratio))
     notes = []
+    lims = {}
     if DRY:
         notes.append("test run, no orders")
     elif holding():
@@ -64,6 +65,7 @@ def enter(d, start, ext, last, why_base):
             if oid:
                 notes.append(f"bought 1 SPX {c['k']:g}{cp} at {lim:.2f} (${lim * 100:.0f} total)")
                 spx_k = int(c["k"])
+                lims["SPX"] = lim
                 dispatch("stall", oid, c["sym"], f"SPX {c['k']:g}{cp} STALL FIB", side, start / ratio, t1 / ratio, why, t2 / ratio, t3 / ratio)
         else:
             notes.append(f"SPX skipped, nothing between ${SPX_MIN:.2f} and ${SPX_MAX:.2f}")
@@ -74,16 +76,14 @@ def enter(d, start, ext, last, why_base):
             if oid:
                 notes.append(f"bought {SPY_QTY} SPY {y['k']:g}{cp} at {lim:.2f} (${lim * 100 * SPY_QTY:.0f} total)")
                 spy_k = int(y["k"])
+                lims["SPY"] = lim
                 dispatch("stall", oid, y["sym"], f"SPY {y['k']:g}{cp} STALL FIB", side, start / ratio, t1 / ratio, why, t2 / ratio, t3 / ratio)
         else:
             notes.append("SPY skipped, nothing at $0.60 or less")
-    msg = [f"**{side}  {hm(last['m'] + 5)} ET ({ct(last['m'] + 5)} CT)**",
-           f"Belle's strike:  SPX {spx_k}{cp}  |  SPY {spy_k}{cp}",
-           f"Stop:  SPX {start:.1f}  |  SPY {start / ratio:.2f}",
-           f"Target 1:  {t1:.1f}  |  Target 2:  {t2:.1f}  |  Target 3:  {t3:.1f}",
-           f"Why:  Stall break at the {'high' if d == -1 else 'low'}, OTE pullback rejected",
-           "PENNY:  " + ("\n".join(notes) or "no trade")]
-    post("\n\n".join(msg))
+    print("PENNY:", " | ".join(notes) or "no trade")
+    for root, k, r in (("SPX", spx_k, 1.0), ("SPY", spy_k, ratio)):   # Dec 15 night (Titi): same layout as Belle's alerts
+        post(entry_text(day, root, k, side, lims.get(root), [f"WILLOW stall break {hm(last['m'] + 5)} ET ({ct(last['m'] + 5)} CT)",
+                        f"Target 1: {root} {t1 / r:,.2f}", f"Target 2: {root} {t2 / r:,.2f}"], LOTTO, "Test run" if DRY else "No fill"))
 
 
 def process(B):

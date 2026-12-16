@@ -340,5 +340,16 @@ PROGRESS_MS = (20, 50, 80, 100, 150, 200) + tuple(range(300, 5001, 100))   # Dec
 
 
 def progress_text(sym, side, px, k):
-    """Dec 14 (Titi, approved): SPX 7030P $4.20 / UP +100% ☢️ (contract first, no time)."""
-    return f"{contract_name(sym)} {_money(px)}\n\nUP +{k}% {'☢️' if k >= 100 else '🔥'}\n\n@everyone"
+    """Dec 15 night (Titi): $3.46 HERE ON SPX PUTS / UP +123% ☢️ / @everyone, then a blank line and the contract with its price."""
+    c = contract_name(sym)
+    w = side if side in ("CALLS", "PUTS") else ("CALLS" if c.endswith("C") else "PUTS")
+    return f"{_money(px)} HERE ON {c.split()[0]} {w}\nUP +{k:.0f}% {'☢️' if k >= 100 else '🔥'}\n@everyone\n\n{c} {_money(px)}"
+
+
+LOTTO = "EOD LOTTO: small size, only money you're OK losing. No stop."   # Dec 15 night (Titi): the one EOD line, used everywhere
+
+
+def entry_text(day, root, k, side, lim, bullets, plan, nofill="No fill"):
+    """Dec 15 night (Titi): every bot's entry post looks like Belle's."""
+    m = _money(lim) + " Entry" if lim else nofill
+    return "\n\n".join([f"${root}", f"${k:g} {side}", f"EXPIRATION {day.month}/{day.day}/{day.year}", m, "@everyone"] + [f"• {b}" for b in bullets] + [plan])

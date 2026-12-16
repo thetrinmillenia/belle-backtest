@@ -1,4 +1,7 @@
-"""THE EOD BOTS (Titi, Dec 10 2026). One GitHub run from about 13:35 ET covers all three slots, so Belle only owns 15:30.
+"""THE EOD BOTS (Titi, Dec 10 2026). Ella, Eden and Esme are in a race: most gains by the close for Titi wins the day
+(bots/eod_race.py keeps score, results/eod_race.md). Same size and same price caps for all three, so the best read wins.
+
+ One GitHub run from about 13:35 ET covers all three slots, so Belle only owns 15:30.
 
   ELLA EOD  14:00 ET: the 13:30 30m candle closes below the day's open -> PUTS at the 14:00 open, above -> CALLS.
   EDEN EOD  15:00 ET: same rule one hour later, the 14:30 30m candle against the day's open, entry at the 15:00 open.
@@ -22,7 +25,9 @@ import requests
 
 from eod_setups import last_sweep, premium_discount, scan
 
-from penny_common import (DATA, DRY, ET, H, TRADE, REPLAY, _daily_spy, already_traded, buy, ct, dispatch, et, hm, market_day, now, pick,
+from eod_race import standings
+
+from penny_common import (LOTTO, entry_text, DATA, DRY, ET, H, TRADE, REPLAY, _daily_spy, already_traded, buy, ct, dispatch, et, hm, market_day, now, pick,
                           spx_ratio, spy_bars, tick)
 
 EOD_HOOK = os.environ.get("EOD_WEBHOOK_URL", "").strip() or os.environ.get("DISCORD_WEBHOOK_URL", "").strip()   # Dec 10 (Titi): until the EOD channel exists, post to the usual channel
@@ -72,6 +77,15 @@ def levels():
         wk = [b for b in d if et(b["t"]).date() >= monday]
         if wk:
             out["Weekly open"] = wk[0]["o"]
+    if not REPLAY:   # Dec 15 night (Titi): the gamma pools are targets too
+        try:
+            import gex_dash
+            g = gex_dash.levels("SPY", day)
+            for k, nm in (("C1", "Call wall"), ("C2", "Call wall"), ("C3", "Call wall"), ("P1", "Put wall"), ("P2", "Put wall"), ("P3", "Put wall"), ("hvl", "Gamma flip")):
+                if g.get(k) not in (None, ""):
+                    out[f"{nm} {float(g[k]):g}"] = float(g[k])
+        except BaseException as e:   # gex_dash raises SystemExit when a close is missing
+            print("gamma levels failed", e)
     return out
 
 
@@ -106,6 +120,13 @@ def es_vs_daily_open(m_close):
 
 def targets(d, px, lv, B):
     ahead = sorted([(v, k) for k, v in lv.items() if (v - px) * d >= MIN_GAP], key=lambda x: abs(x[0] - px))
+    out = []   # levels within 0.30 SPY of each other are one target with both names (confluence)
+    for v, k in ahead:
+        if out and abs(v - out[-1][0]) <= 0.30:
+            out[-1] = (out[-1][0], f"{out[-1][1]} + {k}")
+        else:
+            out.append((v, k))
+    ahead = out
     if len(ahead) < 2:   # nothing left ahead: the day's high / low
         ext = max(b["h"] for b in B) if d == 1 else min(b["l"] for b in B)
         if (ext - px) * d >= MIN_GAP and all(abs(ext - a[0]) > 0.05 for a in ahead):
@@ -120,10 +141,9 @@ def draft_entry(bot, side, k, lim, stop_spx, t1_spx, why, m_entry):
     """Dec 14 (Titi): EOD bot entries go to #belle-drafts in Belle's usual strike/entry format (approved draft).
     The JUST FILLED post comes from Penny's manager after the fill, unchanged."""
     m = lambda v: "$" + f"{v:.2f}".lstrip("0") if v < 1 else f"${v:.2f}"
-    over = "over" if side == "PUTS" else "under"
-    # Dec 15 (Titi, approved): EOD is a lotto. No stop line, held to the close
+    # Dec 15 (Titi, approved): EOD is a lotto. No stop line
     msg = (f"$SPX\n\n${k} {side}\n\nEXPIRATION {day.month}/{day.day}/{day.year}\n\n{m(lim)} Entry\n\n@everyone\n\n"
-           f"EOD LOTTO: small size, only money you're OK losing. No stop, held to the close.\n\n• Target: SPX {t1_spx:,.2f}")
+           f"EOD LOTTO: small size, only money you're OK losing. No stop.\n\n• Target: SPX {t1_spx:,.2f}")
     print(msg)
     if DRAFT and not REPLAY:
         try:
@@ -176,20 +196,12 @@ def trade(bot, d, why, sig, B, m_entry, stop=None, T=None, bot_tag=None):
             notes.append(f"SPY: nothing between ${SPY_MIN:.2f} and ${SPY_MAX:.2f}")
     # Dec 14 (Titi, approved format): 5 lines, a blank line between, SPX and SPY in their own channels. Why/Penny detail in the log.
     print("PENNY:", " | ".join(notes) or "no trade", "| why:", why)
-    m = lambda v: "$" + f"{v:.2f}".lstrip("0") if v < 1 else f"${v:.2f}"
-    for root, k, r in (("SPX", spx_k, ratio), ("SPY", spy_k, 1.0)):
+    for root, k, r in (("SPX", spx_k, ratio), ("SPY", spy_k, 1.0)):   # Dec 15 night (Titi): same layout as Belle's alerts
         g = got.get(root)
-        strike = f"{root} {k}{cp}" + (f" {m(g[0])}" + (f" x{g[1]}" if g[1] > 1 else "") if g else "")
-        fmt = (lambda v: f"{v * r:,.0f}") if root == "SPX" else (lambda v: f"{v:.2f}")
-        tline = "  |  ".join(f"T{i + 1}: {root} {fmt(v)}" for i, (v, _n) in enumerate(T[:2])) or "T1: none ahead"
         skip = next((n for n in notes if n.startswith(root)), "")
-        post_to(root, "\n\n".join([
-            f"**{name}  {side}  {hm(m_entry)} ET ({ct(m_entry)} CT)**",
-            strike,
-            f"Stop: {root} {stop * r:,.2f}",
-            tline,
-            "Penny: " + ("bought ✅" if g else ("test run" if DRY else f"skipped ({skip.split(':', 1)[-1].strip()})" if skip else "skipped")),
-        ]))
+        post_to(root, entry_text(day, root, k, side, g[0] if g else None,
+                                 [f"{name} {hm(m_entry)} ET ({ct(m_entry)} CT)"] + [f"Target {i + 1}: {root} {v * r:,.2f} ({_n})" for i, (v, _n) in enumerate(T[:2])],
+                                 LOTTO, "Test run" if DRY else f"No fill ({skip.split(':', 1)[-1].strip()})" if skip else "No fill"))
     print("targets", T, "t2", t2)
 
 
@@ -342,7 +354,8 @@ def run_evie(B):
     trade("evie", s["dir"], s["why"], sig, B, B[-1]["m"] + 5, stop=s["stop"], T=s["targets"], bot_tag=f"evie{evie['n']}")
 
 
-ELLA_ON = False   # Dec 15 night (Titi): Ella stays off. Eden and Esme are the EOD trades that hit 1,000%
+ELLA_ON = True   # Dec 15 night (Titi): Ella is on
+print("EOD RACE:", " | ".join(f"{i + 1}. {b.title()} {p:+,.0f} dollars, {w} days won" for i, (b, p, w, n, x) in enumerate(standings())))
 done = set() if ELLA_ON else {"ella"}
 if REPLAY:
     allb = spy_bars(day)

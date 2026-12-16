@@ -80,6 +80,14 @@
     {
       "path": "/api/kick?job=eodbots&utc=19",
       "schedule": "35 19 * * 1-5"
+    },
+    {
+      "path": "/api/kick?job=gex&utc=12",
+      "schedule": "25 12 * * 1-5"
+    },
+    {
+      "path": "/api/kick?job=gex&utc=13",
+      "schedule": "25 13 * * 1-5"
     }
   ]
 }

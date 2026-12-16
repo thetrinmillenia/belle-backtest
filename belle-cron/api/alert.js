@@ -487,6 +487,19 @@ export default async function handler(req, res) {
     const r10 = v => (Math.round(Number(v) * 100) / 100).toString();
     const spxT2 = a.spxT2 || (a.spyT2 && a.spx && a.spy ? Number(a.spyT2) * a.spx / a.spy : null);
     // Dec 14 (Titi): one post per channel, SPX only in #spx-trades and SPY only in #spy-trades
+    // Dec 15 night (Titi): the next gamma levels ahead (GEX Dash, logged every morning) as a target line. Text only, no trading change
+    let gam = [];
+    try {
+      const gt = await (await fetch(`https://raw.githubusercontent.com/${REPO}/main/results/gex_log.csv`, { cache: 'no-store' })).text();
+      const gl = gt.trim().split('\n').map(x => x.trim().split(',')), gh = gl[0];
+      const gr = gl.reverse().find(x => x[0] === `${t.y}-${t.m}-${t.d}` && x[1] === 'SPY');
+      if (gr && a.spy) {
+        const up = cp === 'C' ? 1 : -1;
+        gam = [...new Set(['C1', 'C2', 'C3', 'P1', 'P2', 'P3', 'hvl'].map(k => Number(gr[gh.indexOf(k)])).filter(v => v > 0 && (v - Number(a.spy)) * up >= 0.3))]
+          .sort((x, y) => Math.abs(x - a.spy) - Math.abs(y - a.spy)).slice(0, 2);
+      }
+    } catch (e) { gam = []; }
+    const gamLine = root => gam.length ? `• Gamma targets: ${root} ${gam.map(v => root === 'SPX' ? (v * a.spx / a.spy).toFixed(0) : v.toFixed(2)).join(' then ')}` : null;
     const head = `**${ctr ? 'SCALP · ' : ''}${scalp ? 'EOD ' : ''}${a.side}  ${hm} ET (${ct} CT)**`;
     const why = root => { const n = notes.find(x => x.startsWith(root)) || notes.find(x => !/^(SPX|SPY)/.test(x)); return n ? ` (${n.replace(/^(SPX|SPY):?\s*/, '').replace(/^skipped,?\s*/, '')})` : ''; };
     // Dec 15 night (Titi): #spx-trades / #spy-trades get the #belle-drafts format (replaces the 5-line alert), % updates follow from Penny
@@ -500,12 +513,12 @@ export default async function handler(req, res) {
       const t2V = root === 'SPX' ? spxT2 : a.spyT2;
       const over = cp === 'C' ? 'under' : 'over';
       const eod = mins >= 810;
-      const plan = eod ? "EOD LOTTO: small size, only money you're OK losing. No stop, held to the close."
+      const plan = eod ? "EOD LOTTO: small size, only money you're OK losing. No stop."
         : ctr ? 'Against the trend: quick profit. Stop to breakeven at +10%, out at +50%.'
         : root === 'SPY' ? 'With the trend: sell 1 at +50% and 1 at +100%. The runner holds to the close or the chart stop.' : 'With the trend: hold to the close. Out on a 5m close past the stop, at the ADR level, or if +100% stalls for 10 min.';
       // Dec 15 night (Titi): a blank line between every line of the new posts
       return [`$${root}`, `$${k} ${side}`, `EXPIRATION ${t.m}/${t.d}/${t.y}`, p ? m(p.lim) + ' Entry' : `No fill${why(root)}`, '@everyone',
-        a.why ? `• ${a.why}` : null, eod ? null : `• Stop: ${root} ${over} ${n2(stopV)}`, t1V ? `• Target 1: ${root} ${n2(t1V)}` : null, t2V ? `• Target 2: ${root} ${n2(t2V)}` : null,
+        a.why ? `• ${a.why}` : null, eod ? null : `• Stop: ${root} ${over} ${n2(stopV)}`, t1V ? `• Target 1: ${root} ${n2(t1V)}` : null, t2V ? `• Target 2: ${root} ${n2(t2V)}` : null, a.spx && a.spy ? gamLine(root) : null,
         plan].filter(Boolean);
     };
     // Dec 9 (Titi): an EOD hold posts nothing to Discord (too many messages). Raven still logs it.
@@ -525,7 +538,7 @@ export default async function handler(req, res) {
         const side = cp === 'C' ? 'CALLS' : 'PUTS';
         const msg = [
           `$SPY\n$${k} ${side}\nEXPIRATION ${t.m}/${t.d}/${t.y}\n${m(p.lim)} Entry\n@everyone`,
-          [a.why ? `• ${a.why}` : null, `• Stop: SPY ${cp === 'C' ? 'under' : 'over'} ${n2(a.spyStop)}`, `• Target 1: SPY ${n2(a.spyT1)}`].filter(Boolean).join('\n'),
+          [a.why ? `• ${a.why}` : null, `• Stop: SPY ${cp === 'C' ? 'under' : 'over'} ${n2(a.spyStop)}`, `• Target 1: SPY ${n2(a.spyT1)}`, a.spx && a.spy ? gamLine('SPY') : null].filter(Boolean).join('\n'),
           `Strike lesson:\n• ${ks[0]}${cp} ${ask(0)}: closer, costs more, moves faster\n• ${ks[1]}${cp} ${ask(1)}: my pick\n• ${ks[2]}${cp} ${ask(2)}: cheaper, needs a bigger move`,
           ctr ? 'Plan: against the trend, quick profit. Stop to breakeven at +10%, out at +50%.' : 'Plan: sell 1 at +50% and 1 at +100%. The runner holds to the close or the chart stop.'
         ].join('\n\n');
@@ -544,7 +557,7 @@ export default async function handler(req, res) {
         const msg = [
           `$SPX\n$${k} ${side}\nEXPIRATION ${t.m}/${t.d}/${t.y}\n${p ? m(p.lim) + ' Entry' : 'Entry: no quote yet'}${p && p.outside ? `\nOutside my $${EOD_MIN} to $${EOD_MAX} range, size carefully` : ''}\n@everyone`,
           // Dec 15 (Titi, approved): EOD is a lotto. No stop, held to the close
-          `EOD LOTTO: small size, only money you're OK losing. No stop, held to the close.\n\n• Target: SPX ${n2(a.spxT1)}`
+          `EOD LOTTO: small size, only money you're OK losing. No stop.\n\n• Target: SPX ${n2(a.spxT1)}${a.spx && a.spy && gam.length ? '\n\n' + gamLine('SPX') : ''}`
         ].join('\n\n');
         await fetch(process.env.STUDENT_WEBHOOK_URL.trim(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: msg.slice(0, 1900), allowed_mentions: { parse: [] } }) });
       } catch (e) { }

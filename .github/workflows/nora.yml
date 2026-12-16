@@ -54,6 +54,11 @@ jobs:
         env:
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      - name: The EOD race (Ella vs Eden vs Esme, Titi Dec 15)
+        run: python bots/eod_race.py || true
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
       - name: Belle report card to #belle-reports (Titi, Dec 14; replaces the 16:05 recap)
         run: python bots/report_card.py
         env:
@@ -77,6 +82,7 @@ jobs:
           git add results/shadow_scores.csv || true
           git add results/peaks.csv results/peaks_summary.md results/charts || true
           git add results/bot_health.csv || true
+          git add results/eod_race.csv results/eod_race.md || true
           git add results/harper || true
           git add results/loss_library.csv || true
           git add results/win_library.csv || true

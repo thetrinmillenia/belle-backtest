@@ -547,7 +547,7 @@ if TIER:
 if REV_HOLD:
     print("reversal hold on", SYM)
 PM_SCALP = LABEL.startswith("SPX") and not WIN1   # Dec 10 (Titi): afternoon SPX drafts say it is a scalp, take the 100%
-draft((f"JUST FILLED IN SPX @ {money(entry)} avg\nEOD LOTTO: no stop, held to the close.\n" if PM_SCALP else f"JUST FILLED IN @ {money(entry)} avg\n") + "@everyone")   # Dec 10 (Titi): the scalp note only on the first post
+draft((f"JUST FILLED IN SPX @ {money(entry)} avg\nEOD LOTTO: small size, only money you're OK losing. No stop.\n" if PM_SCALP else f"JUST FILLED IN @ {money(entry)} avg\n") + "@everyone")   # Dec 10 (Titi): the scalp note only on the first post
 # scale out (Titi, Oct 17): SPY buys 3 contracts. Sell 1 at +50%, 1 at +100%, the last one rides the stop.
 QTY = max(1, int(float(o.get("filled_qty") or 1)))
 left = QTY
@@ -806,10 +806,10 @@ while True:
         tgt_post(2, spy)
     if bid:
         peak = max(peak, bid)
-        _hit = [m for m in DRAFT_MS if (peak / entry - 1) * 100 >= m and f"d{m}" not in said]
+        _hit = [m for m in DRAFT_MS if (bid / entry - 1) * 100 >= m and f"d{m}" not in said]
         if _hit:   # Dec 14 (Titi): Belle drafts get the % for EOD too, every +20% to +200% then the bigger steps; before the hold blocks so nothing skips it
             said.update(f"d{m}" for m in _hit)
-            draft(progress_text(SYM, SIDE, entry * (1 + max(_hit) / 100), max(_hit)))   # Dec 15 (Titi): #belle-drafts gets the % updates too
+            draft(progress_text(SYM, SIDE, bid, (bid / entry - 1) * 100))   # Dec 15 (Titi): #belle-drafts gets the % updates too
         if spy and "itm" not in said:   # Dec 14 (Titi, approved): one post when the contract goes in the money. Post only, no trading change
             _k0 = int(SYM[-8:]) / 1000
             _px = spy * SPX_R if SYM.startswith("SPXW") else spy
@@ -818,10 +818,10 @@ while True:
                 _root = "SPX" if SYM.startswith("SPXW") else "SPY"
                 trade_post(SYM, f"{money(bid)} HERE ON {_root} {SIDE_W}\nIN THE MONEY 💰  UP +{(bid / entry - 1) * 100:.0f}%\n"
                                 f"{_root} {_px:,.2f} is past the {_k0:g} strike\n({LABEL})\n@everyone")
-        for _k in PROGRESS_MS:   # Dec 14 (Titi, approved): only +50/+100/+200/+500/+1,000
-            if peak >= entry * (1 + _k / 100) and f"p{_k}" not in said:
-                said.add(f"p{_k}")
-                trade_post(SYM, progress_text(SYM, SIDE, entry * (1 + _k / 100), _k))
+        _ph = [_k for _k in PROGRESS_MS if bid >= entry * (1 + _k / 100) and f"p{_k}" not in said]
+        if _ph:   # Dec 15 night (Titi): the real price and % right now, one post even when it jumps past several steps
+            said.update(f"p{_k}" for _k in PROGRESS_MS if _k <= max(_ph))
+            trade_post(SYM, progress_text(SYM, SIDE, bid, (bid / entry - 1) * 100))
     if AM:   # MAX (Titi, Dec 15 night): morning rules, see the setup above
         _spy3 = SYM.startswith("SPY") and QTY >= 2 and AM_WITH   # SPY: sell 1 at +50%, 1 at +100%, the runner rides
         if spy and AM_HI is not None:
@@ -1214,7 +1214,7 @@ if AM and exitp is not None and _RE_OK and _RE_N < 2 and SPY_STOP:
                         f"RE-ENTRY {_RE_N + 1}", f"${'SPX' if _root == 'SPXW' else 'SPY'}", f"${_c['k']:g} {SIDE_W}",
                         f"EXPIRATION {now().month}/{now().day}/{now().year}", f"{money(_lim)} Entry", "@everyone",
                         f"• {_why}", f"• Stop: SPY {'under' if DIR == 1 else 'over'} {SPY_STOP:.2f}"] + ([f"• Target 1: SPY {SPY_T1:.2f}"] if SPY_T1 else []) + [
-                        "EOD LOTTO: small size, only money you're OK losing. No stop, held to the close." if _late else
+                        "EOD LOTTO: small size, only money you're OK losing. No stop." if _late else
                         ("Against the trend: quick profit. Stop to breakeven at +10%, out at +50%." if CT else
                          ("With the trend: sell 1 at +50% and 1 at +100%. The runner holds to the close or the chart stop." if _root == "SPY" else "With the trend: hold to the close. Out on a 5m close past the stop, at the ADR level, or if +100% stalls for 10 min."))]))
                     _dispatch("re", _oid, _c["sym"], _lab, SIDE_W, SPY_STOP, SPY_T1 or 0.0, _why,

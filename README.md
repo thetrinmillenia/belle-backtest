@@ -21,10 +21,13 @@ A small team of trading bots for **SPX and SPY 0DTE options**. Some bots find th
 
 | | Bot | Her job | Entry (ET) |
 |---|---|---|---|
+| 🕑 | **Ella EOD** | The 2 PM trade, at the open of the 14:00 candle | 14:00 |
 | 🕒 | **Eden EOD** | The power hour trade, at the open of the 15:00 candle | 15:00 |
 | 🕞 | **Esme EOD** | The 15:50 algo trade: the last entry of the day, for the closing move | 15:50 |
 
-**Off for now:** Ella EOD (the 14:00 entry) and Evie EOD (afternoon sweeps and flags).
+🏁 **The EOD race:** Ella, Eden and Esme compete every day for the most gains by the close. Same size and same price caps for all three, so the best read wins. [See who is winning](results/eod_race.md)
+
+**Off for now:** Evie EOD (afternoon sweeps and flags).
 
 **Buy it and manage it**
 
@@ -53,7 +56,7 @@ A small team of trading bots for **SPX and SPY 0DTE options**. Some bots find th
 ```mermaid
 flowchart LR
     TV["📈 TradingView<br/>Belle's alerts"] --> R["⚡ Relay<br/>(Vercel)"]
-    VC["⏰ Vercel clock"] --> O["🫒 Olive + 🟠 ORB<br/>🕒 Eden + 🕞 Esme<br/>🌿 Willow"]
+    VC["⏰ Vercel clock"] --> O["🫒 Olive + 🟠 ORB<br/>🕑 Ella, 🕒 Eden, 🕞 Esme<br/>🌿 Willow"]
     R --> D["💬 Discord"]
     R --> P["🪙 Penny<br/>paper buy"]
     R --> PL["🦪 Pearl<br/>live buy (when on)"]
@@ -79,7 +82,7 @@ Updated Dec 15, 2026. Times are ET (CT is one hour earlier).
 | **Belle, morning** (to 12:30) | Every alert is taken. After 2 Belle trades in a row close red, she stops until 12:30 |
 | **Belle, afternoon** (after 12:30) | 2 trades at most, at least 30 minutes apart. From 13:30 the 5m 14 EMA must be past the 50 in the trade's direction, with no entries at :20 to :29 or :50 to :59 |
 | **Olive + ORB** | Two 15m closes outside the 09:30 to 10:00 range = trade with the break. A 15m sweep that closes back inside = trade the reversal |
-| **Eden** | On an EMA trend day (ES 5m 14 and 50 EMA respected since 10:00 and fanned out) she goes with the trend. On any other day she matches Belle's last trade. With neither: calls in discount, puts in premium |
+| **Ella and Eden** | On an EMA trend day (ES 5m 14 and 50 EMA respected since 10:00 and fanned out) they go with the trend. On any other day they match Belle's last trade. With neither: calls in discount, puts in premium |
 | **Esme** | Matches Belle's last trade. With no Belle trade she goes against the last liquidity sweep |
 | **Willow** | 60 minute range of 15 points or less at the day's high or low, a 5m break, then the 0.62 to 0.79 pullback. Skips if Penny already holds a trade |
 
@@ -89,7 +92,7 @@ Updated Dec 15, 2026. Times are ET (CT is one hour earlier).
 |---|---|---|
 | **Belle** | Her strike, moved further out until it costs $200 or less | Her strike, $0.60 or less each |
 | **ORB** | $70 to $250 | $0.19 to $0.60 |
-| **Eden and Esme** | $100 to $200 | $0.19 to $0.60 |
+| **Ella, Eden and Esme** | $100 to $200 | $0.19 to $0.60 |
 | **Willow** | $150 to $250 | $0.60 or less |
 
 No new SPY from Belle after 15:30.
@@ -124,7 +127,7 @@ The 10 things each bot always remembers. Press a name to open it. Times are ET.
 1. Read the higher timeframes first (4H and 1H), then enter on the 5m
 2. Send calls or puts with a strike, a stop and targets
 3. Put the stop on the chart, past the high or low that should hold
-4. Use the shared targets: PDH, PDL, PDC, PD 50% and the weekly open
+4. Use the shared targets: PDH, PDL, PDC, PD 50% and the weekly open, plus the next gamma levels
 5. Morning: alerts go out until 12:30
 6. After 2 morning trades in a row close red, stop until 12:30
 7. Afternoon: 2 trades at most, 30 minutes apart
@@ -183,6 +186,22 @@ The 10 things each bot always remembers. Press a name to open it. Times are ET.
 </details>
 
 <details>
+<summary><b>🕑 Ella EOD</b>: The 2 PM lotto.</summary>
+
+1. One job: the 14:00 entry
+2. Enter at the open of the 14:00 candle, no more than 10 minutes late
+3. Clear EMA trend day (14 and 50 respected since 10:00 and fanned out): go with the trend
+4. No clear trend: match Belle's last trade
+5. No trend and no Belle trade: calls in discount, puts in premium
+6. Red news often hits at 14:00, so be ready right at the open
+7. SPX contract: $100 to $200
+8. SPY contracts: 3, at $0.19 to $0.60 each
+9. Small size only, and never a bigger size to win the race
+10. One trade a day: race Eden and Esme for the most gains by the close
+
+</details>
+
+<details>
 <summary><b>🕒 Eden EOD</b>: The power hour lotto.</summary>
 
 1. One job: the 15:00 entry
@@ -193,8 +212,8 @@ The 10 things each bot always remembers. Press a name to open it. Times are ET.
 6. Direction has to be right, so check the bias before the entry
 7. SPX contract: $100 to $200
 8. SPY contracts: 3, at $0.19 to $0.60 each
-9. Small size only, it is a lotto
-10. One trade a day, then hand it to Stella and Max
+9. Small size only, and never a bigger size to win the race
+10. One trade a day: race Ella and Esme for the most gains by the close
 
 </details>
 
@@ -210,7 +229,7 @@ The 10 things each bot always remembers. Press a name to open it. Times are ET.
 7. SPX is the main contract: $100 to $200
 8. SPY only if the broker still accepts it this late
 9. No stop, out at 15:59
-10. One trade a day, small size only
+10. One trade a day, small size: race Ella and Eden for the most gains by the close
 
 </details>
 
@@ -355,6 +374,7 @@ Every bot writes plain CSV files you can open in any spreadsheet:
 | `results/or_breaks.csv` | Olive: size and volume of every opening range break |
 | `results/shadow_scores.csv` | Raven: what the skipped alerts would have done |
 | `results/pearl_trades.csv` | Pearl's live trades |
+| `results/eod_race.md` | the EOD race: Ella vs Eden vs Esme |
 | `results/bot_health.csv` | Nora's check that every bot started on time |
 | `results/*_library.csv` | the win and loss libraries the team learns from |
 
