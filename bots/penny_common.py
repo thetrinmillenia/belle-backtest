@@ -165,6 +165,8 @@ def dispatch(bot, order_id, sym, label, side, spy_stop, spy_t1, why, spy_t2=None
         return
     inputs = {"order_id": order_id, "symbol": sym, "label": label, "side": side,
               "spy_stop": f"{spy_stop:.2f}", "spy_t1": f"{spy_t1:.2f}", "why": why[:200]}
+    if spy_t2 and not spy_t3:   # Dec 15 night: Target 2 for the hit posts
+        inputs["spy_t2"] = f"{spy_t2:.2f}"
     if spy_t3:
         inputs.update({"spy_t2": f"{spy_t2:.2f}", "spy_t3": f"{spy_t3:.2f}"})
     r = _start("belle-manage.yml", inputs)

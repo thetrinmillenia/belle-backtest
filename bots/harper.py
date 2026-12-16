@@ -241,6 +241,11 @@ try:   # Dec 15 (Titi): "keep this for Harper to review daily for ATM Method tip
     L += _key_1330(day)
 except Exception as e:
     print("13:30 key failed", e)
+try:   # Dec 15 (Titi): every +500% runner and how much of it Max took
+    from max_learn import report as _max_report
+    L += _max_report(day)
+except Exception as e:
+    print("max score failed", e)
 L += ["## VIX check", ""]
 vix_row = None
 try:

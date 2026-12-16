@@ -679,13 +679,12 @@ if AM:
 AM_BEST, AM_BEST_T, AM_LAST5 = 0.0, time.time(), None
 
 # MAX at EOD (Titi, Dec 15 night). Entries from 13:30 ET, paper only. Still no stop.
-#   13:30 trade (filled 13:30 to 13:59): all out at +100%, SPX and SPY ("take gains then wait for the next trade").
-#     188 days of 13:30 SPX contracts: held to the close averaged -59%, sold at +100% averaged -16%; only 7% closed green.
-#   Later trades: when SPY reaches a level ahead of the entry, sell 2 SPY; 1 SPY and the SPX ride to 15:59.
-# Levels: PDH, PDL, PDC, PD 50%, prior week high / low / 50%, weekly open, ADR, and the GEX Dash walls and flip.
+#   SPY, 3 contracts: sell 1 at +50%, 1 at +100%; the runner sells at the next gamma wall or flip, else 15:59.
+#   SPX, entered 13:30 to 13:59: out at +100%. 188 days: held averaged -59%, sold at +100% averaged -16%.
+#   SPX, entered later: the lotto, rides to 15:59.
+# Gamma levels: the GEX Dash call walls, put walls and flip ahead of the entry.
 MAX_EOD = LATE
 MAX_1330 = MAX_EOD and T_IN < "14:00"
-MAX_MIN = 2.0   # the contract must be worth at least this many times the entry when the level is reached
 
 
 def max_levels(direction):
@@ -730,9 +729,9 @@ def max_levels(direction):
     return sorted([(v, k) for k, v in lv.items() if (v - px) * direction >= 0.30], key=lambda x: abs(x[0] - px))
 
 
-MAX_LV = max_levels(DIR) if MAX_EOD and not MAX_1330 and SYM.startswith("SPY") else []
+MAX_LV = [(v, k) for v, k in max_levels(DIR) if "wall" in k or "Gamma" in k] if MAX_EOD and SYM.startswith("SPY") else []
 if MAX_EOD:
-    print("MAX EOD:", "13:30 trade, all out at +100%" if MAX_1330 else f"levels ahead {[(round(v, 2), k) for v, k in MAX_LV]}")
+    print("MAX EOD:", "13:30 SPX, out at +100%" if MAX_1330 and not SYM.startswith("SPY") else f"gamma levels ahead {[(round(v, 2), k) for v, k in MAX_LV]}")
 
 if BELLE:
     print(f"Belle trade #{BELLE_NO} today | target hold: {TGT_HOLD} | T1 {SPY_T1} T2 {SPY_T2}")
@@ -744,6 +743,9 @@ except Exception:
 ALERT_HM = f"{now():%H:%M}"
 
 
+TGT_BOT = next((b for b in ("ELLA", "EDEN", "ESME") if f" {b} EOD" in LABEL), "BELLE" if BELLE else "")
+
+
 def tgt_post(k, spy):
     """Dec 14 (Titi, approved): Belle's Target 1 / Target 2 posts, also after Penny is out."""
     try:
@@ -751,7 +753,7 @@ def tgt_post(k, spy):
     except Exception:
         b = None
     c = f"\nContract ${b:.2f} ({(b / entry - 1) * 100:+.0f}% from ${entry:.2f} entry)" if b else ""
-    trade_post(SYM, f"{'🎯' * k} BELLE TARGET {k} HIT\n{ALERT_HM} {SIDE} · {LABEL}\nSPX {spy * SPX_R:,.2f} reached{c}")   # Dec 14: to #spx-trades / #spy-trades
+    trade_post(SYM, f"{'🎯' * k} {TGT_BOT} TARGET {k} HIT\n{ALERT_HM} {SIDE} · {LABEL}\nSPX {spy * SPX_R:,.2f} reached{c}")   # Dec 14: to #spx-trades / #spy-trades
 
 
 # 2) manage
@@ -796,12 +798,12 @@ while True:
             trade_post(SYM, f"{LABEL} target hit: 50% of the day's swing, taking profit")
             reason = "target"
             break
-        if BELLE:
+        if TGT_BOT:
             tgt_post(1, spy)
         else:
             msg = f"{LABEL} Target 1 hit"
             trade_post(SYM, msg)
-    if BELLE and spy and SPY_T2 and "t1" in said and "t2" not in said and (spy - SPY_T2) * DIR >= 0:
+    if TGT_BOT and spy and SPY_T2 and "t1" in said and "t2" not in said and (spy - SPY_T2) * DIR >= 0:
         said.add("t2")
         tgt_post(2, spy)
     if bid:
@@ -884,21 +886,28 @@ while True:
         time.sleep(5)
         continue
     if MAX_EOD and bid:   # MAX at EOD (Titi, Dec 15 night), see the setup above
-        if MAX_1330 and bid >= entry * 2.0:
+        if MAX_1330 and SYM.startswith("SPXW") and bid >= entry * 2.0:
             reason = "+100% taken"
             break
-        if spy and not MAX_1330 and SYM.startswith("SPY") and left >= 3 and "maxlv" not in said and bid >= entry * MAX_MIN:
-            _hit = [(v, k) for v, k in MAX_LV if abs(spy - v) <= 0.10 or ((spy - v) * DIR > 0 and spy_best is not None and (spy_best - v) * DIR >= 0 and (spy - v) * DIR <= 0.25)]
-            if _hit:
-                said.add("maxlv")   # one try only
-                print("MAX: level reached", _hit, "SPY", spy)
-                px = sell(2)
-                if px:
-                    banked.append((px, 2))
-                    left -= 2
-                    _t = f"TRIMMING 🚨 · {contract_name(SYM)}\n\n{QTY - left}/{QTY} SOLD @ {money(px)}\n\n{left} left, the last one rides\n\n@everyone"
-                    draft(_t)
-                    trade_post(SYM, _t)
+        if SYM.startswith("SPY") and QTY >= 2:
+            # Dec 15 night (Titi): "sell one at 50, sell one at 100, hold runner and sell when gamma wall hit after we
+            # already sold the other two"
+            for _lvl, _n in ((1.5, 1), (2.0, 2)):
+                if bid >= entry * _lvl and left >= 2 and (QTY - left) < _n and f"x{_n}" not in said:
+                    said.add(f"x{_n}")   # one try each
+                    px = sell(1)
+                    if px:
+                        banked.append((px, 1))
+                        left -= 1
+                        _t = f"TRIMMING 🚨 · {contract_name(SYM)}\n\n{QTY - left}/{QTY} SOLD @ {money(px)}\n\n{left} left, {'they ride' if left > 1 else 'the last one rides'}\n\n@everyone"
+                        draft(_t)
+                        trade_post(SYM, _t)
+            if spy and left == 1 and QTY - left >= 2:
+                _hit = [(v, k) for v, k in MAX_LV if abs(spy - v) <= 0.10 or ((spy - v) * DIR > 0 and (spy - v) * DIR <= 0.25)]
+                if _hit:
+                    print("MAX: gamma level reached", _hit, "SPY", spy)
+                    reason = f"gamma level {_hit[0][0]:g} hit"
+                    break
         time.sleep(5)   # Alpaca's free data plan allows 200 calls a minute across every open trade
         continue
     if SWEEP:   # Dec 14 (Titi): sweep hold, see above
@@ -1226,7 +1235,7 @@ if AM and exitp is not None and _RE_OK and _RE_N < 2 and SPY_STOP:
 
 # Dec 14 (Titi): Belle's targets still get their Discord post after Penny is out (Dec 14 10:50 puts: stopped at 11:18,
 # Target 1 hit after). Watch SPY until 15:59 ET.
-if BELLE and SPY_T1 and not ("t1" in said and (not SPY_T2 or "t2" in said)):
+if TGT_BOT and SPY_T1 and not ("t1" in said and (not SPY_T2 or "t2" in said)):
     while now().hour * 60 + now().minute < 959:
         try:
             spy = spy_price()

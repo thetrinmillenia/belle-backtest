@@ -86,6 +86,7 @@ jobs:
           git add results/eod_race.csv results/eod_race.md || true
           git add results/harper || true
           git add results/esme_1330_log.csv || true
+          git add results/max_report.md || true
           git add results/loss_library.csv || true
           git add results/win_library.csv || true
           git add results/pattern_stats.csv || true
