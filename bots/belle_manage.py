@@ -681,8 +681,11 @@ AM_BEST, AM_BEST_T, AM_LAST5 = 0.0, time.time(), None
 # after the fill no chart stop, no IRL exit and no step stop on a morning trade. Profit sales and the -70% emergency stop stay.
 # (The 10:10 calls: +10% moved the stop to breakeven at 10:12 and both were sold within 30 seconds.)
 AM_HOLD = AM and now().date() == dt.date(2026, 12, 16)
-if AM_HOLD:
-    print("MORNING HOLD today: no stops for 15 minutes after the fill, except -70%")
+# Dec 16 (Titi): "stops are allowed after 15m" (today), and "no trade should be held for less than 5m" (every day): a morning
+# trade sells nothing in its first 5 minutes, winner or loser. Only the -70% emergency stop can end it sooner.
+AM_HOLD_S = 900 if AM_HOLD else 300
+if AM:
+    print(f"MORNING HOLD: no stops for {AM_HOLD_S // 60} minutes after the fill, except -70%; nothing sells in the first 5")
 
 # MAX at EOD (Titi, Dec 15 night). Entries from 13:30 ET, paper only. Still no stop.
 #   SPY, 3 contracts: sell 1 at +50%, 1 at +100%; the runner sells at the next gamma wall or flip, or on a 5m engulfing candle
@@ -877,10 +880,10 @@ while True:
             trade_post(SYM, progress_text(SYM, SIDE, bid, (bid / entry - 1) * 100))
     if AM:   # MAX (Titi, Dec 15 night): morning rules, see the setup above
         _spy3 = SYM.startswith("SPY") and QTY >= 2 and AM_WITH   # SPY: sell 1 at +50%, 1 at +100%, the runner rides
-        _h15 = AM_HOLD and time.time() - T_FILL < 900
-        if AM_HOLD and not _h15 and "h15" not in said:   # the hold is over: the step stop counts from here, not from a pop during the hold
+        _h5, _h15 = time.time() - T_FILL < 300, time.time() - T_FILL < AM_HOLD_S
+        if not _h15 and "h15" not in said:   # the hold is over: the step stop counts from here, not from a pop during the hold
             said.add("h15")
-            print("15 minute hold over, normal morning stops on")
+            print("hold over, normal morning stops on")
             if not AM_WITH:
                 AM_BEST, AM_BEST_T = bid or 0.0, time.time()
         if spy and AM_HI is not None:
@@ -896,7 +899,7 @@ while True:
                 print(f"5m close {c5} back through the IRL {AM_IRL} ({t5})")
                 reason = "IRL (5m close)"
                 break
-        if AM_WITH and not _spy3 and AM_ADR_ON and spy and ((DIR == 1 and spy >= AM_LO + AM_ADR) or (DIR == -1 and spy <= AM_HI - AM_ADR)):
+        if AM_WITH and not _h5 and not _spy3 and AM_ADR_ON and spy and ((DIR == 1 and spy >= AM_LO + AM_ADR) or (DIR == -1 and spy <= AM_HI - AM_ADR)):
             reason = "ADR level"
             break
         if bid and bid > AM_BEST:
@@ -923,7 +926,7 @@ while True:
                 reason = "+100% stall (10 min, no new high)"
                 break
         else:
-            if bid and bid >= entry * 1.5:
+            if bid and bid >= entry * 1.5 and not _h5:
                 reason = "+50% (against the trend)"
                 break
             for _stp, _keep in ((1.4, 1.3), (1.3, 1.2), (1.2, 1.1), (1.1, 1.0)):
