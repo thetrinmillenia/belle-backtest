@@ -212,6 +212,56 @@ def belle_last():
     return 0, "", ""
 
 
+def ema_trend():
+    """Dec 15 (Titi): "we know its a trend day when the 14 and 50 EMA are respected all day", fanned out, not tight.
+    ES 5m (Yahoo, overnight included like her chart), closed candles from 10:00 ET to now. Returns (dir, text):
+    1 / -1 when the 14 stayed on one side of the 50 for 90%+ of the candles, 15% or fewer closed back through the 50,
+    and the gap is at least 1 ATR; else 0. Penny's EOD contracts Oct 20 to Dec 15: with such a trend 16 of 20 reached +100%."""
+    try:
+        r = requests.get("https://query1.finance.yahoo.com/v8/finance/chart/ES%3DF", params={"interval": "5m", "range": "5d"},
+                         headers={"User-Agent": "Mozilla/5.0"}, timeout=15).json()["chart"]["result"][0]
+        q = r["indicators"]["quote"][0]
+        e14 = e50 = None
+        rng, today = [], []
+        for ts, h, l, c in zip(r["timestamp"], q["high"], q["low"], q["close"]):
+            if c is None or h is None or l is None or ts + 300 > time.time():
+                continue
+            e14 = c if e14 is None else e14 + (c - e14) * 2 / 15
+            e50 = c if e50 is None else e50 + (c - e50) * 2 / 51
+            rng = (rng + [h - l])[-14:]
+            t = dt.datetime.fromtimestamp(ts, ET)
+            if t.date() == day and t.hour >= 10:
+                today.append((e14 - e50, c - e50))
+        if len(today) < 20 or dt.datetime.now(ET) - t > dt.timedelta(minutes=30):
+            return 0, "no fresh ES data"
+        fan = today[-1][0] / (sum(rng) / len(rng))
+        d = 1 if fan > 0 else -1
+        share = sum(g * d > 0 for g, _ in today) / len(today)
+        brk = sum(c * d < 0 for _, c in today) / len(today)
+        txt = f"14/50 on one side {share:.0%}, closes back through the 50 {brk:.0%}, gap {abs(fan):.1f} ATR"
+        return (d if share >= 0.9 and brk <= 0.15 and abs(fan) >= 1 else 0), txt
+    except Exception as e:
+        print("ema trend failed", e)
+        return 0, "check failed"
+
+
+def decide(at):
+    """Dec 15 (Titi): each EOD bot decides if she matches Belle. A clear EMA trend day wins; any other day she matches
+    Belle's last trade. (0, "") = no trend and no Belle trade: the bot's own read. Never a skip."""
+    if REPLAY:
+        return 0, ""
+    bd, bt, _ = belle_last()
+    td, txt = ema_trend()
+    print("DECIDE:", "trend", td, "|", txt, "| Belle", bd, bt)
+    w = {1: "calls", -1: "puts"}
+    if td:
+        how = f", same as Belle at {bt} ET" if bd == td else (f", not matching Belle's {w[bd]} at {bt} ET" if bd else "")
+        return td, f"EMA trend day, 14 and 50 fanned out: {w[td]} at {at}{how}"
+    if bd:
+        return bd, f"Matching Belle's last trade ({w[bd]} at {bt} ET): {w[bd]} at {at}"
+    return 0, ""
+
+
 def run(B, nm):
     if len(B) < 2:
         return
@@ -228,11 +278,8 @@ def run(B, nm):
             return
         done.add(bot)
         pre = [b for b in B if b["m"] < m_entry]
-        bd, bt, bs = belle_last()
-        if bd:
-            d = bd
-            why = f"Following Belle's last alert ({'calls' if d == 1 else 'puts'} at {bt} ET): {'calls' if d == 1 else 'puts'} at the {hm(m_entry)} open"
-        else:
+        d, why = decide(f"the {hm(m_entry)} open")
+        if not d:
             d, pdtxt = premium_discount(pre, swing=True)   # Dec 10 (Titi): 55% over 58 days (was 30m vs the open, 45% / 52%)
             why = f"Price in the {pdtxt}: {'calls' if d == 1 else 'puts'} at the {hm(m_entry)} open"
         trade(bot, d, why, sig, [b for b in B if b["m"] < m_entry], m_entry)
@@ -243,11 +290,10 @@ def run(B, nm):
         done.add("esme")
         pre = [b for b in B if b["m"] < 950]
         pdl = levels()
-        bd, bt, bs = belle_last()
+        bd, why = decide("15:50")
         d, what = last_sweep(pre, pdl.get("PDH"), pdl.get("PDL"))
         if bd:
             d = bd
-            why = f"15:50: following Belle's last alert ({'calls' if d == 1 else 'puts'} at {bt} ET), holding to the close"
         elif d:
             why = f"15:50: the last liquidity sweep was the {what}, going for the other side, holding to the close"
         else:

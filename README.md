@@ -32,7 +32,7 @@ A small team of trading bots for **SPX and SPY 0DTE options**. Some bots find th
 |---|---|---|---|
 | 🪙 | **Penny** | Paper buyer: 1 SPX and 3 SPY contracts on each alert | on each alert |
 | ⭐ | **Stella** | Penny's manager. Babysits every open trade: the fill, the chart stop, the emergency stop and the exit | until 15:59 |
-| 🎯 | **Max** | Works with Stella to get the MAX gains: the trims, the runner, the hold and the re-entries | until 15:59 |
+| 🎯 | **Max** | Works with Stella, but only on profits: the trims, the runner and the sale at the ADR level, to get the MAX gains | until 15:59 |
 | 🌱 | **Sage** | Backup seller for afternoon trades | 15:59 |
 | 🦪 | **Pearl** | Live trader, 1 SPX contract, with her own tighter rules. **Off until switched on** | 10:00 to 11:30 and 13:30 to 15:55 |
 
@@ -79,8 +79,8 @@ Updated Dec 15, 2026. Times are ET (CT is one hour earlier).
 | **Belle, morning** (to 12:30) | Every alert is taken. After 2 Belle trades in a row close red, she stops until 12:30 |
 | **Belle, afternoon** (after 12:30) | 2 trades at most, at least 30 minutes apart. From 13:30 the 5m 14 EMA must be past the 50 in the trade's direction, with no entries at :20 to :29 or :50 to :59 |
 | **Olive + ORB** | Two 15m closes outside the 09:30 to 10:00 range = trade with the break. A 15m sweep that closes back inside = trade the reversal |
-| **Ella and Eden** | Follow the direction of Belle's last trade today. If there is none: calls in discount, puts in premium |
-| **Esme** | Same, but with no Belle trade she goes against the last liquidity sweep |
+| **Ella, Eden and Esme** | Each one decides. On an EMA trend day (ES 5m 14 and 50 EMA respected since 10:00 and fanned out) she goes with the trend. On any other day she matches Belle's last trade |
+| **No trend and no Belle trade** | Ella and Eden: calls in discount, puts in premium. Esme goes against the last liquidity sweep |
 | **Willow** | 60 minute range of 15 points or less at the day's high or low, a 5m break, then the 0.62 to 0.79 pullback. Skips if Penny already holds a trade |
 
 ### Contracts
