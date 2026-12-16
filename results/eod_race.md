@@ -6,7 +6,7 @@ Who brings home the most gains by the close. Paper trades, real fills.
 |---|---|---|---|---|---|
 | 1 | **Esme** | +$415 | 2 | 4 | +262% |
 | 2 | **Eden** | +$222 | 1 | 3 | +221% |
-| 3 | **Ella** | $0 | 0 | 0 | none yet |
+| 3 | **Ella** | +$0 | 0 | 0 | none yet |
 
 | Day | Bot | Gains | Contracts | Won the day |
 |---|---|---|---|---|
