@@ -490,6 +490,10 @@ if not o:
 entry = float(o["filled_avg_price"])
 T_IN = f"{now():%H:%M}"
 T_FILL = time.time()   # Nov 30 (Titi): SPX positions are held at least 15 minutes from the fill
+try:   # Dec 16: count from the real fill, so a manager that starts late does not hold the trade longer
+    T_FILL = min(T_FILL, dt.datetime.fromisoformat(str(o["filled_at"])[:19] + "+00:00").timestamp())
+except Exception as e:
+    print("fill time not read", e)
 SPX15 = SYM.startswith("SPXW")
 HOLD_SECS = (lambda m: 900 if m < 900 else 300)(now().hour * 60 + now().minute)   # Dec 10 (Titi): "both held for 15m, 15m is clean": SPX and SPY held 15 min (was 30 min before 13:30), Window 4 (15:00 on) 5 min
 HOLD_ANY = SYM.startswith("SPXW") or SYM.startswith("SPY")   # Dec 10 (Titi): SPY gets the same hold as SPX   # Nov 30 (Titi): SPX hold: Windows 1 and 2 (before 13:30 ET) 30 min, Window 3 (13:30 to 15:00) 15 min, Window 4 (15:00 on) 5 min

@@ -34,6 +34,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # Dec 16: a re-entry must be able to start its own manager
 
 concurrency:
   group: penny-${{ github.event.inputs.order_id }}
@@ -65,6 +66,7 @@ jobs:
           SPY_T3: ${{ github.event.inputs.spy_t3 }}
           WHY: ${{ github.event.inputs.why }}
           STUDENT_WEBHOOK_URL: ${{ secrets.STUDENT_WEBHOOK_URL }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # Dec 16: without it the 11:40 re-entry (SPY 694C) had no manager and no stop
       - name: Save the trade log
         if: always()
         run: |
