@@ -1,6 +1,6 @@
 # 🔔 Belle Bots
 
-A small team of trading bots for **SPX and SPY 0DTE options**. One bot reads the chart and calls the trade, one paper trades it, one manages every open trade, one trades live with tight rules, and a few more keep the records so the team learns every day.
+A small team of trading bots for **SPX and SPY 0DTE options**. Some bots find the trade, one paper trades it, one manages every open trade, one can trade live with tighter rules, and the rest keep the records so the team learns every day.
 
 > Educational project. Not financial advice. Options can lose 100% of what you pay. Paper results are not live results.
 
@@ -8,17 +8,35 @@ A small team of trading bots for **SPX and SPY 0DTE options**. One bot reads the
 
 ## 👯 Meet the team
 
+**Find the trade**
+
 | | Bot | What she does | When (ET) |
 |---|---|---|---|
-| 🔔 | **Belle** | Reads the chart and sends the alerts: the morning read, the afternoon read and every entry | all day |
-| 🪙 | **Penny** | Paper trader. Buys the alert on a practice account | on each alert |
-| ⭐ | **Stella** | Penny's manager. Babysits every open trade: the stop, the trims, the trail and the exit | until 15:59 |
-| 🫒 | **Olive** | Watches the 30 minute opening range (ORH and ORL) on 15 minute candles | 10:00 to 12:15 |
-| 🌿 | **Willow** | Watches for the afternoon stall break and its pullback entry | 14:00 to 15:55 |
-| 🦪 | **Pearl** | Live trader. Same playbook as Penny with tighter rules. Off until switched on | W1 and EOD |
-| 🐦‍⬛ | **Raven** | Shadow. Scores every alert Penny skipped, so we know which filters help | after the close |
-| 📒 | **Nora** | Record keeper: daily recap, win and loss library, bot attendance | 16:00 |
-| 📝 | **Harper** | Writes the daily review | 16:30 |
+| 🔔 | **Belle** | Reads the chart and sends the calls or puts alert. Also writes the morning, open and afternoon reads | alerts 10:00 to 15:57 |
+| 🫒 | **ORB bot** | Trades the 30 minute opening range: a break that holds, or a sweep that closes back inside. One trade a day | 10:00 to 12:30 |
+| 🕑 | **Ella EOD** | The 14:00 entry | 14:00 |
+| 🕒 | **Eden EOD** | The 15:00 entry | 15:00 |
+| 🕞 | **Esme EOD** | The 15:50 algo entry | 15:50 |
+| 🌿 | **Willow** | Watches for the afternoon stall break and enters on the pullback | 14:00 to 15:55 |
+
+**Buy it and manage it**
+
+| | Bot | What she or he does | When (ET) |
+|---|---|---|---|
+| 🪙 | **Penny** | Paper buyer: 1 SPX and 3 SPY contracts on each alert | on each alert |
+| 🎯 | **Max** | Position manager. Owns the exits on Penny's trades: the stop, the trims, the re-entries | until 15:59 |
+| 🌱 | **Sage** | Backup seller for afternoon trades | 15:59 |
+| 🦪 | **Pearl** | Live trader, 1 SPX contract, with her own tighter rules. **Off until switched on** | 10:00 to 11:30 and 13:30 to 15:55 |
+
+**Learn from it**
+
+| | Bot | What she does | When (ET) |
+|---|---|---|---|
+| 🐦‍⬛ | **Raven** | Scores the alerts Penny skipped and tracks how far every contract ran | after the close |
+| 📒 | **Nora** | Record keeper: trade log, win and loss libraries, report card, bot attendance | after the close |
+| 📝 | **Harper** | Writes the daily review, and a weekly review on Fridays | after the close |
+
+**Helpers:** news calendar (red and orange USD news), GEX read (09:30), range tracker, and a futures paper tracker.
 
 ---
 
@@ -26,20 +44,17 @@ A small team of trading bots for **SPX and SPY 0DTE options**. One bot reads the
 
 ```mermaid
 flowchart LR
-    TV["📈 TradingView<br/>Belle's chart alerts"] --> R["⚡ Relay<br/>(Vercel)"]
-    VC["⏰ Vercel clock"] --> R
-    R --> D["💬 Discord<br/>alerts and reads"]
+    TV["📈 TradingView<br/>Belle's alerts"] --> R["⚡ Relay<br/>(Vercel)"]
+    VC["⏰ Vercel clock"] --> O["🫒 ORB bot<br/>🕑 Ella, Eden, Esme<br/>🌿 Willow"]
+    R --> D["💬 Discord"]
     R --> P["🪙 Penny<br/>paper buy"]
     R --> PL["🦪 Pearl<br/>live buy (when on)"]
     R --> SH["🐦‍⬛ Raven<br/>skipped alerts"]
-    VC --> O["🫒 Olive<br/>morning"]
-    VC --> S["🌿 Willow<br/>afternoon"]
     O --> P
-    S --> P
-    P --> ST["⭐ Stella<br/>manages the trade"]
-    PL --> ST
-    ST --> D
-    ST --> A["🏦 Alpaca<br/>orders"]
+    P --> M["🎯 Max<br/>manages the trade"]
+    M --> D
+    M --> A["🏦 Alpaca<br/>paper orders"]
+    SG["🌱 Sage<br/>15:59 backup"] --> A
     A --> N["📒 Nora + 📝 Harper<br/>after the close"]
 ```
 
@@ -47,25 +62,46 @@ flowchart LR
 
 ## 📐 The rules in one place
 
-Updated Nov 12, 2026. Times are ET (CT is one hour earlier).
+Updated Dec 15, 2026. Times are ET (CT is one hour earlier).
 
-| Window | ET | Belle alerts | Penny (paper) exit |
-|---|---|---|---|
-| ORB | 09:30 to 10:00 | Olive's opening range break | same as Window 1 |
-| **1** | 10:00 to 12:30 | :40 to :55 of each hour, with the 1H/4H trend | **SPY:** -40% stop, sell 2 of 3 at +100%, the last one runs. **SPX:** -50% stop, no sale at +100%, then trails 30% below the best |
-| 2 | 12:30 to 13:30 | Lunch, no trades | none |
-| **3** | 13:30 to 15:00 | Any minute, no cooldown, no trend block | **-50% stop. Past +100% no sale, it sells on a 20% drop from the best.** Out 15:59 |
-| **4 (EOD)** | 15:00 to 15:55 | Any minute, plus the 1m break of the afternoon high or low from 15:45 | same as Window 3 |
+### Entries
 
-| Also | Rule |
+| Who | Rule |
 |---|---|
-| Contracts | 1 SPX + 3 SPY. SPY $0.19 to $0.60, SPX $70 to $250 ($100 to $170 from 13:30, floor raised from $50 on Nov 13) |
-| Windows 3 and 4 limit (Nov 16) | 3 trades in Window 3 and 3 more in Window 4, 15 minutes apart. Nov 13 to 16 the 3 were shared; on Nov 16 Window 3 used all of them by 14:00 ET and Window 4 got none |
-| Never skipped | From 13:30, if nothing fits the price band Penny takes the closest contract (SPX up to $250, SPY up to $1.00) |
-| Sage | Penny's backup on afternoon trades only (same exit). She leaves morning trades to Penny. Nov 13 fix: a contract traded earlier in the day starts fresh on a new entry (the 7575C was sold 5 seconds after entry) |
-| Re-entry | Removed Nov 12 (lost in the 87 trade test: 2 wins in 18) |
-| Stopped alert check | 15:05 ET: if Belle's EOD READ never arrived, Discord gets a warning |
-| Pearl (live) | Off. Keeps her own tighter rules |
+| **Belle, morning** (to 12:30) | Every alert is taken. After 2 Belle trades in a row close red, she stops until 12:30 |
+| **Belle, afternoon** (after 12:30) | 2 trades at most, at least 30 minutes apart. From 13:30 the 5m 14 EMA must be past the 50 in the trade's direction, with no entries at :20 to :29 or :50 to :59 |
+| **ORB bot** | Two 15m closes outside the 09:30 to 10:00 range = trade with the break. A 15m sweep that closes back inside = trade the reversal |
+| **Ella and Eden** | Follow the direction of Belle's last trade today. If there is none: calls in discount, puts in premium |
+| **Esme** | Same, but with no Belle trade she goes against the last liquidity sweep |
+| **Willow** | 60 minute range of 15 points or less at the day's high or low, a 5m break, then the 0.62 to 0.79 pullback. Skips if Penny already holds a trade |
+
+### Contracts
+
+| | SPX (1 contract) | SPY (3 contracts) |
+|---|---|---|
+| **Belle** | Her strike, moved further out until it costs $200 or less | Her strike, $0.60 or less each |
+| **ORB bot** | $70 to $250 | $0.19 to $0.60 |
+| **Ella, Eden, Esme** | $100 to $200 | $0.19 to $0.60 |
+| **Willow** | $150 to $250 | $0.60 or less |
+
+No new SPY from Belle after 15:30.
+
+### Exits (Max)
+
+| Trade | Exit |
+|---|---|
+| **Morning SPX, with the trend** | Out on a 5m SPY close past the chart stop, at the ADR level, or when +100% makes no new high for 10 minutes (under +200%). If not, 15:59 |
+| **Morning SPY, with the trend** | Sell 1 at +50% and 1 at +100%, after a 15 minute hold. The last one rides to the chart stop or 15:59 |
+| **Morning, against the trend** | Stop to breakeven at +10%, then it steps up every +10%. All out at +50%. Also out on a 5m close back through the last swing, or past the chart stop |
+| **Every morning trade** | Emergency stop at -70% |
+| **From 13:30 (EOD lotto)** | No stop, no trims. Held to 15:59. Small size only |
+| **Re-entry** | Morning trades sold for profit or at breakeven: buy again when a 5m candle tags the 13 or 50 EMA and closes back with the trade. 2 at most, none after 15:45, none once the chart stop breaks |
+
+Morning means entered before 13:30.
+
+### Pearl (live, off)
+
+1 SPX contract, $70 to $150. One morning trade a day. Only on the right side of the 5m 200 EMA. Done for the day after 1 loss. Morning trades: -40% stop, +100% sale on choppy days, a trail on trend days. Trades from 13:30 have no stop and are held to 15:59.
 
 ---
 
@@ -75,8 +111,9 @@ Every bot writes plain CSV files you can open in any spreadsheet:
 
 | File | What is in it |
 |---|---|
-| `results/paper_trades.csv` | every Penny trade: entry, exit, best price, why |
-| `results/or_breaks.csv` | Olive: size and volume of every opening range break |
+| `results/nora_trades.csv` | every Penny trade: entry, exit and profit or loss |
+| `results/peaks.csv` | Raven: how far every contract ran after the entry |
+| `results/or_breaks.csv` | ORB bot: size and volume of every opening range break |
 | `results/shadow_scores.csv` | Raven: what the skipped alerts would have done |
 | `results/pearl_trades.csv` | Pearl's live trades |
 | `results/bot_health.csv` | Nora's check that every bot started on time |
