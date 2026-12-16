@@ -34,6 +34,12 @@ jobs:
         run: python bots/nora_learn.py
         env:
           NORA_SHEET_URL: ${{ secrets.NORA_SHEET_URL }}
+      - name: Peaks (how far every contract ran, Titi Dec 8)
+        continue-on-error: true   # Harper runs after this and must not be stopped by it
+        run: python bots/peaks.py
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
       - name: Daily review (Harper merged into Nora, Oct 27)
         run: python bots/harper.py
         env:
@@ -49,11 +55,6 @@ jobs:
           MODE: eval
           SHAY_POST: "1"
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-      - name: Peaks (how far every contract ran, Titi Dec 8)
-        run: python bots/peaks.py
-        env:
-          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
-          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
       - name: The EOD race (Ella vs Eden vs Esme, Titi Dec 15)
         run: python bots/eod_race.py || true
         env:
@@ -84,6 +85,7 @@ jobs:
           git add results/bot_health.csv || true
           git add results/eod_race.csv results/eod_race.md || true
           git add results/harper || true
+          git add results/esme_1330_log.csv || true
           git add results/loss_library.csv || true
           git add results/win_library.csv || true
           git add results/pattern_stats.csv || true

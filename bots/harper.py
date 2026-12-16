@@ -235,6 +235,12 @@ def day_type():
     return ("trend" if tr3[0] is not None and tr3.count(tr3[0]) == 3 else "choppy"), tr3
 
 
+try:   # Dec 15 (Titi): "keep this for Harper to review daily for ATM Method tip"
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from esme_1330 import update as _key_1330
+    L += _key_1330(day)
+except Exception as e:
+    print("13:30 key failed", e)
 L += ["## VIX check", ""]
 vix_row = None
 try:

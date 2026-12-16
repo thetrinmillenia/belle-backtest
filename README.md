@@ -374,6 +374,7 @@ Every bot writes plain CSV files you can open in any spreadsheet:
 | `results/or_breaks.csv` | Olive: size and volume of every opening range break |
 | `results/shadow_scores.csv` | Raven: what the skipped alerts would have done |
 | `results/pearl_trades.csv` | Pearl's live trades |
+| `results/esme_1330_log.csv` | Harper: does the 15:50 trade pay when it matches the 13:30 alert? |
 | `results/eod_race.md` | the EOD race: Ella vs Eden vs Esme |
 | `results/bot_health.csv` | Nora's check that every bot started on time |
 | `results/*_library.csv` | the win and loss libraries the team learns from |
