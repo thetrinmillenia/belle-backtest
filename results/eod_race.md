@@ -4,12 +4,15 @@ Who brings home the most gains by the close. Paper trades, real fills.
 
 | Place | Bot | Total gains | Days won | Days traded | Best contract |
 |---|---|---|---|---|---|
-| 1 | **Esme** | +$415 | 2 | 4 | +262% |
-| 2 | **Eden** | +$222 | 1 | 3 | +221% |
-| 3 | **Ella** | +$0 | 0 | 0 | none yet |
+| 1 | **Esme** | +$260 | 2 | 5 | +262% |
+| 2 | **Eden** | +$67 | 1 | 4 | +221% |
+| 3 | **Ella** | -$180 | 0 | 1 | -14% |
 
 | Day | Bot | Gains | Contracts | Won the day |
 |---|---|---|---|---|
+| 2026-12-16 | Esme | -$155 | SPX 6990C -89% |  |
+| 2026-12-16 | Eden | -$155 | SPX 7015C -100% |  |
+| 2026-12-16 | Ella | -$180 | SPX 7015C -100% / SPY 699C -14% |  |
 | 2026-12-15 | Esme | +$10 | SPX 6910P +8% | 🏆 |
 | 2026-12-15 | Eden | -$108 | SPX 6915P -58% / SPY 692P -2% |  |
 | 2026-12-14 | Esme | +$420 | SPX 7005P +262% |  |

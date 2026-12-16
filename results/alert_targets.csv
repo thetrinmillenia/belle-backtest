@@ -117,3 +117,8 @@ date,time_et,side,label,contract,entry,spy_stop,stop_time,t1,t1_time,t2,t2_time,
 2026-12-15,11:50,CALLS,SPY 697C,SPY261215C00697000,0.59,693.49,12:15,696.54,,697.89,,0.35,12:25,-41,95,,"late hour: low of the hour 6943.33 held, strong close back over"
 2026-12-15,12:05,PUTS,SPX 6890P,SPXW261215P06890000,1.9,695.63,13:07,693.43,12:15,,,1.85,13:00,-3,95,no,"5m Strat 2-1-2 down, closed under 6953.03"
 2026-12-15,12:05,PUTS,SPY 691P,SPY261215P00691000,0.52,695.63,13:07,693.43,12:15,,,0.52,13:01,0,390,no,"5m Strat 2-1-2 down, closed under 6953.03"
+2026-12-16,10:10,CALLS,SPX 7000C CT,SPXW261216C07000000,1.75,688.21,11:10,698.10,13:51,705.39,,1.7,10:12,-3,659,yes,"10 AM break: swept swept day low 6893.54, closed above the 9:55 candle high 6903.42"
+2026-12-16,10:10,CALLS,SPY 697C CT,SPY261216C00697000,0.44,688.21,11:10,698.10,13:51,705.39,,0.44,10:12,0,484,yes,"10 AM break: swept swept day low 6893.54, closed above the 9:55 candle high 6903.42"
+2026-12-16,10:30,PUTS,SPY 685P ORB,SPY261216P00685000,0.57,692.72,11:46,690.28,10:35,688.33,11:10,0.44,11:45,-23,77,no,"ORB SWEEP PUTS: 30 min range 6891.1 to 6930.1, 15m close 6920.1"
+2026-12-16,10:50,CALLS,SPX 6975C CT,SPXW261216C06975000,1.85,688.73,11:04,698.12,13:51,705.41,,0.9,11:05,-51,1346,yes,"late hour: low of the hour 6894.99 held, strong close back over"
+2026-12-16,10:50,CALLS,SPY 695C CT,SPY261216C00695000,0.38,688.73,11:04,698.12,13:51,705.41,,0.21,11:07,-45,963,yes,"late hour: low of the hour 6894.99 held, strong close back over"
