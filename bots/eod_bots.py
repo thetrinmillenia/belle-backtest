@@ -32,8 +32,10 @@ SPY_QTY = 3
 MIN_GAP = 0.30                  # a target must be at least 0.30 SPY (about 3 SPX points) ahead
 
 n0 = now()
-if not REPLAY and not DRY and not (13 <= n0.hour <= 15):
-    print("eod bots: outside 13:00 to 15:59 ET, skipping")
+# Dec 15: the timer really starts this at 12:45 ET and 14:33 ET. The old 13:00 gate closed the first run and the second was
+# too late for 14:00, so Ella never traded. Now the 12:45 run stays on and waits for the slots.
+if not REPLAY and not DRY and not (12 * 60 + 15 <= n0.hour * 60 + n0.minute < 16 * 60):
+    print("eod bots: outside 12:15 to 15:59 ET, skipping")
     sys.exit(0)
 day = market_day(n0.hour if not REPLAY else 13, "eod")
 ratio = spx_ratio(day)

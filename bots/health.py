@@ -17,6 +17,7 @@ JOBS = {
     "ORB": ("belle-orb.yml", 9 * 60, 9 * 60 + 59),
     "Belle afternoon": ("belle-afternoon.yml", 12 * 60, 13 * 60 + 59),
     "Stall": ("belle-stall.yml", 13 * 60, 13 * 60 + 59),
+    "EOD bots": ("eod-bots.yml", 12 * 60 + 15, 13 * 60 + 55),   # Dec 15: must be running before Ella's 14:00 entry
 }
 now = dt.datetime.now(ET)
 day = os.environ.get("EVAL_DATE", "").strip() or f"{now:%Y-%m-%d}"

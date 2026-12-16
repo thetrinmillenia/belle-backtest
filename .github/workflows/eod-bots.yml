@@ -17,7 +17,7 @@ permissions:
 jobs:
   eod:
     runs-on: ubuntu-latest
-    timeout-minutes: 160
+    timeout-minutes: 235   # 12:15 to 15:56 ET
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
