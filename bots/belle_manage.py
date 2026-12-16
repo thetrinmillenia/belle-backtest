@@ -679,7 +679,8 @@ if AM:
 AM_BEST, AM_BEST_T, AM_LAST5 = 0.0, time.time(), None
 
 # MAX at EOD (Titi, Dec 15 night). Entries from 13:30 ET, paper only. Still no stop.
-#   SPY, 3 contracts: sell 1 at +50%, 1 at +100%; the runner sells at the next gamma wall or flip, else 15:59.
+#   SPY, 3 contracts: sell 1 at +50%, 1 at +100%; the runner sells at the next gamma wall or flip, or on a 5m engulfing candle
+#   against the trade, else 15:59.
 #   SPX, entered 13:30 to 13:59: out at +100%. 188 days: held averaged -59%, sold at +100% averaged -16%.
 #   SPX, entered later: the lotto, rides to 15:59.
 # Gamma levels: the GEX Dash call walls, put walls and flip ahead of the entry.
@@ -727,6 +728,34 @@ def max_levels(direction):
     if not px:
         return []
     return sorted([(v, k) for k, v in lv.items() if (v - px) * direction >= 0.30], key=lambda x: abs(x[0] - px))
+
+
+ENG_CHK, ENG_SEEN = 0.0, None
+
+
+def engulfs(a, b, direction):
+    """True when 5m candle b engulfs candle a against the trade (red over green for calls, green over red for puts)."""
+    if direction == 1:
+        return a["c"] > a["o"] and b["c"] < b["o"] and b["c"] <= a["o"] and b["o"] >= a["c"] - 0.02
+    return a["c"] < a["o"] and b["c"] > b["o"] and b["c"] >= a["o"] and b["o"] <= a["c"] + 0.02
+
+
+def engulf_against():
+    """Dec 15 night (Titi): an engulfing candle gets the runner out. Last two closed SPY 5m candles, each candle read once.
+    116 days of EOD SPY that reached +100%: +74% kept with it, +66% without."""
+    global ENG_CHK, ENG_SEEN
+    if time.time() - ENG_CHK < 20:
+        return False
+    ENG_CHK = time.time()
+    try:
+        b = [x for x in _spy5(now() - dt.timedelta(minutes=30), dt.datetime.now(ET)) if x["T"] + dt.timedelta(minutes=5) <= dt.datetime.now(ET)]
+    except Exception as e:
+        print("engulf check failed", e)
+        return False
+    if len(b) < 2 or b[-1]["t"] == ENG_SEEN or b[-1]["T"].timestamp() + 300 <= T_FILL:
+        return False
+    ENG_SEEN = b[-1]["t"]
+    return engulfs(b[-2], b[-1], DIR)
 
 
 MAX_LV = [(v, k) for v, k in max_levels(DIR) if "wall" in k or "Gamma" in k] if MAX_EOD and SYM.startswith("SPY") else []
@@ -907,6 +936,9 @@ while True:
                 if _hit:
                     print("MAX: gamma level reached", _hit, "SPY", spy)
                     reason = f"gamma level {_hit[0][0]:g} hit"
+                    break
+                if engulf_against():
+                    reason = "engulfing candle against the trade"
                     break
         time.sleep(5)   # Alpaca's free data plan allows 200 calls a minute across every open trade
         continue

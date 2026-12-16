@@ -105,7 +105,7 @@ No new SPY from Belle after 15:30.
 | **Morning SPY, with the trend** | Sell 1 at +50% and 1 at +100%, after a 15 minute hold. The last one rides to the chart stop or 15:59 |
 | **Morning, against the trend** | Stop to breakeven at +10%, then it steps up every +10%. All out at +50%. Also out on a 5m close back through the last swing, or past the chart stop |
 | **Every morning trade** | Emergency stop at -70% |
-| **EOD SPY** (from 13:30) | No stop. Sell 1 at +50% and 1 at +100%. The runner sells at the next gamma wall or the flip. If not, 15:59 |
+| **EOD SPY** (from 13:30) | No stop. Sell 1 at +50% and 1 at +100%. The runner sells at the next gamma wall or the flip, or on a 5m engulfing candle against the trade. If not, 15:59 |
 | **EOD SPX, entered 13:30 to 13:59** | No stop. Out at +100%. If it never gets there, 15:59 |
 | **EOD SPX, entered from 14:00** | The lotto: no stop, rides to 15:59. Small size only |
 | **Re-entry** | Morning trades sold for profit or at breakeven: buy again when a 5m candle tags the 13 or 50 EMA and closes back with the trade. 2 at most, none after 15:45, none once the chart stop breaks |
@@ -274,7 +274,7 @@ The 10 things each bot always remembers. Press a name to open it. Times are ET.
 3. Gamma levels: the call walls, the put walls and the flip
 4. ADR: how far the day normally runs
 5. EOD SPY: sell 1 at +50% and 1 at +100%
-6. EOD SPY runner: sell at the next gamma wall or the flip
+6. EOD SPY runner: sell at the next gamma wall or the flip, or on a 5m engulfing candle against the trade
 7. EOD SPX: a 13:30 entry sells at +100%, a later one rides to 15:59
 8. Morning SPY with the trend: sell 1 at +50% and 1 at +100%, let 1 run
 9. Morning SPX with the trend: sell at the ADR level, or when +100% stalls for 10 minutes
