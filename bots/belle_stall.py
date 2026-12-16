@@ -117,8 +117,8 @@ def process(B):
         # Dec 14 (Titi): the "Watch: a 5m close..." lines are removed
         post("\n\n".join(lines))
 
-    # STALL BREAK, 14:00 to 15:30 ET, once a day
-    if fired is None and 14 * 60 <= last["m"] <= 15 * 60 + 30 and len(S) >= 14:
+    # STALL BREAK, 14:30 to 15:30 ET, once a day (Dec 16, Titi: "bots should start at 14:30", was 14:00)
+    if fired is None and 14 * 60 + 30 <= last["m"] + 5 and last["m"] <= 15 * 60 + 30 and len(S) >= 14:
         W = S[-13:-1]
         hi, lo = max(b["h"] for b in W), min(b["l"] for b in W)
         pre_hod = max(b["h"] for b in S[:-1])

@@ -318,6 +318,9 @@ export default async function handler(req, res) {
     // Dec 10, 09:35 ET (Titi): Belle stops at lunch. The afternoon belongs to the three EOD bots (Ella 14:00, Eden 15:00, Esme 15:50).
     const BELLE_MORNING_ONLY = false;   // Dec 10, 15:35 ET (Titi): Belle trades the afternoon again (her trade worked), fewer of them (cap below)
     if (BELLE_MORNING_ONLY && !eodDrop && mins > 750) eodDrop = 'EOD hold: Belle trades the morning only, the EOD bots own the afternoon';
+    // Dec 16 (Titi): "bots should start at 14:30". A 13:30 to 14:29 ET alert buys nothing and posts nothing. Raven logs it, so the
+    // 13:30 side is still there for Harper's 13:30 key and for the EOD bots (bots/eod_bots.py belle_last). Morning and lunch unchanged.
+    if (!eodDrop && mins >= 810 && mins < 870) eodDrop = 'EOD hold: EOD trades start at 14:30 ET';
     // Pearl (LIVE, Titi Oct 25): Window 1 (10:00 to 11:30 ET) and EOD (15:00 to 15:50 ET), calls and puts.
   // Pearl checks PEARL_ON and all her own rules (1 contract, $150 max, 1 loss and done). Penny's rules do not apply to her.
   if (inWin && !eodDrop && ((mins >= 600 && mins <= 690) || (mins >= 810 && !eodNoCalls)) && process.env.GITHUB_TOKEN) {   // Pearl follows the Window 3 call rule too

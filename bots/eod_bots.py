@@ -3,7 +3,7 @@
 
  One GitHub run from about 13:35 ET covers all three slots, so Belle only owns 15:30.
 
-  ELLA EOD  14:00 ET: the 13:30 30m candle closes below the day's open -> PUTS at the 14:00 open, above -> CALLS.
+  ELLA EOD  14:30 ET (Dec 16, Titi: "bots should start at 14:30", was 14:00): enters at the 14:30 open.
   EDEN EOD  15:00 ET: same rule one hour later, the 14:30 30m candle against the day's open, entry at the 15:00 open.
   ESME EOD  15:50 ET: the 15:50 algo. Direction = NQ's first 5m candle of the day (QQQ 09:30 bar, green = calls).
             Entry at the 15:45 candle close (15:49:30 ET), held to the close (Penny's late rule: -50% stop, out 15:59).
@@ -16,6 +16,7 @@ weekly open, shown for SPX and SPY with the stop. Penny buys 1 SPX + 3 SPY on th
 runs the exits (label "... EOD", so Penny's EOD rules apply). The entry post goes to the EOD Discord channel
 (EOD_WEBHOOK_URL); until Titi adds that webhook the entry post prints to the GitHub log only.
 """
+import csv
 import datetime as dt
 import os
 import sys
@@ -206,11 +207,33 @@ def trade(bot, d, why, sig, B, m_entry, stop=None, T=None, bot_tag=None):
     print("targets", T, "t2", t2)
 
 
+def held_alert(today):
+    """Dec 16 (Titi): Belle's 13:30 to 14:29 alerts are not traded, but they still count as Belle's last call. Raven's log,
+    newest one today: (dir, 'HH:MM', symbol) or (0, '', '')."""
+    try:
+        r = requests.get("https://api.github.com/repos/thetrinmillenia/belle-backtest/contents/results/shadow_signals.csv?ref=main", timeout=15,
+                         headers={"Accept": "application/vnd.github.raw", **({"Authorization": f"Bearer {os.environ['GH_TOKEN']}"} if os.environ.get("GH_TOKEN") else {})})
+        r.raise_for_status()
+        x = [v for v in csv.DictReader(r.text.splitlines()) if v["date"] == str(today) and "start at 14:30" in v["reason"]]
+        if x:
+            v = max(x, key=lambda z: z["time_et"])
+            return (1 if v["side"] == "CALLS" else -1), v["time_et"], v["contract"]
+    except Exception as e:
+        print("held alerts failed", e)
+    return 0, "", ""
+
+
 def belle_last():
-    """Dec 11 (Titi): the EOD bots follow Belle's last alerted trade today (the last Belle buy Penny made, SPX or SPY).
-    Returns (dir, 'HH:MM', symbol) or (0, '', '')."""
+    """Dec 11 (Titi): the EOD bots follow Belle's last alerted trade today (the last Belle buy Penny made, SPX or SPY, or a
+    newer 13:30 to 14:29 alert that was held). Returns (dir, 'HH:MM', symbol) or (0, '', '')."""
     if REPLAY or DRY:
         return 0, "", ""
+    h = held_alert(day)
+    t = belle_bought()
+    return h if h[1] > t[1] else t
+
+
+def belle_bought():
     try:
         start = dt.datetime.combine(day, dt.time(9, 25), ET).astimezone(dt.timezone.utc).isoformat()
         od = requests.get(f"{TRADE}/v2/orders", headers=H, timeout=15,
@@ -297,7 +320,7 @@ def run(B, nm):
             why = f"Price in the {pdtxt}: {'calls' if d == 1 else 'puts'} at the {hm(m_entry)} open"
         trade(bot, d, why, sig, [b for b in B if b["m"] < m_entry], m_entry)
 
-    hour_rule("ella", 810, 840, "13:30")
+    hour_rule("ella", 840, 870, "14:00")   # Dec 16 (Titi): EOD starts at 14:30 (was the 14:00 open)
     hour_rule("eden", 870, 900, "14:30")
     if "esme" not in done and (nm >= 950 or (REPLAY and nm >= 950)):
         done.add("esme")
@@ -363,7 +386,7 @@ if REPLAY:
     for nm in range(815, 960, 5):
         Bn = [b for b in allb if b["m"] + 5 <= nm]
         run_evie(Bn)
-        if nm in (840, 900, 950):
+        if nm in (870, 900, 950):
             run(Bn, nm)
     print("replay done")
     sys.exit(0)
@@ -379,7 +402,7 @@ while True:
             run_evie([b for b in spy_bars(day) if b["m"] + 5 <= nm])
         except Exception as e:
             print("evie scan failed", e)
-    if not (sec >= 840 * 60 and "ella" not in done) and not (sec >= 900 * 60 and "eden" not in done) \
+    if not (sec >= 870 * 60 and "ella" not in done) and not (sec >= 900 * 60 and "eden" not in done) \
             and not (sec >= 949 * 60 + 30 and "esme" not in done):
         time.sleep(5)
         continue

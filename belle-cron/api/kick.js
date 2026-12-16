@@ -3,7 +3,7 @@
 // Each job checks its own time window, so an extra start just exits. No Discord posts here.
 const JOBS = {
   orb: { wf: 'belle-orb.yml', inputs: {} },
-  eodbots: { wf: 'eod-bots.yml', inputs: {} },   // Dec 10 (Titi): Ella 14:00, Eden 15:00, Esme 15:50 (GitHub's own timer never fired)
+  eodbots: { wf: 'eod-bots.yml', inputs: {} },   // Dec 10 (Titi): Ella 14:30, Eden 15:00, Esme 15:50 (GitHub's own timer never fired)
   gex: { wf: 'gex-dash.yml', inputs: {} },   // Dec 15: GitHub's own clock is unreliable, the gamma read must be in before 09:30 ET
   stall: { wf: 'belle-stall.yml', inputs: {} },
   eod: { wf: 'belle-eod.yml', inputs: { force: '0' } },

@@ -1,4 +1,4 @@
-name: EOD bots (Ella 14:00, Eden 15:00, Esme 15:50)
+name: EOD bots (Ella 14:30, Eden 15:00, Esme 15:50)
 # Starts about 13:35 ET (12:35 CT) on weekdays, backup 13:50 ET; one run covers all three slots until 15:56 ET.
 on:
   schedule:
