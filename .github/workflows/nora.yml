@@ -90,6 +90,7 @@ jobs:
           git add results/max_report.md || true
           git add results/morning_targets.csv || true
           git add results/alert_targets.csv || true
+          git add results/new_low_log.csv || true
           git add results/loss_library.csv || true
           git add results/win_library.csv || true
           git add results/pattern_stats.csv || true
