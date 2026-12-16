@@ -241,6 +241,11 @@ try:   # Dec 15 (Titi): "keep this for Harper to review daily for ATM Method tip
     L += _key_1330(day)
 except Exception as e:
     print("13:30 key failed", e)
+try:   # Dec 16 (Titi): "track and log morning target wicks"
+    from target_wicks import update as _wicks
+    L += _wicks(day)
+except Exception as e:
+    print("target wicks failed", e)
 try:   # Dec 15 (Titi): every +500% runner and how much of it Max took
     from max_learn import report as _max_report
     L += _max_report(day)
