@@ -758,7 +758,7 @@ def reversal(a, b, c, direction):
 
 def reversal_against():
     """Dec 15 night (Titi): a reversal candle gets the runner out. The last closed SPY 5m candles, each read once.
-    189 days of EOD SPX that reached +100%: +102% kept with these exits, +55% held to the close."""
+    189 days of EOD SPX that reached +100%: +102% kept with these exits, +67% held to 15:59."""
     global ENG_CHK, ENG_SEEN
     if time.time() - ENG_CHK < 20:
         return ""
