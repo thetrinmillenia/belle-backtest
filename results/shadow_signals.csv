@@ -186,3 +186,5 @@ date,time_et,side,contract,entry,reason
 2026-12-16,11:40,CALLS,SPY261216C00694000,0.45,Belle hold: 2 trades in a row closed red
 2026-12-16,12:30,PUTS,SPXW261216P06920000,9.95,Belle hold: 2 trades in a row closed red
 2026-12-16,12:30,PUTS,SPY261216P00691000,1.1,Belle hold: 2 trades in a row closed red
+2026-12-16,13:35,CALLS,SPXW261216C06970000,1.75,EOD hold: EOD trades start at 14:30 ET
+2026-12-16,13:35,CALLS,SPY261216C00697000,0.19,EOD hold: EOD trades start at 14:30 ET
