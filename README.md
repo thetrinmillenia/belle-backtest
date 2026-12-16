@@ -79,7 +79,7 @@ Updated Dec 15, 2026. Times are ET (CT is one hour earlier).
 
 | Who | Rule |
 |---|---|
-| **Belle, morning** (to 12:30) | Every alert is taken. After 2 Belle trades in a row close red, she stops until 12:30 |
+| **Belle, morning** (to 12:30) | Every alert is taken. Nothing blocks a morning trade |
 | **Belle, afternoon** (after 12:30) | No trade limit, at least 15 minutes apart. From 13:30 the 5m 14 EMA must be past the 50 in the trade's direction, with no entries at :20 to :29 or :50 to :59 |
 | **Olive + ORB** | Two 15m closes outside the 09:30 to 10:00 range = trade with the break. A 15m sweep that closes back inside = trade the reversal |
 | **Ella and Eden** | On an EMA trend day (ES 5m 14 and 50 EMA respected since 10:00 and fanned out) they go with the trend. On any other day they match Belle's last trade. With neither: calls in discount, puts in premium |
@@ -141,7 +141,7 @@ The 10 things each bot always remembers. Press a name to open it. Times are ET.
 3. Put the stop on the chart, past the high or low that should hold
 4. Use the shared targets: PDH, PDL, PDC, PD 50% and the weekly open, plus the next gamma levels
 5. Morning: alerts go out until 12:30
-6. After 2 morning trades in a row close red, stop until 12:30
+6. Morning trades are never blocked, not after losses and not for price
 7. Afternoon: no trade limit, 15 minutes apart
 8. From 13:30, only trade with the 5m 14 EMA past the 50
 9. From 13:30, no entries at :20 to :29 or :50 to :59
@@ -176,7 +176,7 @@ The 10 things each bot always remembers. Press a name to open it. Times are ET.
 6. SPX contract: $70 to $250
 7. SPY contracts: 3, at $0.19 to $0.60 each
 8. Targets come from the size of the range
-9. Stand down after 2 morning losses in a row
+9. Never stand down after losses
 10. No setup by 12:30 = no trade
 
 </details>

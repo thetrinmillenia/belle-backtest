@@ -10,7 +10,7 @@ Rules (v1, to be tuned with Harper):
   stop 20 points, target 40 points (2R), out at 15:55 ET at the latest
   an alert the other way while in a trade = out at that minute (Titi: the opposite alert tells us to get out),
   then the new side is taken; an alert the same way while in a trade is ignored
-  range guard (Nov 1, same as Penny): after 2 Window 1 losses in a row, no new Window 1 entries that day
+  range guard OFF since Dec 16 (Titi: morning trades are never blocked). Was: after 2 Window 1 losses in a row, no new Window 1 entries that day
   costs: about $1.50 a round trip (commission plus exchange fees)
 Run: python bots/futures_paper.py                 (today)
      DATES=2026-10-27,2026-10-28 python bots/futures_paper.py   (backfill)
@@ -124,7 +124,7 @@ def run_day(day):
             if pos and pos[1] != side:
                 close(c, m, "opposite alert")
                 pos = None
-            if not pos and 600 <= a_m <= 750 and w1_losses() >= 2:   # range guard, same as Penny: no Window 1 entry after 2 losses in a row
+            if False and not pos and 600 <= a_m <= 750 and w1_losses() >= 2:   # Dec 16 (Titi): morning trades are never blocked, guard off. Was:   # range guard, same as Penny: no Window 1 entry after 2 losses in a row
                 guarded.append(f"{a_m // 60:02d}:{a_m % 60:02d} {side}")
                 continue
             if not pos:

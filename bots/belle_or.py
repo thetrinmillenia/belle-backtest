@@ -14,7 +14,7 @@ import os
 import sys
 import time
 
-from penny_common import (DRY, REPLAY, already_traded, w1_loss_streak, buy, ct, dispatch, hm, market_day, now, pdc_spy,
+from penny_common import (DRY, REPLAY, already_traded, buy, ct, dispatch, hm, market_day, now, pdc_spy,
                           pick, spx_ratio, spy_bars, tick, trade_post)
 
 SPX_MIN, SPX_MAX = 0.70, 2.50   # Nov 5 (Titi): SPX is never skipped. Was 1.50: the 10:30 ET puts jumped from over $2.50 to under $1.50 one strike apart
@@ -59,9 +59,7 @@ def trade(d, kind, last, orh, orl, stop):
     if not DRY and already_traded("orb", day):
         print("orb: Penny already took a setup today, this start does nothing (no post, no order)")
         return
-    if not DRY and w1_loss_streak(day) >= 2:
-        print("orb: 2 Window 1 losses in a row today (range day), Penny waits for Window 3")
-        return
+    # Dec 16 (Titi): morning trades are never blocked. The stand down after 2 morning losses is removed.
     R = orh - orl
     if kind == "CONTINUATION":
         base = orh if d == 1 else orl

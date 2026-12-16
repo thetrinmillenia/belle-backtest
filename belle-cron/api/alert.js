@@ -60,7 +60,7 @@ function readAlert(body) {
 
 // one strike source (Titi, Oct 17): start at the strike the chart shows. If it costs more than the max,
 // walk further out of the money one strike at a time until it fits. Never skip just because the chart strike is pricey.
-async function pick(root, cp, price, ymd, chartK, maxCost, minCost = 0, nearCap = 0, held = null) {
+async function pick(root, cp, price, ymd, chartK, maxCost, minCost = 0, nearCap = 0, held = null, nearMin = minCost) {
   const step = root === 'SPY' ? 1 : 5;
   const dir = cp === 'C' ? 1 : -1; // moving OTM
   const start = chartK ? Math.round(chartK / step) * step : Math.round(price / step) * step;
@@ -105,7 +105,7 @@ async function pick(root, cp, price, ymd, chartK, maxCost, minCost = 0, nearCap 
     return { sym: inSyms[i], strike: inK[i], ask: x.ap, cost, moved: -(i + 1), chart: first };
   }
   // Nov 12 (Titi): Windows 3 and 4 must never skip. Nothing inside the band -> the closest quote, capped (SPX $250, SPY $100 a contract)
-  if (nearCap && near && near.cost <= nearCap && near.cost >= minCost) return { sym: near.sym, strike: near.strike, ask: near.ask, cost: near.cost, moved: near.moved, chart: first, outside: true };
+  if (nearCap && near && near.cost <= nearCap && near.cost >= nearMin) return { sym: near.sym, strike: near.strike, ask: near.ask, cost: near.cost, moved: near.moved, chart: first, outside: true };
   return null;   // Nov 6 (Titi): stay in $70 to $250. The outside-the-band fallback bought a $650 SPX put, removed
 }
 
@@ -402,28 +402,7 @@ export default async function handler(req, res) {
           } catch (e) { }
         }
       }
-      // Dec 11 (Titi): morning stop. After 2 Belle trades in a row close red, Belle stops for the morning (to 12:30 ET).
-      // Dec 11: the first 2 alerts won (+$347), then 4 flips in chop lost about $770. The EOD bots and the ORB are not counted.
-      if (!w4Stop && mins <= 750) {
-        try {
-          const od = await (await fetch(`${TRADE}/v2/orders?status=all&after=${t.y}-${t.m}-${t.d}T12:00:00Z&direction=asc&limit=500`, { headers: H() })).json();
-          const L = (Array.isArray(od) ? od : []).filter(o => Number(o.filled_qty) > 0);
-          const bel = L.filter(o => o.side === 'buy' && /^penny-\d{4}-/.test(String(o.client_order_id || '')));
-          const groups = [];
-          for (const b of bel) { const tm = new Date(b.created_at).getTime(); const g = groups.find(x => Math.abs(x.t - tm) < 120000); if (g) g.buys.push(b); else groups.push({ t: tm, buys: [b] }); }
-          const res = groups.map(g => {
-            let pl = 0, open = false;
-            for (const b of g.buys) {
-              const sells = L.filter(o => o.side === 'sell' && o.symbol === b.symbol && new Date(o.created_at).getTime() > new Date(b.created_at).getTime());
-              const sq = sells.reduce((a, o) => a + Number(o.filled_qty), 0);
-              if (sq < Number(b.filled_qty)) open = true;
-              pl += sells.reduce((a, o) => a + Number(o.filled_qty) * Number(o.filled_avg_price), 0) - Number(b.filled_qty) * Number(b.filled_avg_price);
-            }
-            return open ? null : pl;
-          }).filter(x => x !== null);
-          if (res.length >= 2 && res[res.length - 1] < 0 && res[res.length - 2] < 0) w4Stop = 'Belle hold: 2 trades in a row closed red, Belle stops for the morning';
-        } catch (e) { }
-      }
+      // Dec 16 (Titi): morning trades are never blocked. The "2 trades in a row red" stop is removed: it skipped the 11:40 ET calls (SPX 6940C 6.50 to 55.60).
       if (w4Stop) { notes.push(w4Stop); shadowAdd('SPXW', w4Stop.split(',')[0]); shadowAdd('SPY', w4Stop.split(',')[0]); }
       for (const root of (w4Stop ? [] : order)) {
         const price = root === 'SPY' ? a.spy : a.spx;
@@ -436,7 +415,7 @@ export default async function handler(req, res) {
         const belleK = Number(root === 'SPY' ? a.spyStrike : a.spxStrike);
         const startK = belleK > 0 && Math.abs(belleK - price) <= (root === 'SPY' ? 10 : 100) ? belleK : ruleStrike(root, cp, price, mins);
         // Dec 9 (Titi): just buy Belle's strike to see if it works. A cheap Belle strike is bought as is (no move closer to the money).
-        let c = await pick(root, cp, price, ymd, startK, maxCost, startK === belleK ? 0 : minCost, mins >= 810 ? (root === 'SPY' ? 100 : EOD_MAX) : 0, held);
+        let c = await pick(root, cp, price, ymd, startK, maxCost, startK === belleK ? 0 : minCost, mins >= 810 ? (root === 'SPY' ? 100 : EOD_MAX) : (mins <= 750 ? (root === 'SPY' ? 100 : 250) : 0), held, mins <= 750 ? (root === 'SPY' ? SPY_MIN : 70) : minCost);   // Dec 16 (Titi): a morning trade is not skipped for price either: nothing inside the band -> the closest contract, SPX $70 to $250, SPY $0.19 to $1.00
         if (!c) { shadowAdd(root, 'no contract under the price cap'); notes.push(root === 'SPY' ? 'SPY skipped, nothing between $0.19 and $0.60 within 60 strikes' : `SPX skipped, nothing between ${minCost} and ${maxCost} within 60 strikes`); continue; }
         if (c.outside) notes.push(`${label}: nothing between $${minCost} and $${maxCost}, so Penny took the closest at $${Math.round(c.cost * qty)}`);
         else if (c.moved < 0) notes.push(`${label}: Belle's ${c.chart ? c.chart.strike : ''}${cp} was under $${minCost}, so Penny went ${-c.moved} strike${c.moved < -1 ? 's' : ''} closer to the money`);
