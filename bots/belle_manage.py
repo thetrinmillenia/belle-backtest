@@ -677,6 +677,12 @@ if AM:
     print(f"MORNING RULES | {'with' if AM_WITH else 'against'} the trend | chart stop SPY {SPY_STOP} (5m close) | "
           f"ADR {AM_ADR and round(AM_ADR, 2)} level {_adr_lv and round(_adr_lv, 2)} {'on' if AM_ADR_ON else 'off (ADR already used)'} | IRL {AM_IRL}")
 AM_BEST, AM_BEST_T, AM_LAST5 = 0.0, time.time(), None
+# Dec 16 (Titi): "hold morning trades today for 15m, our stops arent big enough today, too volatile". Today only: for 15 minutes
+# after the fill no chart stop, no IRL exit and no step stop on a morning trade. Profit sales and the -70% emergency stop stay.
+# (The 10:10 calls: +10% moved the stop to breakeven at 10:12 and both were sold within 30 seconds.)
+AM_HOLD = AM and now().date() == dt.date(2026, 12, 16)
+if AM_HOLD:
+    print("MORNING HOLD today: no stops for 15 minutes after the fill, except -70%")
 
 # MAX at EOD (Titi, Dec 15 night). Entries from 13:30 ET, paper only. Still no stop.
 #   SPY, 3 contracts: sell 1 at +50%, 1 at +100%; the runner sells at the next gamma wall or flip, or on a 5m engulfing candle
@@ -871,10 +877,16 @@ while True:
             trade_post(SYM, progress_text(SYM, SIDE, bid, (bid / entry - 1) * 100))
     if AM:   # MAX (Titi, Dec 15 night): morning rules, see the setup above
         _spy3 = SYM.startswith("SPY") and QTY >= 2 and AM_WITH   # SPY: sell 1 at +50%, 1 at +100%, the runner rides
+        _h15 = AM_HOLD and time.time() - T_FILL < 900
+        if AM_HOLD and not _h15 and "h15" not in said:   # the hold is over: the step stop counts from here, not from a pop during the hold
+            said.add("h15")
+            print("15 minute hold over, normal morning stops on")
+            if not AM_WITH:
+                AM_BEST, AM_BEST_T = bid or 0.0, time.time()
         if spy and AM_HI is not None:
             AM_HI, AM_LO = max(AM_HI, spy), min(AM_LO, spy)
         c5, t5 = close5()
-        if c5 is not None and t5 != AM_LAST5:
+        if c5 is not None and t5 != AM_LAST5 and not _h15:
             AM_LAST5 = t5
             if (c5 - SPY_STOP) * DIR <= 0:
                 print(f"5m close {c5} past Belle's stop {SPY_STOP} ({t5})")
@@ -915,7 +927,7 @@ while True:
                 reason = "+50% (against the trend)"
                 break
             for _stp, _keep in ((1.4, 1.3), (1.3, 1.2), (1.2, 1.1), (1.1, 1.0)):
-                if AM_BEST >= entry * _stp:
+                if AM_BEST >= entry * _stp and not _h15:
                     st = max(st, entry * _keep)
                     break
         sp = tick_dn(st)
