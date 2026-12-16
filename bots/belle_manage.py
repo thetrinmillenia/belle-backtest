@@ -894,7 +894,7 @@ while True:
         c5, t5 = close5()
         if c5 is not None and t5 != AM_LAST5 and not _h15:
             AM_LAST5 = t5
-            if (c5 - SPY_STOP) * DIR <= 0:
+            if (c5 - SPY_STOP) * DIR <= 0 and not SPX15:   # Dec 16 (Titi): SPX has no loss stop, see below
                 print(f"5m close {c5} past Belle's stop {SPY_STOP} ({t5})")
                 reason = "chart stop (5m close)"
                 break
@@ -907,7 +907,9 @@ while True:
             break
         if bid and bid > AM_BEST:
             AM_BEST, AM_BEST_T = bid, time.time()
-        st = entry * 0.30   # -70% emergency stop (kept for learning)
+        # Dec 16 (Titi): "we dont need this for spx, like the -51% stop. we size small so we only lose 100ish 200ish dollars":
+        # morning SPX has no loss stop at all (no chart stop, no IRL, no -70%), the risk is the price of the contract. SPY keeps its stops.
+        st = 0.0 if SPX15 else entry * 0.30   # -70% emergency stop (SPY)
         if _spy3:
             # Dec 15 night (Titi): "always keep this" — SPY sells 1 at +50% and 1 at +100%; the runner's stop is as long as
             # possible: only Belle's chart stop (5m close), the -70% emergency stop or 15:59
