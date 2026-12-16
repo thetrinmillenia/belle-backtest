@@ -388,6 +388,7 @@ Every bot writes plain CSV files you can open in any spreadsheet:
 | `results/max_report.md` | Max: every +500% runner and how much of it was taken |
 | `results/esme_1330_log.csv` | Harper: does the 15:50 trade pay when it matches the 13:30 alert? |
 | `results/morning_targets.csv` | Harper: every morning Target 1, Target 2 and Symmetrical Price hit, the wick past it and the bounce |
+| `results/alert_targets.csv` | Harper: Target 1 and Target 2 of every morning trade, calls and puts, when they hit, and if the trade was sold first |
 | `results/eod_race.md` | the EOD race: Ella vs Eden vs Esme |
 | `results/bot_health.csv` | Nora's check that every bot started on time |
 | `results/*_library.csv` | the win and loss libraries the team learns from |

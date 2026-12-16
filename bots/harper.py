@@ -246,6 +246,11 @@ try:   # Dec 16 (Titi): "track and log morning target wicks"
     L += _wicks(day)
 except Exception as e:
     print("target wicks failed", e)
+try:   # Dec 16 (Titi): "log calls as well": Belle's own Target 1 and Target 2 for every morning trade, calls and puts
+    from alert_targets import update as _targets
+    L += _targets(day)
+except Exception as e:
+    print("alert targets failed", e)
 try:   # Dec 15 (Titi): every +500% runner and how much of it Max took
     from max_learn import report as _max_report
     L += _max_report(day)
