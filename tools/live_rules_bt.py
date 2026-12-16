@@ -1,7 +1,7 @@
 """Full-history test of the rules live on Dec 16 2026. Read only: no orders, no Discord, writes nothing.
 Every Penny trade in results/peaks.csv (Oct 20 to Dec 15) is replayed on 1-minute option bars with Max's current exits
 (bots/belle_manage.py) and a few alternatives. Prints one CSV line per trade; the summary is done offline."""
-import collections, csv, datetime as dt, os, sys
+import collections, csv, datetime as dt, os, time
 import requests
 from zoneinfo import ZoneInfo
 ET = ZoneInfo("America/New_York")
@@ -13,7 +13,12 @@ def get(path, p, sym=None):
     while True:
         q = dict(p, limit=10000)
         if tok: q["page_token"] = tok
-        j = requests.get(D + path, headers=H, params=q, timeout=60).json()
+        for _try in range(8):   # free plan: 200 calls a minute, so wait and ask again
+            time.sleep(0.31)
+            r = requests.get(D + path, headers=H, params=q, timeout=60)
+            if r.status_code == 200: break
+            time.sleep(10)
+        j = r.json()
         b = j.get("bars") or []
         out += (b.get(sym) or []) if isinstance(b, dict) else b
         tok = j.get("next_page_token")
@@ -42,7 +47,7 @@ for r in csv.DictReader(open("results/exit_rules_inputs.csv")):
     d0 = dt.date.fromisoformat(r["date"]); h, m = map(int, r["time_et"].split(":"))
     tg[(d0, r["contract"])].append((dt.datetime.combine(d0, dt.time(h, m), ET), r["stop_spy"], ""))
 cache = {}
-print("ROW,date,time,sym,side,qty,entry,actual_pct,live_pct,live_why,hold_pct,s50_pct,be100_pct,trail30_pct,tp100_pct,tp200_pct,trim_pct,peak_pct,otm,dtrend,ct,vs_open,vs_pdc,ema1450,m1h,m4h,adr_used,stop_known")
+print("ROW,date,time,sym,side,qty,entry,actual_pct,live_pct,live_why,hold_pct,s50_pct,be100_pct,trail30_pct,tp100_pct,tp200_pct,trim_pct,peak_pct,otm,dtrend,ct,vs_open,vs_pdc,ema1450,m1h,m4h,adr_used,stop_known,md")
 for p in csv.DictReader(open("results/peaks.csv")):
     if p["source"] != "penny" or not p["entry"] or not p["sold"]: continue
     day = dt.date.fromisoformat(p["date"]); hh, mm = map(int, p["time_et"].split(":"))
@@ -96,7 +101,7 @@ for p in csv.DictReader(open("results/peaks.csv")):
         if d == -1 and tday[i]["h"] > tday[i-1]["h"] and tday[i]["h"] >= tday[i+1]["h"]: irl = tday[i]["h"]; break
     ob = [dict(b, T=et(b["t"])) for b in get("/v1beta1/options/bars", {"symbols": sym, "timeframe": "1Min", "start": te.isoformat(), "end": dt.datetime.combine(day, dt.time(16, 0), ET).isoformat()}, sym)]
     ob = [b for b in ob if b["T"] > te]   # first full minute after the fill
-    if not ob: continue
+    if not ob: print('NOBARS', day, p['time_et'], sym); continue
     last = ([b for b in ob if b["T"].time() <= dt.time(15, 59)] or ob)[-1]["c"]
     out = {}
     # simple alternatives
@@ -153,4 +158,4 @@ for p in csv.DictReader(open("results/peaks.csv")):
     pc = lambda v: f"{(v / e - 1) * 100:.0f}"
     peak = max(b["h"] if b["h"] <= max(b["o"], b["c"]) * 2 else max(b["o"], b["c"]) for b in ob)
     otm = (k - px * (10.03 if spx else 1)) * d * (1 if spx else 10)
-    print(",".join(map(str, ["ROW", day, p["time_et"], sym, "C" if d == 1 else "P", q, e, pc(float(p["sold"])), pc(lv), why, pc(last), pc(walk("s50")), pc(walk("be100")), pc(walk("trail30")), pc(walk("tp100")), pc(walk("tp200")), pc(walk("trim")), pc(peak), f"{otm:.0f}", tr * d, int(ct), tod * d, 1 if (px - pdc) * d > 0 else -1, 1 if ema_ok else -1, m1 * d, m4 * d, f"{used:.2f}", int(stop is not None)])), flush=True)
+    print(",".join(map(str, ["ROW", day, p["time_et"], sym, "C" if d == 1 else "P", q, e, pc(float(p["sold"])), pc(lv), why, pc(last), pc(walk("s50")), pc(walk("be100")), pc(walk("trail30")), pc(walk("tp100")), pc(walk("tp200")), pc(walk("trim")), pc(peak), f"{otm:.0f}", tr * d, int(ct), tod * d, 1 if (px - pdc) * d > 0 else -1, 1 if ema_ok else -1, m1 * d, m4 * d, f"{used:.2f}", int(stop is not None), md * d])), flush=True)
