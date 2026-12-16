@@ -898,7 +898,7 @@ while True:
                 print(f"5m close {c5} past Belle's stop {SPY_STOP} ({t5})")
                 reason = "chart stop (5m close)"
                 break
-            if not AM_WITH and AM_IRL is not None and (c5 - AM_IRL) * DIR < 0:
+            if not AM_WITH and not SPX15 and AM_IRL is not None and (c5 - AM_IRL) * DIR < 0:   # Dec 16 (Titi): "we dont need this for spx" (the 10:50 6975C sold 0.90 on it, then 15.90 at 13:52). SPY keeps it
                 print(f"5m close {c5} back through the IRL {AM_IRL} ({t5})")
                 reason = "IRL (5m close)"
                 break
