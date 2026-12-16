@@ -13,18 +13,25 @@ A small team of trading bots for **SPX and SPY 0DTE options**. Some bots find th
 | | Bot | What she does | When (ET) |
 |---|---|---|---|
 | 🔔 | **Belle** | Reads the chart and sends the calls or puts alert. Also writes the morning, open and afternoon reads | alerts 10:00 to 15:57 |
-| 🫒 | **ORB bot** | Trades the 30 minute opening range: a break that holds, or a sweep that closes back inside. One trade a day | 10:00 to 12:30 |
-| 🕑 | **Ella EOD** | The 14:00 entry | 14:00 |
-| 🕒 | **Eden EOD** | The 15:00 entry | 15:00 |
-| 🕞 | **Esme EOD** | The 15:50 algo entry | 15:50 |
+| 🫒 | **Olive** | Watches the 30 minute opening range (ORH and ORL), logs every break, and hands the setup to ORB | 09:30 to 12:30 |
+| 🟠 | **ORB** | Works with Olive. Takes the trade when the range breaks and holds, or sweeps and closes back inside. One trade a day | 10:00 to 12:30 |
 | 🌿 | **Willow** | Watches for the afternoon stall break and enters on the pullback | 14:00 to 15:55 |
+
+**The EOD team**
+
+| | Bot | Her job | Entry (ET) |
+|---|---|---|---|
+| 🕑 | **Ella EOD** | The 2 PM trade: the first EOD entry, at the open of the 14:00 candle | 14:00 |
+| 🕒 | **Eden EOD** | The power hour trade, at the open of the 15:00 candle | 15:00 |
+| 🕞 | **Esme EOD** | The 15:50 algo trade: the last entry of the day, for the closing move | 15:50 |
 
 **Buy it and manage it**
 
 | | Bot | What she or he does | When (ET) |
 |---|---|---|---|
 | 🪙 | **Penny** | Paper buyer: 1 SPX and 3 SPY contracts on each alert | on each alert |
-| 🎯 | **Max** | Position manager. Owns the exits on Penny's trades: the stop, the trims, the re-entries | until 15:59 |
+| ⭐ | **Stella** | Penny's manager. Babysits every open trade: the fill, the chart stop, the emergency stop and the exit | until 15:59 |
+| 🎯 | **Max** | Works with Stella to get the MAX gains: the trims, the runner, the hold and the re-entries | until 15:59 |
 | 🌱 | **Sage** | Backup seller for afternoon trades | 15:59 |
 | 🦪 | **Pearl** | Live trader, 1 SPX contract, with her own tighter rules. **Off until switched on** | 10:00 to 11:30 and 13:30 to 15:55 |
 
@@ -45,13 +52,13 @@ A small team of trading bots for **SPX and SPY 0DTE options**. Some bots find th
 ```mermaid
 flowchart LR
     TV["📈 TradingView<br/>Belle's alerts"] --> R["⚡ Relay<br/>(Vercel)"]
-    VC["⏰ Vercel clock"] --> O["🫒 ORB bot<br/>🕑 Ella, Eden, Esme<br/>🌿 Willow"]
+    VC["⏰ Vercel clock"] --> O["🫒 Olive + 🟠 ORB<br/>🕑 Ella, Eden, Esme<br/>🌿 Willow"]
     R --> D["💬 Discord"]
     R --> P["🪙 Penny<br/>paper buy"]
     R --> PL["🦪 Pearl<br/>live buy (when on)"]
     R --> SH["🐦‍⬛ Raven<br/>skipped alerts"]
     O --> P
-    P --> M["🎯 Max<br/>manages the trade"]
+    P --> M["⭐ Stella + 🎯 Max<br/>manage the trade"]
     M --> D
     M --> A["🏦 Alpaca<br/>paper orders"]
     SG["🌱 Sage<br/>15:59 backup"] --> A
@@ -70,7 +77,7 @@ Updated Dec 15, 2026. Times are ET (CT is one hour earlier).
 |---|---|
 | **Belle, morning** (to 12:30) | Every alert is taken. After 2 Belle trades in a row close red, she stops until 12:30 |
 | **Belle, afternoon** (after 12:30) | 2 trades at most, at least 30 minutes apart. From 13:30 the 5m 14 EMA must be past the 50 in the trade's direction, with no entries at :20 to :29 or :50 to :59 |
-| **ORB bot** | Two 15m closes outside the 09:30 to 10:00 range = trade with the break. A 15m sweep that closes back inside = trade the reversal |
+| **Olive + ORB** | Two 15m closes outside the 09:30 to 10:00 range = trade with the break. A 15m sweep that closes back inside = trade the reversal |
 | **Ella and Eden** | Follow the direction of Belle's last trade today. If there is none: calls in discount, puts in premium |
 | **Esme** | Same, but with no Belle trade she goes against the last liquidity sweep |
 | **Willow** | 60 minute range of 15 points or less at the day's high or low, a 5m break, then the 0.62 to 0.79 pullback. Skips if Penny already holds a trade |
@@ -80,13 +87,13 @@ Updated Dec 15, 2026. Times are ET (CT is one hour earlier).
 | | SPX (1 contract) | SPY (3 contracts) |
 |---|---|---|
 | **Belle** | Her strike, moved further out until it costs $200 or less | Her strike, $0.60 or less each |
-| **ORB bot** | $70 to $250 | $0.19 to $0.60 |
+| **ORB** | $70 to $250 | $0.19 to $0.60 |
 | **Ella, Eden, Esme** | $100 to $200 | $0.19 to $0.60 |
 | **Willow** | $150 to $250 | $0.60 or less |
 
 No new SPY from Belle after 15:30.
 
-### Exits (Max)
+### Exits (Stella and Max)
 
 | Trade | Exit |
 |---|---|
@@ -113,7 +120,7 @@ Every bot writes plain CSV files you can open in any spreadsheet:
 |---|---|
 | `results/nora_trades.csv` | every Penny trade: entry, exit and profit or loss |
 | `results/peaks.csv` | Raven: how far every contract ran after the entry |
-| `results/or_breaks.csv` | ORB bot: size and volume of every opening range break |
+| `results/or_breaks.csv` | Olive: size and volume of every opening range break |
 | `results/shadow_scores.csv` | Raven: what the skipped alerts would have done |
 | `results/pearl_trades.csv` | Pearl's live trades |
 | `results/bot_health.csv` | Nora's check that every bot started on time |
