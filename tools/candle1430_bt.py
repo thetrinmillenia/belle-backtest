@@ -43,8 +43,8 @@ def pats(B):
         if abs(t2) == 2 and (t1 in (1, 3) or (abs(t1) == 2 and t1 == -t2)) and sg(c["c"] - c["o"]) == sg(t2): x["strat"] = sg(t2)
         P[c["T"] + dt.timedelta(minutes=5)] = x
     return P
-ENT = ((14, 30), (14, 35), (14, 40), (14, 45), (15, 0))
-print("ROW,date,slot,side,c1400,c1430_5,c1430_10,c1430_15,c1430_30,ema,vsopen,hold,tp100,lock,engulf,pin,star,strat,anypat,peak,cost")
+ENT = ((14, 30), (15, 0), (15, 49))
+print("ROW,date,slot,side,c1400,c1430_5,c1430_10,c1430_15,c1430_30,ema,vsopen,hold,tp100,lock,engulf,pin,star,strat,anypat,peak,cost,at58,at59,at60")
 for day in sorted(by)[11:]:
     B = by[day]
     if len(B) < 78: continue
@@ -52,7 +52,7 @@ for day in sorted(by)[11:]:
     if 870 not in I or 895 not in I: continue
     picks = []
     for h, m in ENT:
-        k = h * 60 + m; px = I[k - 5]["c"]; k0 = round(px * 10.03 / 5) * 5
+        k = h * 60 + m; px = I[k // 5 * 5 - 5]["c"]; k0 = round(px * 10.03 / 5) * 5
         syms = [f"SPXW{day:%y%m%d}{cp}{int((k0 + s * i * 5) * 1000):08d}" for cp, s in (("C", 1), ("P", -1)) for i in range(-4, 27)]
         best = {}
         for s, b in get("/v1beta1/options/bars", {"symbols": ",".join(syms), "timeframe": "1Min", "start": at(h, m).isoformat(), "end": (at(h, m) + dt.timedelta(minutes=1)).isoformat()}, True).items():
@@ -66,7 +66,9 @@ for day in sorted(by)[11:]:
         d = 1 if cp == "C" else -1; k = h * 60 + m; o = [dict(b, T=et(b["t"])) for b in O.get(s, [])]; o = [b for b in o if b["T"] >= at(h, m) and b["T"].time() <= dt.time(15, 59)]
         if not o: continue
         hi = lambda b: b["h"] if b["h"] <= max(b["o"], b["c"]) * 2 else max(b["o"], b["c"])
-        last = o[-1]["c"]
+        px_at = lambda mm: ([b for b in o if b["T"].time() <= dt.time(15, mm)] or o)[-1]["c"]   # 1m bar close = the next minute's start
+        z58, z59, z60 = px_at(57), px_at(58), px_at(59)
+        o = [b for b in o if b["T"].time() <= dt.time(15, 58)] or o; last = z59
         def ex(names):
             """after +100%, out at the first 5m pattern against the trade"""
             on = False
@@ -82,5 +84,5 @@ for day in sorted(by)[11:]:
             return last
         kn = lambda z, a, b_: d * cd(a, b_) if k >= z else ""
         pc = lambda v: f"{(v / e - 1) * 100:.0f}"
-        print(",".join(map(str, ["ROW", day, f"{h}:{m:02d}", cp, d * cd(840, 865), kn(875, 870, 870), kn(880, 870, 875), kn(885, 870, 880), kn(900, 870, 895), sg(d * I[k - 5]["f"]), sg(d * (I[k - 5]["c"] - B[0]["o"])),
-              pc(last), pc(2 * e if any(hi(b) >= 2 * e for b in o) else last), pc(lock()), pc(ex(["engulf"])), pc(ex(["pin"])), pc(ex(["star"])), pc(ex(["strat"])), pc(ex(["engulf", "pin", "star"])), pc(max(map(hi, o))), f"{e:.2f}"])), flush=True)
+        print(",".join(map(str, ["ROW", day, f"{h}:{m:02d}", cp, d * cd(840, 865), kn(875, 870, 870), kn(880, 870, 875), kn(885, 870, 880), kn(900, 870, 895), sg(d * I[k // 5 * 5 - 5]["f"]), sg(d * (I[k // 5 * 5 - 5]["c"] - B[0]["o"])),
+              pc(last), pc(2 * e if any(hi(b) >= 2 * e for b in o) else last), pc(lock()), pc(ex(["engulf"])), pc(ex(["pin"])), pc(ex(["star"])), pc(ex(["strat"])), pc(ex(["engulf", "pin", "star"])), pc(max(map(hi, o))), f"{e:.2f}", pc(z58), pc(z59), pc(z60)])), flush=True)
