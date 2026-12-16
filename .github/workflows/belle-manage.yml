@@ -1,4 +1,4 @@
-name: Penny manage
+name: Max (position manager)
 
 # Started by the Penny relay (Vercel) right after each paper entry. Posts updates and manages the exit.
 on:

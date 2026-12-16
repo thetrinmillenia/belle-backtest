@@ -18,6 +18,7 @@ import datetime as dt
 import math
 import os
 import sys
+import time
 from zoneinfo import ZoneInfo
 
 import requests
@@ -166,7 +167,61 @@ def levels(root, day):
             "net_gex_m": round(tot / 1e6, 1), "contracts": len(used)}
 
 
+def post_text(lv, ratio):
+    """Dec 15 night (Titi, approved): GEX READ at 09:30 ET to #belle-reports, SPY only for now, a blank line between lines."""
+    f = lambda v: f"{v:g}" if v != "" else "-"
+    hvl = lv["hvl"]
+    neg = "negative" in lv["regime"]
+    out = [f"GEX READ 09:30 ET (08:30 CT) · GEX Dash",
+           f"SPY {lv['spot']:.2f} | SPX ~{lv['spot'] * ratio:,.0f}",
+           f"HVL (flip): {hvl:.2f} (SPX ~{hvl * ratio:,.0f})" if hvl != "" else "HVL (flip): none near price",
+           "Regime: NEGATIVE gamma (below the flip): moves speed up" if neg else "Regime: POSITIVE gamma (above the flip): moves slow down and pin",
+           f"Call walls: {f(lv['C1'])} · {f(lv['C2'])} · {f(lv['C3'])}",
+           f"Put walls: {f(lv['P1'])} · {f(lv['P2'])} · {f(lv['P3'])}"]
+    if hvl != "":
+        out += [f"Above {hvl:.2f}: pin and grind toward {f(lv['C1'])} / {f(lv['C2'])}",
+                f"Below {hvl:.2f}: fast moves, targets {f(lv['P1'])} then {f(lv['P2'])}"]
+    return "\n\n".join(out)
+
+
+def post(text):
+    hook = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
+    if not hook:
+        print("no webhook, not posted")
+        return
+    r = requests.post(hook, json={"content": text[:1900], "allowed_mentions": {"parse": []}}, timeout=15)
+    print("discord", r.status_code)
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "--post":   # daily: log, wait for 09:30 ET, post SPY
+        day = dt.datetime.now(ET).date()
+        lv = levels("SPY", day)
+        print(lv)
+        new = not os.path.exists(LOG)
+        with open(LOG, "a", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(lv.keys()))
+            if new:
+                w.writeheader()
+            w.writerow(lv)
+        try:
+            from penny_common import spx_ratio
+            ratio = spx_ratio(day)
+        except Exception:
+            ratio = 10.03
+        txt = post_text(lv, ratio)
+        print(txt)
+        if lv["contracts"] == 0:
+            print("no option data, not posted")
+            sys.exit(0)
+        while dt.datetime.now(ET).time() < dt.time(9, 30):
+            time.sleep(5)
+        if dt.datetime.now(ET).time() <= dt.time(10, 30):
+            post(txt)
+        else:
+            print("after 10:30 ET, not posted")
+        sys.exit(0)
+
     day = dt.date.fromisoformat(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1] else dt.datetime.now(ET).date()
     roots = (sys.argv[2] if len(sys.argv) > 2 else "SPY,QQQ").split(",")
     out = []

@@ -120,8 +120,8 @@ def draft_entry(bot, side, k, lim, stop_spx, t1_spx, why, m_entry):
     m = lambda v: "$" + f"{v:.2f}".lstrip("0") if v < 1 else f"${v:.2f}"
     over = "over" if side == "PUTS" else "under"
     # Dec 15 (Titi, approved): EOD is a lotto. No stop line, held to the close
-    msg = (f"$SPX\n${k} {side}\nEXPIRATION {day.month}/{day.day}/{day.year}\n{m(lim)} Entry\n@everyone\n\n"
-           f"EOD LOTTO: small size, only money you're OK losing. No stop, held to the close.\n• Target: SPX {t1_spx:,.2f}")
+    msg = (f"$SPX\n\n${k} {side}\n\nEXPIRATION {day.month}/{day.day}/{day.year}\n\n{m(lim)} Entry\n\n@everyone\n\n"
+           f"EOD LOTTO: small size, only money you're OK losing. No stop, held to the close.\n\n• Target: SPX {t1_spx:,.2f}")
     print(msg)
     if DRAFT and not REPLAY:
         try:

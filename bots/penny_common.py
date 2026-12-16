@@ -330,10 +330,10 @@ def exit_text(head, entry, exitp, why, note="", side=""):
     pct = (exitp / entry - 1) * 100
     k = " ".join(str(head).split()[:2])
     if pct <= -5:
-        t = f"STOPPED OUT · {k} @ {_money(exitp)}, {pct:+.0f}%\nThat is why we size small."
+        t = f"STOPPED OUT · {k} @ {_money(exitp)}, {pct:+.0f}%\n\nThat is why we size small."
     else:
         t = f"ALL OUT · {k} @ {_money(exitp)}, {pct:+.0f}%"
-    return f"{t}\nWhy: {why}" + (f"\n{note}" if note else "") + "\n@everyone"
+    return f"{t}\n\nWhy: {why}" + (f"\n\n{note}" if note else "") + "\n\n@everyone"   # Dec 15 night: blank line between lines
 
 
 PROGRESS_MS = (20, 50, 80, 100, 150, 200) + tuple(range(300, 5001, 100))   # Dec 15 (Titi, approved): +20/50/80/100/150/200, then every whole 100%
@@ -341,4 +341,4 @@ PROGRESS_MS = (20, 50, 80, 100, 150, 200) + tuple(range(300, 5001, 100))   # Dec
 
 def progress_text(sym, side, px, k):
     """Dec 14 (Titi, approved): SPX 7030P $4.20 / UP +100% ☢️ (contract first, no time)."""
-    return f"{contract_name(sym)} {_money(px)}\nUP +{k}% {'☢️' if k >= 100 else '🔥'}\n@everyone"
+    return f"{contract_name(sym)} {_money(px)}\n\nUP +{k}% {'☢️' if k >= 100 else '🔥'}\n\n@everyone"

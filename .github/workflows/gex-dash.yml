@@ -1,7 +1,7 @@
-name: GEX Dash levels (logs only, no Discord post)
+name: GEX Dash read (09:30 ET post to #belle-reports, SPY)
 on:
   schedule:
-    - cron: "5 14 * * 1-5"   # 09:05 ET in winter (08:05 CT). Logs the day's levels to results/gex_log.csv
+    - cron: "5 14 * * 1-5"   # 09:05 ET in winter (08:05 CT): logs the levels, waits, posts at 09:30 ET (Titi, approved Dec 15)
   workflow_dispatch:
     inputs:
       days:
@@ -12,6 +12,7 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -21,11 +22,12 @@ jobs:
       - name: levels (Titi, Dec 15)
         run: |
           days="${{ inputs.days }}"
-          if [ -z "$days" ]; then python bots/gex_dash.py "" SPY,QQQ; else for d in $days; do python bots/gex_dash.py $d SPY,QQQ; done; fi
+          if [ -z "$days" ]; then python bots/gex_dash.py --post; else for d in $days; do python bots/gex_dash.py $d SPY,QQQ; done; fi
           cat results/gex_log.csv
         env:
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
       - name: save the log
         run: |
           git config user.name "gex-dash"

@@ -1,4 +1,8 @@
-"""PENNY trade manager (Alpaca PAPER account only).
+"""MAX, the position manager (Titi, Dec 15 2026: "he manages positions for MAX gains"). Alpaca PAPER account only.
+Max owns every exit on Penny's positions (Sage only backs up the 15:59 sale). Current rules: the MORNING RULES and
+EOD LOTTO blocks below; the notes that follow are history.
+
+Was: PENNY trade manager.
 
 Started by the Penny relay after each entry (one run per contract). It waits for the fill, then:
   - step stop (Titi, Oct 20): +20% raises the stop to -20%, +40% moves it to breakeven
@@ -619,9 +623,9 @@ def close5():
         return None, None
 # Dec 15 night (Titi): morning exit overhaul. Every morning trade (before 13:30 ET) with a Belle chart stop.
 # Sells only on the chart (a 5m SPY candle CLOSING past Belle's stop), never on an option-price breakeven.
-# WITH the daily trend: the ADR level sells all (only if the day had not used its full ADR at the entry); a trade at
-#   +100% that makes no new high for 10 minutes sells (stall); past +200% the stall rule is off, the stop locks +100%
-#   and it rides to the ADR level, the chart stop or 15:59.
+# WITH the daily trend: SPX: the ADR level sells all (only if the day had not used its full ADR at the entry); +100%
+#   that makes no new high for 10 minutes sells (stall); past +200% no stall, no lock: chart stop, -70% or 15:59.
+#   SPY: sells 1 at +50% and 1 at +100%; the runner only on the chart stop, -70% or 15:59 (Titi: "always keep this").
 # AGAINST the trend (CT): a 5m close back through the IRL (last 5m swing low for calls / high for puts before the
 #   entry) sells; step table on the contract: +10% stop to breakeven, +20% stop +10%, +30% +20%, +40% +30%, +50% sell.
 # The -70% emergency stop stays. Replaces the target hold, the sweep hold and the older morning stops.
@@ -762,7 +766,8 @@ while True:
             if peak >= entry * (1 + _k / 100) and f"p{_k}" not in said:
                 said.add(f"p{_k}")
                 trade_post(SYM, progress_text(SYM, SIDE, entry * (1 + _k / 100), _k))
-    if AM:   # Dec 15 night (Titi): morning rules, see the setup above
+    if AM:   # MAX (Titi, Dec 15 night): morning rules, see the setup above
+        _spy3 = SYM.startswith("SPY") and QTY >= 2 and AM_WITH   # SPY: sell 1 at +50%, 1 at +100%, the runner rides
         if spy and AM_HI is not None:
             AM_HI, AM_LO = max(AM_HI, spy), min(AM_LO, spy)
         c5, t5 = close5()
@@ -776,16 +781,30 @@ while True:
                 print(f"5m close {c5} back through the IRL {AM_IRL} ({t5})")
                 reason = "IRL (5m close)"
                 break
-        if AM_WITH and AM_ADR_ON and spy and ((DIR == 1 and spy >= AM_LO + AM_ADR) or (DIR == -1 and spy <= AM_HI - AM_ADR)):
+        if AM_WITH and not _spy3 and AM_ADR_ON and spy and ((DIR == 1 and spy >= AM_LO + AM_ADR) or (DIR == -1 and spy <= AM_HI - AM_ADR)):
             reason = "ADR level"
             break
         if bid and bid > AM_BEST:
             AM_BEST, AM_BEST_T = bid, time.time()
-        st = entry * 0.30   # -70% emergency stop
-        if AM_WITH:
-            if AM_BEST >= entry * 3.0:
-                st = max(st, entry * 2.0)   # past +200%: never below +100%
-            elif AM_BEST >= entry * 2.0 and time.time() - AM_BEST_T >= 600:
+        st = entry * 0.30   # -70% emergency stop (kept for learning)
+        if _spy3:
+            # Dec 15 night (Titi): "always keep this" — SPY sells 1 at +50% and 1 at +100%; the runner's stop is as long as
+            # possible: only Belle's chart stop (5m close), the -70% emergency stop or 15:59
+            _held = time.time() - T_FILL < HOLD_SECS and peak < entry * 2.0
+            for _lvl, _n in ((1.5, 1), (2.0, 2)):
+                if bid and bid >= entry * _lvl and not _held and left >= 2 and (QTY - left) < _n:
+                    px = sell(1)
+                    if px:
+                        banked.append((px, 1))
+                        left -= 1
+                        STOP_ID, STOP_PX = None, 0.0
+                        _t = f"TRIMMING 🚨 · {contract_name(SYM)}\n\n{QTY - left}/{QTY} SOLD @ {money(px)}\n\n{left} left, {'they ride' if left > 1 else 'the last one rides'}\n\n@everyone"
+                        draft(_t)
+                        trade_post(SYM, _t)
+        elif AM_WITH:
+            # Dec 15 night (Titi): 0DTE, hold to the close until the chart stop breaks. A +100% that stalls 10 min still sells
+            # (asked Dec 15); past +200% the stall rule is off and there is no lock: chart stop, emergency stop or 15:59.
+            if entry * 2.0 <= AM_BEST < entry * 3.0 and time.time() - AM_BEST_T >= 600:
                 reason = "+100% stall (10 min, no new high)"
                 break
         else:
@@ -796,8 +815,6 @@ while True:
                 if AM_BEST >= entry * _stp:
                     st = max(st, entry * _keep)
                     break
-        if peak >= entry * 16.0:   # Nov 25 (Titi): past +1,500% the stop never goes under +1,000%
-            st = max(st, entry * 11.0)
         sp = tick_dn(st)
         if STOP_ID is None and left > 0 and sp > 0:
             STOP_ID, STOP_PX = place_stop(left, sp), sp
@@ -806,7 +823,7 @@ while True:
                 reason = "EXIT"
                 break
         if bid and st >= entry and bid <= st:
-            reason = "step stop" if not AM_WITH else "+100% lock"
+            reason = "step stop"
             break
         time.sleep(5)
         continue
@@ -1072,7 +1089,7 @@ _RE_N = int((_re.search(r" RE(\d)", LABEL) or [None, "0"])[1])
 _RE_OK = reason in ("+100% stall (10 min, no new high)", "step stop", "+100% lock", "+50% (against the trend)", "IRL (5m close)") or (
     reason == "EXIT" and STOP_PX and STOP_PX >= entry - 1e-9)
 if AM and exitp is not None and _RE_OK and _RE_N < 2 and SPY_STOP:
-    from penny_common import pick as _pick, buy as _buy, tick as _tick, dispatch as _dispatch  # noqa: E402
+    from penny_common import pick as _pick, buy as _buy, tick as _tick, dispatch as _dispatch, quotes as _quotes  # noqa: E402
     print(f"re-entry watch #{_RE_N + 1}: 5m tag of the 13/50 EMA, stop SPY {SPY_STOP}")
     _seen = None
     while now().hour * 60 + now().minute < 945:
@@ -1104,7 +1121,11 @@ if AM and exitp is not None and _RE_OK and _RE_N < 2 and SPY_STOP:
                 _late = now().hour * 60 + now().minute >= 810
                 _lo, _hi = (0.19, 0.60) if _root == "SPY" else ((1.00, 2.00) if _late else (0.70, 2.50))
                 _px = _b["c"] * SPX_R if _root == "SPXW" else _b["c"]
-                _c = _pick(now().date(), _root, SYM[-9], _px, _lo, _hi, 5 if _root == "SPXW" else 1)
+                # Dec 15 night (Titi): "same contracts same pricing": the same contract again, same quantity, while its
+                # price is in Penny's band; otherwise Penny's strike rule inside the same band
+                _a = ((_quotes([SYM]) or {}).get(SYM) or {}).get("ap")
+                _c = {"sym": SYM, "k": float(SYM[-8:]) / 1000, "ask": _a} if _a and _lo <= _a <= _hi else \
+                    _pick(now().date(), _root, SYM[-9], _px, _lo, _hi, 5 if _root == "SPXW" else 1)
                 if not _c:
                     print("re-entry: nothing in the price band, still watching")
                     time.sleep(30)
@@ -1116,11 +1137,12 @@ if AM and exitp is not None and _RE_OK and _RE_N < 2 and SPY_STOP:
                     _lab = f"{_base.split(' ')[0]} {_c['k']:g}{SYM[-9]}" + (" ORB" if " ORB" in _base else "") + f" RE{_RE_N + 1}" + (" CT" if CT else "")
                     _why = f"Re-entry {_RE_N + 1}: 5m tag of the {_tag} EMA, Belle's stop SPY {SPY_STOP:.2f} not hit"
                     trade_post(_c["sym"], "\n\n".join([
-                        f"${'SPX' if _root == 'SPXW' else 'SPY'}\n${_c['k']:g} {SIDE_W}\nEXPIRATION {now().month}/{now().day}/{now().year}\n{money(_lim)} Entry (re-entry {_RE_N + 1})\n@everyone",
-                        f"• {_why}\n• Stop: SPY {'under' if DIR == 1 else 'over'} {SPY_STOP:.2f}" + (f"\n• Target 1: SPY {SPY_T1:.2f}" if SPY_T1 else ""),
+                        f"RE-ENTRY {_RE_N + 1}", f"${'SPX' if _root == 'SPXW' else 'SPY'}", f"${_c['k']:g} {SIDE_W}",
+                        f"EXPIRATION {now().month}/{now().day}/{now().year}", f"{money(_lim)} Entry", "@everyone",
+                        f"• {_why}", f"• Stop: SPY {'under' if DIR == 1 else 'over'} {SPY_STOP:.2f}"] + ([f"• Target 1: SPY {SPY_T1:.2f}"] if SPY_T1 else []) + [
                         "EOD LOTTO: small size, only money you're OK losing. No stop, held to the close." if _late else
                         ("Against the trend: quick profit. Stop to breakeven at +10%, out at +50%." if CT else
-                         "With the trend: hold. Out on a 5m close past the stop or at the ADR level. If +100% stalls for 10 min, take it.")]))
+                         ("With the trend: sell 1 at +50% and 1 at +100%. The runner holds to the close or the chart stop." if _root == "SPY" else "With the trend: hold to the close. Out on a 5m close past the stop, at the ADR level, or if +100% stalls for 10 min."))]))
                     _dispatch("re", _oid, _c["sym"], _lab, SIDE_W, SPY_STOP, SPY_T1 or 0.0, _why,
                               SPY_T2 if SPY_T3 else None, SPY_T3 if SPY_T3 else None)
                     print("re-entry bought:", _lab, _lim)

@@ -502,12 +502,11 @@ export default async function handler(req, res) {
       const eod = mins >= 810;
       const plan = eod ? "EOD LOTTO: small size, only money you're OK losing. No stop, held to the close."
         : ctr ? 'Against the trend: quick profit. Stop to breakeven at +10%, out at +50%.'
-        : 'With the trend: hold. Out on a 5m close past the stop or at the ADR level. If +100% stalls for 10 min, take it.';
-      return [
-        `$${root}\n$${k} ${side}\nEXPIRATION ${t.m}/${t.d}/${t.y}\n${p ? m(p.lim) + ' Entry' : `No fill${why(root)}`}\n@everyone`,
-        [a.why ? `• ${a.why}` : null, eod ? null : `• Stop: ${root} ${over} ${n2(stopV)}`, t1V ? `• Target 1: ${root} ${n2(t1V)}` : null, t2V ? `• Target 2: ${root} ${n2(t2V)}` : null].filter(Boolean).join('\n'),
-        plan
-      ];
+        : root === 'SPY' ? 'With the trend: sell 1 at +50% and 1 at +100%. The runner holds to the close or the chart stop.' : 'With the trend: hold to the close. Out on a 5m close past the stop, at the ADR level, or if +100% stalls for 10 min.';
+      // Dec 15 night (Titi): a blank line between every line of the new posts
+      return [`$${root}`, `$${k} ${side}`, `EXPIRATION ${t.m}/${t.d}/${t.y}`, p ? m(p.lim) + ' Entry' : `No fill${why(root)}`, '@everyone',
+        a.why ? `• ${a.why}` : null, eod ? null : `• Stop: ${root} ${over} ${n2(stopV)}`, t1V ? `• Target 1: ${root} ${n2(t1V)}` : null, t2V ? `• Target 2: ${root} ${n2(t2V)}` : null,
+        plan].filter(Boolean);
     };
     // Dec 9 (Titi): an EOD hold posts nothing to Discord (too many messages). Raven still logs it.
     // Dec 9 (Titi): from 13:30 ET an alert that buys nothing (EOD hold, already holding, chop, ...) posts nothing to Discord. Raven still logs it.
@@ -528,7 +527,7 @@ export default async function handler(req, res) {
           `$SPY\n$${k} ${side}\nEXPIRATION ${t.m}/${t.d}/${t.y}\n${m(p.lim)} Entry\n@everyone`,
           [a.why ? `• ${a.why}` : null, `• Stop: SPY ${cp === 'C' ? 'under' : 'over'} ${n2(a.spyStop)}`, `• Target 1: SPY ${n2(a.spyT1)}`].filter(Boolean).join('\n'),
           `Strike lesson:\n• ${ks[0]}${cp} ${ask(0)}: closer, costs more, moves faster\n• ${ks[1]}${cp} ${ask(1)}: my pick\n• ${ks[2]}${cp} ${ask(2)}: cheaper, needs a bigger move`,
-          ctr ? 'Plan: against the trend, quick profit. Stop to breakeven at +10%, out at +50%.' : 'Plan: with the trend, hold. Out on a 5m close past the stop or at the ADR level. If +100% stalls for 10 min, take it.'
+          ctr ? 'Plan: against the trend, quick profit. Stop to breakeven at +10%, out at +50%.' : 'Plan: sell 1 at +50% and 1 at +100%. The runner holds to the close or the chart stop.'
         ].join('\n\n');
         await fetch(process.env.STUDENT_WEBHOOK_URL.trim(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: msg.slice(0, 1900), allowed_mentions: { parse: [] } }) });
       } catch (e) { }
@@ -545,7 +544,7 @@ export default async function handler(req, res) {
         const msg = [
           `$SPX\n$${k} ${side}\nEXPIRATION ${t.m}/${t.d}/${t.y}\n${p ? m(p.lim) + ' Entry' : 'Entry: no quote yet'}${p && p.outside ? `\nOutside my $${EOD_MIN} to $${EOD_MAX} range, size carefully` : ''}\n@everyone`,
           // Dec 15 (Titi, approved): EOD is a lotto. No stop, held to the close
-          `EOD LOTTO: small size, only money you're OK losing. No stop, held to the close.\n• Target: SPX ${n2(a.spxT1)}`
+          `EOD LOTTO: small size, only money you're OK losing. No stop, held to the close.\n\n• Target: SPX ${n2(a.spxT1)}`
         ].join('\n\n');
         await fetch(process.env.STUDENT_WEBHOOK_URL.trim(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: msg.slice(0, 1900), allowed_mentions: { parse: [] } }) });
       } catch (e) { }
