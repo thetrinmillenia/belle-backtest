@@ -915,10 +915,12 @@ while True:
         time.sleep(5)
         continue
     if MAX_EOD and bid:   # MAX at EOD (Titi, Dec 15 night), see the setup above
-        # Dec 15 night (Titi): "a goal of 800% minimum after reaching 1000%"
-        if peak >= entry * 11.0 and bid <= entry * 9.0:
-            reason = "+800% locked in after +1,000%"
-            break
+        # Dec 15 night (Titi): "exit near 1000% depending on ... how far OTM we are. once ITM it is easier to hold". No lock.
+        if bid >= entry * 11.0 and spy:
+            _k = int(SYM[-8:]) / 1000
+            if ((spy * SPX_R if SYM.startswith("SPXW") else spy) - _k) * DIR <= 0:
+                reason = "+1,000% taken"
+                break
         if MAX_1330 and SYM.startswith("SPXW") and bid >= entry * 2.0:
             reason = "+100% taken"
             break

@@ -107,7 +107,7 @@ After 14:40 every bot trades SPX only.
 | **Every morning trade** | Emergency stop at -70% |
 | **EOD SPY** (from 13:30) | No stop. Sell 1 at +50% and 1 at +100%. The runner sells at the next gamma wall or the flip, or on a 5m engulfing candle against the trade. If not, 15:59 |
 | **EOD SPX, entered 13:30 to 13:59** | No stop. Out at +100%. If it never gets there, 15:59 |
-| **EOD SPX, entered from 14:00** | The lotto: no stop, rides to 15:59. Once it reaches +1,000%, it sells if it falls back to +800%. Small size only |
+| **EOD SPX, entered from 14:00** | The lotto: no stop, rides to 15:59. At +1,000% it sells if the contract is still OTM; if it is ITM it keeps riding. Small size only |
 | **Re-entry** | Morning trades sold for profit or at breakeven: buy again when a 5m candle tags the 13 or 50 EMA and closes back with the trade. 2 at most, none after 15:45, none once the chart stop breaks |
 
 Morning means entered before 13:30.
@@ -124,7 +124,7 @@ Morning means entered before 13:30.
 2. **The 15:50 trade goes the same way as the 13:30 alert.** Harper scores this every day.
 3. **In the morning, trust Target 1.**
 4. **Direction first.** An EOD lotto only pays when the bias is right.
-5. **Once a contract reaches +1,000%, keep at least +800%.** The goal is 500% or more on average from the big runners.
+5. **Near +1,000%, take it if the contract is still OTM.** Once it is ITM it is easier to hold. The goal is 500% or more on average from the big runners.
 6. **Reversal candles end a winner:** engulfing, morning and evening star, and pin bars, with the Strat as confirmation.
 
 ---
@@ -286,7 +286,7 @@ The 10 things each bot always remembers. Press a name to open it. Times are ET.
 4. ADR: how far the day normally runs
 5. EOD SPY: sell 1 at +50% and 1 at +100%
 6. EOD SPY runner: sell at the next gamma wall or the flip, or on a 5m engulfing candle against the trade
-7. EOD SPX: a 13:30 entry sells at +100%, a later one rides. Past +1,000%, never give back below +800%
+7. EOD SPX: a 13:30 entry sells at +100%, a later one rides. At +1,000%, sell if OTM, hold if ITM
 8. Morning SPY with the trend: sell 1 at +50% and 1 at +100%, let 1 run
 9. Morning SPX with the trend: sell at the ADR level, or when +100% stalls for 10 minutes
 10. There is always another trade: morning re-entry only on a 13 or 50 EMA tag, 2 at most
