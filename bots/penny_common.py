@@ -165,6 +165,8 @@ def dispatch(bot, order_id, sym, label, side, spy_stop, spy_t1, why, spy_t2=None
         return
     inputs = {"order_id": order_id, "symbol": sym, "label": label, "side": side,
               "spy_stop": f"{spy_stop:.2f}", "spy_t1": f"{spy_t1:.2f}", "why": why[:200]}
+    if spy_t2 and not spy_t3:   # Dec 15 night: Target 2 for the hit posts
+        inputs["spy_t2"] = f"{spy_t2:.2f}"
     if spy_t3:
         inputs.update({"spy_t2": f"{spy_t2:.2f}", "spy_t3": f"{spy_t3:.2f}"})
     r = _start("belle-manage.yml", inputs)
@@ -324,21 +326,36 @@ def _money(v):
     return "$" + f"{v:.2f}".lstrip("0") if v < 1 else f"${v:.2f}"
 
 
-def exit_text(head, entry, exitp, why, note="", side=""):
-    """Dec 14 (Titi, approved): ALL OUT · SPX 7030P @ $8.40, +300% / Why: ... No entry time, no extra tag line.
-    head starts with the contract (SPX 7030P ...)."""
+def exit_text(head, entry, exitp, why, eod=False, avg=False):
+    """Dec 15 night (Titi, approved): the ALL OUT post, one idea per line with a blank line between.
+    head starts with the contract (SPX 6910P ...). avg=True when part of it was sold earlier."""
     pct = (exitp / entry - 1) * 100
     k = " ".join(str(head).split()[:2])
-    if pct <= -5:
-        t = f"STOPPED OUT · {k} @ {_money(exitp)}, {pct:+.0f}%\n\nThat is why we size small."
+    closed, at = "out by the close" in why, f"{now():%H:%M}"   # Titi: we hold to 15:59, not to the close
+    w = why[:1].upper() + why[1:]
+    if pct > 0:
+        last = (f"Held to {at} ET. That is the EOD lotto." if eod else f"Held to {at} ET.") if closed else f"{w}."
+        rows = ["ALL OUT 💰", f"{k} @ {_money(exitp)}{' avg' if avg else ''}", f"UP +{pct:,.0f}% from {_money(entry)}", last]
     else:
-        t = f"ALL OUT · {k} @ {_money(exitp)}, {pct:+.0f}%"
-    return f"{t}\n\nWhy: {why}" + (f"\n\n{note}" if note else "") + "\n\n@everyone"   # Dec 15 night: blank line between lines
+        last = f"Out at {at} ET" if closed else w
+        rows = ["ALL OUT", f"{k} @ {_money(exitp)}{' avg' if avg else ''}", f"{pct:,.0f}% from {_money(entry)}", f"{last}. Small size, next trade."]
+    return "\n\n".join(rows + ["@everyone"])
 
 
 PROGRESS_MS = (20, 50, 80, 100, 150, 200) + tuple(range(300, 5001, 100))   # Dec 15 (Titi, approved): +20/50/80/100/150/200, then every whole 100%
 
 
 def progress_text(sym, side, px, k):
-    """Dec 14 (Titi, approved): SPX 7030P $4.20 / UP +100% ☢️ (contract first, no time)."""
-    return f"{contract_name(sym)} {_money(px)}\n\nUP +{k}% {'☢️' if k >= 100 else '🔥'}\n\n@everyone"
+    """Dec 15 night (Titi): $3.46 HERE ON SPX PUTS / UP +123% ☢️ / @everyone, then a blank line and the contract with its price."""
+    c = contract_name(sym)
+    w = side if side in ("CALLS", "PUTS") else ("CALLS" if c.endswith("C") else "PUTS")
+    return f"{_money(px)} HERE ON {c.split()[0]} {w}\nUP +{k:.0f}% {'☢️' if k >= 100 else '🔥'}\n@everyone\n\n{c} {_money(px)}"
+
+
+LOTTO = "EOD LOTTO: small size, only money you're OK losing. No stop."   # Dec 15 night (Titi): the one EOD line, used everywhere
+
+
+def entry_text(day, root, k, side, lim, bullets, plan, nofill="No fill"):
+    """Dec 15 night (Titi): every bot's entry post looks like Belle's."""
+    m = _money(lim) + " Entry" if lim else nofill
+    return "\n\n".join([f"${root}", f"${k:g} {side}", f"EXPIRATION {day.month}/{day.day}/{day.year}", m, "@everyone"] + [f"• {b}" for b in bullets] + [plan])
