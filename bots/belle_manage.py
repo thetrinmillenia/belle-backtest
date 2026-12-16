@@ -1289,7 +1289,7 @@ if AM and exitp is not None and _RE_OK and _RE_N < 2 and SPY_STOP:
                         f"EXPIRATION {now().month}/{now().day}/{now().year}", f"{money(_lim)} Entry", "@everyone",
                         f"• {_why}", f"• Stop: SPY {'under' if DIR == 1 else 'over'} {SPY_STOP:.2f}"] + ([f"• Target 1: SPY {SPY_T1:.2f}"] if SPY_T1 else []) + [
                         "EOD LOTTO: small size, only money you're OK losing. No stop." if _late else
-                        ("Against the trend: quick profit. Stop to breakeven at +10%, out at +50%." if CT else
+                        ("Against the trend: quick profit. Out at +50%, or at +20% if it pulls back." if CT else
                          ("With the trend: sell 1 at +50% and 1 at +100%. The runner holds to the close or the chart stop." if _root == "SPY" else "With the trend: hold to the close. Out on a 5m close past the stop, at the ADR level, or if +100% stalls for 10 min."))]))
                     _dispatch("re", _oid, _c["sym"], _lab, SIDE_W, SPY_STOP, SPY_T1 or 0.0, _why,
                               SPY_T2 if SPY_T3 else None, SPY_T3 if SPY_T3 else None)

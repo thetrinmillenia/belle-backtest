@@ -518,7 +518,7 @@ export default async function handler(req, res) {
       const over = cp === 'C' ? 'under' : 'over';
       const eod = mins >= 810;
       const plan = eod ? "EOD LOTTO: small size, only money you're OK losing. No stop."
-        : ctr ? 'Against the trend: quick profit. Stop to breakeven at +10%, out at +50%.'
+        : ctr ? 'Against the trend: quick profit. Out at +50%, or at +20% if it pulls back.'
         : root === 'SPY' ? 'With the trend: sell 1 at +50% and 1 at +100%. The runner holds to the close or the chart stop.' : 'With the trend: hold to the close. Out on a 5m close past the stop, at the ADR level, or if +100% stalls for 10 min.';
       // Dec 15 night (Titi): a blank line between every line of the new posts
       return [`$${root}`, `$${k} ${side}`, `EXPIRATION ${t.m}/${t.d}/${t.y}`, p ? m(p.lim) + ' Entry' : `No fill${why(root)}`, '@everyone',
@@ -544,7 +544,7 @@ export default async function handler(req, res) {
           `$SPY\n$${k} ${side}\nEXPIRATION ${t.m}/${t.d}/${t.y}\n${m(p.lim)} Entry\n@everyone`,
           [a.why ? `• ${a.why}` : null, `• Stop: SPY ${cp === 'C' ? 'under' : 'over'} ${n2(a.spyStop)}`, `• Target 1: SPY ${n2(a.spyT1)}`, a.spx && a.spy ? gamLine('SPY') : null].filter(Boolean).join('\n'),
           `Strike lesson:\n• ${ks[0]}${cp} ${ask(0)}: closer, costs more, moves faster\n• ${ks[1]}${cp} ${ask(1)}: my pick\n• ${ks[2]}${cp} ${ask(2)}: cheaper, needs a bigger move`,
-          ctr ? 'Plan: against the trend, quick profit. Stop to breakeven at +10%, out at +50%.' : 'Plan: sell 1 at +50% and 1 at +100%. The runner holds to the close or the chart stop.'
+          ctr ? 'Plan: against the trend, quick profit. Out at +50%, or at +20% if it pulls back.' : 'Plan: sell 1 at +50% and 1 at +100%. The runner holds to the close or the chart stop.'
         ].join('\n\n');
         await fetch(process.env.STUDENT_WEBHOOK_URL.trim(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: msg.slice(0, 1900), allowed_mentions: { parse: [] } }) });
       } catch (e) { }
