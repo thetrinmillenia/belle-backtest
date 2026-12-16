@@ -80,7 +80,7 @@ Updated Dec 15, 2026. Times are ET (CT is one hour earlier).
 | Who | Rule |
 |---|---|
 | **Belle, morning** (to 12:30) | Every alert is taken. After 2 Belle trades in a row close red, she stops until 12:30 |
-| **Belle, afternoon** (after 12:30) | 2 trades at most, at least 30 minutes apart. From 13:30 the 5m 14 EMA must be past the 50 in the trade's direction, with no entries at :20 to :29 or :50 to :59 |
+| **Belle, afternoon** (after 12:30) | No trade limit, at least 15 minutes apart. From 13:30 the 5m 14 EMA must be past the 50 in the trade's direction, with no entries at :20 to :29 or :50 to :59 |
 | **Olive + ORB** | Two 15m closes outside the 09:30 to 10:00 range = trade with the break. A 15m sweep that closes back inside = trade the reversal |
 | **Ella and Eden** | On an EMA trend day (ES 5m 14 and 50 EMA respected since 10:00 and fanned out) they go with the trend. On any other day they match Belle's last trade. With neither: calls in discount, puts in premium |
 | **Esme** | Matches Belle's last trade. With no Belle trade she goes against the last liquidity sweep |
@@ -108,7 +108,7 @@ After 14:40 every bot trades SPX only.
 | **EOD SPY** (from 13:30) | No stop. Sell 1 at +50% and 1 at +100%. The runner sells at the next gamma wall or the flip, or on a 5m reversal candle against the trade (engulfing, star or pin bar). If not, 15:59 |
 | **EOD SPX, entered 13:30 to 13:59** | No stop. Out at +100%. If it never gets there, 15:59 |
 | **EOD SPX, entered from 14:00** | The lotto: no stop, rides to 15:59. At +1,000% it sells if the contract is still OTM; if it is ITM it keeps riding. Small size only |
-| **Re-entry** | Morning trades sold for profit or at breakeven: buy again when a 5m candle tags the 13 or 50 EMA and closes back with the trade. 2 at most, none after 15:45, none once the chart stop breaks |
+| **Re-entry** | All day. Trades sold for profit or at breakeven: buy again when a 5m candle tags the 13 or 50 EMA and closes back with the trade. 2 at most, none after 15:45 (SPY none after 14:40), none once the chart stop breaks |
 
 Morning means entered before 13:30.
 
@@ -142,7 +142,7 @@ The 10 things each bot always remembers. Press a name to open it. Times are ET.
 4. Use the shared targets: PDH, PDL, PDC, PD 50% and the weekly open, plus the next gamma levels
 5. Morning: alerts go out until 12:30
 6. After 2 morning trades in a row close red, stop until 12:30
-7. Afternoon: 2 trades at most, 30 minutes apart
+7. Afternoon: no trade limit, 15 minutes apart
 8. From 13:30, only trade with the 5m 14 EMA past the 50
 9. From 13:30, no entries at :20 to :29 or :50 to :59
 10. Post the morning, open and afternoon reads so the bias is known early
@@ -289,7 +289,7 @@ The 10 things each bot always remembers. Press a name to open it. Times are ET.
 7. EOD SPX: a 13:30 entry sells at +100%, a later one rides. At +1,000%, sell if OTM, hold if ITM
 8. Morning SPY with the trend: sell 1 at +50% and 1 at +100%, let 1 run
 9. Morning SPX with the trend: sell at the ADR level, or when +100% stalls for 10 minutes
-10. There is always another trade: morning re-entry only on a 13 or 50 EMA tag, 2 at most
+10. There is always another trade: re-entry all day on a 13 or 50 EMA tag, 2 at most
 
 </details>
 

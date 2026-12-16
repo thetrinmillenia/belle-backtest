@@ -15,7 +15,8 @@ const MAX_COST = 200;   // Dec 11 (Titi): SPX too expensive, cap $200 (was $250)
 // // Titi, Oct 17: anything over $250 is too much
 const EOD_MAX = 200, EOD_MIN = 100;   // Dec 11 (Titi): EOD SPX cap $200 (was $250)
 //   // Dec 9 (Titi): EOD SPX back to $250 (was $170 for part of Dec 9). Morning $250 too. // Titi, Nov 20: EOD cap $250 (was $170). Nov 20 the $170 cap skipped every SPX put from 13:30 ET; her own $240 put went +1,048%
-const W4_MAX = 3, GAP_MIN = 15; // Titi, Nov 25: 3 trades per window, 15 minutes apart (2 was too few for the EOD window)
+const W4_MAX = 99, GAP_MIN = 15;   // Dec 16 (Titi): no trade count limit (was 3)
+// // Titi, Nov 25: 3 trades per window, 15 minutes apart (2 was too few for the EOD window)
 // Strike rule (Titi, Nov 2; test of 91 alerts Oct 19 to Nov 2): distance out of the money by time of day.
 // Before 12:00 ET 35 out, 12:00 to 13:30 ET 10 out, 13:30 to 15:00 ET 35 out (the 7560P), after 15:00 ET 15 out. SPY = SPX / 10.
 function ruleStrike(root, cp, price, mins) {
@@ -365,7 +366,7 @@ export default async function handler(req, res) {
       let w4Stop = eodDrop;
       // Dec 10 (Titi): "LESS trades". Belle's afternoon (after 12:30 ET): at most 2 trades, at least 30 minutes apart.
       // The EOD bots (Ella, Eden, Esme) and the ORB are not counted. No exceptions.
-      const PM_MAX = 2, PM_GAP = 30;
+      const PM_MAX = 99, PM_GAP = 15;   // Dec 16 (Titi): "remove": no 2 trade limit any more, 15 minutes between entries (was 2 trades, 30 minutes)
       if (!w4Stop && mins > 750) {
         try {
           const od = await (await fetch(`${TRADE}/v2/orders?status=all&after=${t.y}-${t.m}-${t.d}T12:00:00Z&direction=asc&limit=500`, { headers: H() })).json();

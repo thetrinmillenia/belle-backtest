@@ -1240,7 +1240,9 @@ import re as _re  # noqa: E402
 _RE_N = int((_re.search(r" RE(\d)", LABEL) or [None, "0"])[1])
 _RE_OK = reason in ("+100% stall (10 min, no new high)", "step stop", "+100% lock", "+50% (against the trend)", "IRL (5m close)") or (
     reason == "EXIT" and STOP_PX and STOP_PX >= entry - 1e-9)
-if AM and exitp is not None and _RE_OK and _RE_N < 2 and SPY_STOP:
+# Dec 16 (Titi): "max should work all times of day". An afternoon trade sold for profit can be bought back the same way.
+_RE_OK = _RE_OK or (MAX_EOD and (reason in ("+100% taken", "+1,000% taken") or reason.startswith("gamma level") or reason.endswith("against the trade")))
+if (AM or MAX_EOD) and exitp is not None and _RE_OK and _RE_N < 2 and SPY_STOP:
     from penny_common import pick as _pick, buy as _buy, tick as _tick, dispatch as _dispatch, quotes as _quotes  # noqa: E402
     print(f"re-entry watch #{_RE_N + 1}: 5m tag of the 13/50 EMA, stop SPY {SPY_STOP}")
     _seen = None
@@ -1270,6 +1272,9 @@ if AM and exitp is not None and _RE_OK and _RE_N < 2 and SPY_STOP:
                     break
             if _tag:
                 _root = "SPXW" if SYM.startswith("SPXW") else "SPY"
+                if _root == "SPY" and now().hour * 60 + now().minute >= 880:
+                    print("no SPY after 14:40 ET, no re-entry")
+                    break
                 _late = now().hour * 60 + now().minute >= 810
                 _lo, _hi = (0.19, 0.60) if _root == "SPY" else ((1.00, 2.00) if _late else (0.70, 2.50))
                 _px = _b["c"] * SPX_R if _root == "SPXW" else _b["c"]
