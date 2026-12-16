@@ -290,7 +290,9 @@ def run(B, nm):
         done.add("esme")
         pre = [b for b in B if b["m"] < 950]
         pdl = levels()
-        bd, why = decide("15:50")
+        # Dec 15: Esme only matches Belle. Over 178 days the 14/50 trend side was the weaker side at 15:49 (-3% vs +41% held).
+        bd, bt, _ = belle_last()
+        why = f"Matching Belle's last trade ({'calls' if bd == 1 else 'puts'} at {bt} ET): {'calls' if bd == 1 else 'puts'} at 15:50" if bd else ""
         d, what = last_sweep(pre, pdl.get("PDH"), pdl.get("PDL"))
         if bd:
             d = bd
@@ -340,7 +342,8 @@ def run_evie(B):
     trade("evie", s["dir"], s["why"], sig, B, B[-1]["m"] + 5, stop=s["stop"], T=s["targets"], bot_tag=f"evie{evie['n']}")
 
 
-done = set()
+ELLA_ON = False   # Dec 15 night (Titi): Ella stays off. Eden and Esme are the EOD trades that hit 1,000%
+done = set() if ELLA_ON else {"ella"}
 if REPLAY:
     allb = spy_bars(day)
     for nm in range(815, 960, 5):

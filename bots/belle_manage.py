@@ -678,6 +678,62 @@ if AM:
           f"ADR {AM_ADR and round(AM_ADR, 2)} level {_adr_lv and round(_adr_lv, 2)} {'on' if AM_ADR_ON else 'off (ADR already used)'} | IRL {AM_IRL}")
 AM_BEST, AM_BEST_T, AM_LAST5 = 0.0, time.time(), None
 
+# MAX at EOD (Titi, Dec 15 night). Entries from 13:30 ET, paper only. Still no stop.
+#   13:30 trade (filled 13:30 to 13:59): all out at +100%, SPX and SPY ("take gains then wait for the next trade").
+#     188 days of 13:30 SPX contracts: held to the close averaged -59%, sold at +100% averaged -16%; only 7% closed green.
+#   Later trades: when SPY reaches a level ahead of the entry, sell 2 SPY; 1 SPY and the SPX ride to 15:59.
+# Levels: PDH, PDL, PDC, PD 50%, prior week high / low / 50%, weekly open, ADR, and the GEX Dash walls and flip.
+MAX_EOD = LATE
+MAX_1330 = MAX_EOD and T_IN < "14:00"
+MAX_MIN = 2.0   # the contract must be worth at least this many times the entry when the level is reached
+
+
+def max_levels(direction):
+    """[(SPY level, name)] ahead of the entry by 0.30 or more, nearest first. A source that fails is left out."""
+    lv, day_ = {}, now().date()
+    try:
+        b = requests.get(f"{DATA}/v2/stocks/SPY/bars", headers=H, timeout=15,
+                         params={"timeframe": "1Day", "feed": "sip", "start": str(day_ - dt.timedelta(days=30)), "end": str(day_ - dt.timedelta(days=1)), "limit": 100}).json().get("bars") or []
+        ds = [(dt.datetime.fromisoformat(x["t"].replace("Z", "+00:00")).astimezone(ET).date(), x) for x in b]
+        pd_ = ds[-1][1]
+        lv.update({"PDH": pd_["h"], "PDL": pd_["l"], "PDC": pd_["c"], "PD 50%": (pd_["h"] + pd_["l"]) / 2})
+        mon = day_ - dt.timedelta(days=day_.weekday())
+        pw = [x for d, x in ds if mon - dt.timedelta(days=7) <= d < mon]
+        if pw:
+            hi, lo = max(x["h"] for x in pw), min(x["l"] for x in pw)
+            lv.update({"PW high": hi, "PW low": lo, "PW 50%": (hi + lo) / 2})
+        wk = [x for d, x in ds if d >= mon]
+        if wk:
+            lv["Weekly open"] = wk[0]["o"]
+        adr = sum(x["h"] - x["l"] for _, x in ds[-10:]) / 10
+        td = _spy5(dt.datetime.combine(day_, dt.time(9, 30), ET), dt.datetime.now(ET))
+        hi, lo = max(x["h"] for x in td), min(x["l"] for x in td)
+        if hi - lo < adr:
+            lv["ADR"] = lo + adr if direction == 1 else hi - adr
+    except Exception as e:
+        print("max levels failed", e)
+    try:
+        import gex_dash
+        g = gex_dash.levels("SPY", day_)
+        for k, nm in (("C1", "Call wall 1"), ("C2", "Call wall 2"), ("C3", "Call wall 3"), ("P1", "Put wall 1"), ("P2", "Put wall 2"), ("P3", "Put wall 3"), ("hvl", "Gamma flip")):
+            if g.get(k) not in (None, ""):
+                lv[nm] = float(g[k])
+    except BaseException as e:   # gex_dash raises SystemExit when a close is missing
+        print("gex levels failed", e)
+    px = None
+    try:
+        px = spy_price()
+    except Exception:
+        pass
+    if not px:
+        return []
+    return sorted([(v, k) for k, v in lv.items() if (v - px) * direction >= 0.30], key=lambda x: abs(x[0] - px))
+
+
+MAX_LV = max_levels(DIR) if MAX_EOD and not MAX_1330 and SYM.startswith("SPY") else []
+if MAX_EOD:
+    print("MAX EOD:", "13:30 trade, all out at +100%" if MAX_1330 else f"levels ahead {[(round(v, 2), k) for v, k in MAX_LV]}")
+
 if BELLE:
     print(f"Belle trade #{BELLE_NO} today | target hold: {TGT_HOLD} | T1 {SPY_T1} T2 {SPY_T2}")
 try:
@@ -826,6 +882,24 @@ while True:
             reason = "step stop"
             break
         time.sleep(5)
+        continue
+    if MAX_EOD and bid:   # MAX at EOD (Titi, Dec 15 night), see the setup above
+        if MAX_1330 and bid >= entry * 2.0:
+            reason = "+100% taken"
+            break
+        if spy and not MAX_1330 and SYM.startswith("SPY") and left >= 3 and "maxlv" not in said and bid >= entry * MAX_MIN:
+            _hit = [(v, k) for v, k in MAX_LV if abs(spy - v) <= 0.10 or ((spy - v) * DIR > 0 and spy_best is not None and (spy_best - v) * DIR >= 0 and (spy - v) * DIR <= 0.25)]
+            if _hit:
+                said.add("maxlv")   # one try only
+                print("MAX: level reached", _hit, "SPY", spy)
+                px = sell(2)
+                if px:
+                    banked.append((px, 2))
+                    left -= 2
+                    _t = f"TRIMMING 🚨 · {contract_name(SYM)}\n\n{QTY - left}/{QTY} SOLD @ {money(px)}\n\n{left} left, the last one rides\n\n@everyone"
+                    draft(_t)
+                    trade_post(SYM, _t)
+        time.sleep(3)
         continue
     if SWEEP:   # Dec 14 (Titi): sweep hold, see above
         if spy and (spy - SWEEP["target"]) * DIR >= 0:

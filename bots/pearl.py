@@ -460,6 +460,8 @@ while reason is None:
             print("200 EMA check failed", e)
     if m >= EXIT_MIN:
         reason = "15:59"
+    elif LATE and m0 < 840 and px and px >= entry * 2.0:   # Dec 15 night (Titi), same as Penny: a 13:30 trade takes +100%
+        reason = "+100%"
     elif LATE:   # Dec 15 (Titi): "EOD is a lotto". Entries from 13:30 ET have no stop, no +100% sale, no 200 EMA exit: held to 15:59
         time.sleep(2)
     elif not TREND and px and px >= entry * 2.0:
