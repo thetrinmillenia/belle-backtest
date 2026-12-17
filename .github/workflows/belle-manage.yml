@@ -31,6 +31,9 @@ on:
       why:
         description: "Belle's reason for the entry"
         required: false
+      belle_strike:
+        description: "The strike Belle's alert named (Dec 17: logged next to Penny's, no trading use)"
+        required: false
 
 permissions:
   contents: write
@@ -68,6 +71,7 @@ jobs:
           SPY_T2: ${{ github.event.inputs.spy_t2 }}
           SPY_T3: ${{ github.event.inputs.spy_t3 }}
           WHY: ${{ github.event.inputs.why }}
+          BELLE_K: ${{ github.event.inputs.belle_strike }}
           STUDENT_WEBHOOK_URL: ${{ secrets.STUDENT_WEBHOOK_URL }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # Dec 16: without it the 11:40 re-entry (SPY 694C) had no manager and no stop
       - name: Save the trade log
@@ -76,5 +80,6 @@ jobs:
           git config user.name penny-bot
           git config user.email penny-bot@users.noreply.github.com
           git add results/penny || true
+          git add results/strikes || true
           git commit -m "Penny trade log" || true
           for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done || true

@@ -474,6 +474,13 @@ def save(entry, exitp, peak, reason):
             w.writerow(["date", "time_in", "time_out", "contract", "side", "qty", "entry", "exit", "best", "reason", "why"])
         w.writerow([str(now().date()), T_IN, f"{now():%H:%M}", LABEL, SIDE, QTY, f"{entry:.2f}",
                     "" if exitp is None else f"{exitp:.2f}", f"{peak:.2f}", reason, os.environ.get("WHY", "")])
+    # Dec 17 (Titi): Belle's strike next to Penny's on every trade, to see whose pick is the better target. Log only
+    os.makedirs("results/strikes", exist_ok=True)
+    with open(f"results/strikes/{now():%Y-%m-%d}-{ORDER_ID[:8]}.csv", "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["date", "time_in", "root", "side", "belle_strike", "penny_strike", "entry", "exit", "best", "reason"])
+        w.writerow([str(now().date()), T_IN, "SPX" if SYM.startswith("SPXW") else "SPY", SIDE, os.environ.get("BELLE_K", ""), f"{int(SYM[-8:]) / 1000:g}",
+                    f"{entry:.2f}", "" if exitp is None else f"{exitp:.2f}", f"{peak:.2f}", reason])
 
 
 def wait_fill(oid, quiet=False):
