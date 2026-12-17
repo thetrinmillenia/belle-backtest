@@ -664,7 +664,7 @@ def close5():
         return None, None
 # Dec 15 night (Titi): morning exit overhaul. Every morning trade (before 13:30 ET) with a Belle chart stop.
 # Sells only on the chart (a 5m SPY candle CLOSING past Belle's stop), never on an option-price breakeven.
-# WITH the daily trend: SPX: the ADR level sells all (only if the day had not used its full ADR at the entry); +100%
+# WITH the daily trend: SPX: the ADR level tightens the pullback to 50% (Dec 17; was: sells all) (only if the day had not used its full ADR at the entry); +100%
 #   that makes no new high for 10 minutes sells (stall); past +200% no stall, no lock: chart stop, -70% or 15:59.
 #   SPY: sells 1 at +50% and 1 at +100%; the runner only on the chart stop, -70% or 15:59 (Titi: "always keep this").
 # AGAINST the trend (CT): a 5m close back through the IRL (last 5m swing low for calls / high for puts before the
@@ -745,24 +745,29 @@ class Take:
     SPX once up +500%: more room, sold when the gain is 300% under its best (up 500% -> +200%, up 800% -> +500%), until +1,000%. Titi said yes
     Dec 17: 183 SPX trades averaged +7% with the room vs -6% without it, 4 of 17 sold near or over +1,000% vs 0.
     Last 10 minutes, SPX and SPY: on once it was up +100% in those minutes.
+    SPX at the ADR level (Titi, Dec 17: "teach max"): the level no longer sells by itself. From there the room is tight: once up +50%,
+    sold when the gain is 50% under its best. 24 SPX trades on 10 days hit the level: +172% this way vs +162% selling right there.
     1,000%+, SPX and SPY: same rule, also sold the moment it slips back under +1,000%, and at +3,000%."""
 
     def __init__(self, entry, last10, spx):
         self.e, self.t, self.spx = entry, last10, spx
         self.best = self.lb = 0.0
         self.prev, self.min = None, 0
+        self.adr = False   # SPX: True once SPY reached the ADR level
 
     def step(self, minute, bid, early=False):
         """"" or the reason to sell. early = the first 5 minutes of the trade (only 1,000%+ sells there)."""
         e = self.e
-        self.best = max(self.best, bid)
+        was, self.best = self.best, max(self.best, bid)   # was = the best before this price: a jump up is not a drop (Dec 17 fix)
         if self.best >= e * 11.0 and (bid >= e * 31.0 or bid < e * 11.0 or bid <= self.best - e):
             return "+1,000% taken"
         hit = ""
-        back = e * 3.0 if self.spx and self.best >= e * 6.0 else e
+        back = e * 3.0 if self.spx and was >= e * 6.0 else e
         if self.prev and minute != self.min:
-            if self.spx and self.best >= e * 2.5 and self.prev <= self.best - back:
+            if self.spx and was >= e * 2.5 and self.prev <= was - back:
                 hit = "fast drop off the high"
+            if self.adr and was >= e * 1.5 and self.prev <= was - e * 0.5:
+                hit = "ADR level"
             if self.lb >= e * 2.0 and self.prev <= self.lb - (e * 3.0 if self.spx and self.lb >= e * 6.0 else e):
                 hit = "fast drop off the high"
         if minute >= self.t:
@@ -1007,8 +1012,13 @@ while True:
                 reason = "IRL (5m close)"
                 break
         if AM_WITH and not _h5 and not _spy3 and AM_ADR_ON and spy and ((DIR == 1 and spy >= AM_LO + AM_ADR) or (DIR == -1 and spy <= AM_HI - AM_ADR)):
-            reason = "ADR level"
-            break
+            # Dec 17 (Titi, "teach max"): SPX keeps running past the ADR level with a tight 50% pullback (see Take), was: sold right there
+            if not SPX15:
+                reason = "ADR level"
+                break
+            if not TAKE.adr:
+                TAKE.adr = True
+                print(f"MAX: SPY reached the ADR level at {spy}, contract {bid}. Not selling, 50% pullback from here")
         if bid and bid > AM_BEST:
             AM_BEST, AM_BEST_T = bid, time.time()
         # Dec 16 (Titi): "we dont need this for spx, like the -51% stop. we size small so we only lose 100ish 200ish dollars":
