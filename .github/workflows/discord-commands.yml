@@ -15,6 +15,6 @@ jobs:
         run: |
           curl -sS -X PUT "https://discord.com/api/v10/applications/$APP/guilds/$GUILD/commands" \
             -H "Authorization: Bot $TOKEN" -H "Content-Type: application/json" \
-            -d '[{"name":"out","description":"Sell all open contracts. Trading continues."},
+            -d '[{"name":"out","description":"In the SPX chat sells SPX, in the SPY chat sells SPY, anywhere else both. Trading continues."},
                  {"name":"lockout","description":"Sell everything and stop new trades until tomorrow."},
                  {"name":"in","description":"Lift today'"'"'s lockout."}]' | head -c 600

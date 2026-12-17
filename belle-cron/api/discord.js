@@ -1,5 +1,5 @@
 // PENNY COMMANDS (Titi, Nov 3): Discord slash commands for Penny's PAPER account (Alpaca paper only).
-//   /out      sells all of Penny's open SPX and SPY options at market. She keeps trading.
+//   /out      in the SPX chat sells her open SPX, in the SPY chat her open SPY, anywhere else both, at market. She keeps trading.
 //   /lockout  sells everything and blocks new Penny trades until tomorrow (an empty Alpaca watchlist penny-lock-YYYY-MM-DD).
 //   /in       lifts today's lockout.
 // Only Titi's Discord account can use them (DISCORD_OWNER_ID). Discord signs every request; the relay checks it with
@@ -35,16 +35,31 @@ function et(d = new Date()) {
   return { y: p.year, m: p.month, d: p.day, hm: `${String(h).padStart(2, '0')}:${p.minute}`, ct: `${String((h + 23) % 24).padStart(2, '0')}:${p.minute}` };
 }
 
-async function sellAll() {
-  const pos = await (await fetch(`${TRADE}/v2/positions`, { headers: H() })).json();
-  const opts = (Array.isArray(pos) ? pos : []).filter(p => /^(SPY|SPXW)\d{6}[CP]\d{8}$/.test(p.symbol) && Number(p.qty) > 0);
-  await fetch(`${TRADE}/v2/orders`, { method: 'DELETE', headers: H() });   // cancel her working stops first
-  let n = 0;
-  for (const p of opts) {
-    const r = await fetch(`${TRADE}/v2/positions/${p.symbol}`, { method: 'DELETE', headers: H() });
-    if (r.ok) n += Number(p.qty);
-  }
+// root: 'SPX' or 'SPY' sells only that one, '' sells both (Titi, Dec 17: /out in the SPX chat sells SPX, in the SPY chat SPY)
+async function sellAll(root = '') {
+  const mine = sym => (root === 'SPX' ? /^SPXW\d{6}[CP]\d{8}$/ : root === 'SPY' ? /^SPY\d{6}[CP]\d{8}$/ : /^(SPY|SPXW)\d{6}[CP]\d{8}$/).test(sym);
+  const get = async u => { const j = await (await fetch(`${TRADE}${u}`, { headers: H() })).json(); return Array.isArray(j) ? j : []; };
+  const [pos, orders] = await Promise.all([get('/v2/positions'), get('/v2/orders?status=open&limit=500')]);
+  const opts = pos.filter(p => mine(p.symbol) && Number(p.qty) > 0);
+  await Promise.all(orders.filter(o => mine(o.symbol)).map(o => fetch(`${TRADE}/v2/orders/${o.id}`, { method: 'DELETE', headers: H() })));   // working stops and unfilled buys first
+  const done = await Promise.all(opts.map(async p => {
+    for (let k = 0; k < 4; k++) {   // a stop that is still being cancelled holds the contracts for a moment
+      const x = await fetch(`${TRADE}/v2/positions/${p.symbol}`, { method: 'DELETE', headers: H() });
+      if (x.ok) return Number(p.qty);
+      await new Promise(z => setTimeout(z, 250));
+    }
+    return 0;
+  }));
+  const n = done.reduce((x, y) => x + y, 0), want = opts.reduce((x, p) => x + Number(p.qty), 0);
+  if (n < want) throw new Error(`${want - n} of ${want} contracts did not sell`);
   return n;
+}
+
+// the chat the command was typed in, by its name (#spx-trades, #spy-trades)
+function chatRoot(i) {
+  const name = String((i.channel && i.channel.name) || '').toLowerCase();
+  if (name.includes('spx') !== name.includes('spy')) return name.includes('spx') ? 'SPX' : 'SPY';
+  return '';
 }
 
 export default async function handler(req, res) {
@@ -62,8 +77,9 @@ export default async function handler(req, res) {
   const lock = `penny-lock-${t.y}-${t.m}-${t.d}`;
   try {
     if (cmd === 'out' || cmd === 'lockout') {
-      const n = await sellAll();
-      if (cmd === 'out') return reply(`**PENNY OUT  ${stamp}**\n\n${n} contract${n === 1 ? '' : 's'} sold\n\nStill trading`);
+      const root = cmd === 'out' ? chatRoot(i) : '';
+      const n = await sellAll(root);
+      if (cmd === 'out') return reply(`**PENNY OUT${root ? ' ' + root : ''}  ${stamp}**\n\n${n} contract${n === 1 ? '' : 's'} sold\n\nStill trading`);
       await fetch(`${TRADE}/v2/watchlists`, { method: 'POST', headers: H(), body: JSON.stringify({ name: lock, symbols: [] }) });
       return reply(`**PENNY LOCKOUT  ${stamp}**\n\n${n} contract${n === 1 ? '' : 's'} sold\n\nLocked out until tomorrow`);
     }
