@@ -1403,6 +1403,23 @@ if exitp is not None:
 # (a 5m close past it ends the watch). At most 2 re-entries per setup, none after 15:45 ET. Same stop and targets.
 # Not after the chart stop, the -70% emergency stop or the ADR level (target reached).
 import re as _re  # noqa: E402
+
+
+def reentry_text(sym, first, px, t_first, pct, direction, stop, targets, spy, ratio, ct=False, late=False):
+    """Dec 17 (Titi, approved): tight like #belle-drafts. SPX trades show SPX numbers. Only a target price has not reached yet."""
+    spx = sym.startswith("SPXW")
+    name = lambda y: f"{'SPX' if y.startswith('SPXW') else 'SPY'} {int(y[-8:]) / 1000:g}{y[-9]}"
+    lv = lambda v: f"SPX {v * ratio:,.0f}" if spx else f"SPY {v:.2f}"
+    nxt = next((t for t in targets if t and (t - spy) * direction > 0), None)
+    plan = "Out at +50%, or +20% if it pulls back" if ct else ("Sell 1 at +50%, 1 at +100%, hold the last one" if not spx else "Holding, out by 15:59 ET")
+    same = "same strike" if sym == first else f"new strike (first was {name(first)})"
+    L = ["RE-ENTRY \U0001F501", f"{name(sym)} @ {money(px)}", f"Same trade from {t_first} ET, {same}", f"First one {'UP +' if pct >= 0 else ''}{pct:.0f}%", "@everyone", "",
+         f"Stop: {lv(stop)[:3]} {'under' if direction == 1 else 'over'} {lv(stop)[4:]}"]
+    if nxt:
+        L.append(f"Target: {lv(nxt)}")
+    return "\n".join(L + [plan] + (["Small size, only money you're OK losing"] if late else []))
+
+
 _RE_N = int((_re.search(r" RE(\d)", LABEL) or [None, "0"])[1])
 _RE_OK = reason in ("+100% stall (10 min, no new high)", "step stop", "+100% lock", "+50% (against the trend)", "IRL (5m close)", "fast drop off the high") or (
     reason == "EXIT" and STOP_PX and STOP_PX >= entry - 1e-9)
@@ -1459,13 +1476,7 @@ if (AM or MAX_EOD) and exitp is not None and _RE_OK and _RE_N < 2 and SPY_STOP:
                     _base = _re.sub(r" RE\d", "", LABEL).replace(" CT", "")
                     _lab = f"{_base.split(' ')[0]} {_c['k']:g}{SYM[-9]}" + (" ORB" if " ORB" in _base else "") + f" RE{_RE_N + 1}" + (" CT" if CT else "")
                     _why = f"Re-entry {_RE_N + 1}: 5m tag of the {_tag} EMA, Belle's stop SPY {SPY_STOP:.2f} not hit"
-                    trade_post(_c["sym"], "\n\n".join([
-                        f"RE-ENTRY {_RE_N + 1}", f"${'SPX' if _root == 'SPXW' else 'SPY'}", f"${_c['k']:g} {SIDE_W}",
-                        f"EXPIRATION {now().month}/{now().day}/{now().year}", f"{money(_lim)} Entry", "@everyone",
-                        f"• {_why}", f"• Stop: SPY {'under' if DIR == 1 else 'over'} {SPY_STOP:.2f}"] + ([f"• Target 1: SPY {SPY_T1:.2f}"] if SPY_T1 else []) + [
-                        "EOD LOTTO: small size, only money you're OK losing. No stop." if _late else
-                        ("Against the trend: quick profit. Out at +50%, or at +20% if it pulls back." if CT else
-                         ("With the trend: sell 1 at +50% and 1 at +100%. The runner holds to the close or the chart stop." if _root == "SPY" else "With the trend: hold to the close. Out on a 5m close past the stop, at the ADR level, or if +100% stalls for 10 min."))]))
+                    trade_post(_c["sym"], reentry_text(_c["sym"], SYM, _lim, T_IN, (exitp / entry - 1) * 100, DIR, SPY_STOP, (SPY_T1, SPY_T2, SPY_T3), _b["c"], SPX_R, CT, _late))
                     _dispatch("re", _oid, _c["sym"], _lab, SIDE_W, SPY_STOP, SPY_T1 or 0.0, _why,
                               SPY_T2 if SPY_T3 else None, SPY_T3 if SPY_T3 else None)
                     print("re-entry bought:", _lab, _lim)
