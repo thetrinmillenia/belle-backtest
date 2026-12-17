@@ -107,6 +107,7 @@ Every trade buys both SPX and SPY. From 14:30 every bot trades SPX only.
 | **SPX 100% pullback** (all day) | Once up +150%: Max sells when the gain falls 100% from its best. Up 150% sells at +50%, up 300% at +200%. Once up +500% it gets more room to reach +1,000%: sold when the gain falls 300% from its best (up 500% sells at +200%, up 800% at +500%). Not the 13:30 entries, they sell at +100% |
 | **Last hour turn** (SPX bought 14:00 to 15:44, never the last entry of the day) | Calls: if the high of the day was tapped 2+ times and not broken, and a 5m candle closes about 5 SPX points under it, Max sells. Puts: the same at the lows. From 15:05, after a 5 minute hold |
 | **Last 10 minutes** (from 15:50) | Same 100% pullback, SPX and SPY, once up +100% |
+| **Esme, the last trade of the day** | The lotto: no stop and no early sale. Only +1,000% or more, or 15:59. Be OK losing all of it |
 | **1,000%+** | Same 100% pullback, SPX and SPY. Also sold the moment it slips back under +1,000%, or at +3,000% |
 | **Every morning trade** | Held at least 5 minutes: nothing sells before that except the -70% emergency stop (SPY only) |
 | **EOD SPY** (from 13:30) | No stop. Sell 1 at +50% and 1 at +100%. The runner sells at the next gamma wall or the flip, or on a 5m reversal candle against the trade (engulfing, star or pin bar). If not, 15:59 |
@@ -245,7 +246,7 @@ The 10 things each bot always remembers. Press a name to open it. Times are ET.
 7. SPX is the main contract: $100 to $200
 8. No SPY this late
 9. No stop, out at 15:59
-10. One trade a day, small size: race Ella and Eden for the most gains by the close
+10. One trade a day, small size: race Ella and Eden for the most gains by the close. No stop, sold only at +1,000% or more, or at 15:59
 
 </details>
 

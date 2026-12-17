@@ -781,7 +781,8 @@ try:   # Dec 17 (Titi): Max's 1,000% goal with the morning read, Belle's reports
     print(_brief(SYM, SIDE, entry, now().date(), T_IN))
 except Exception as _e:
     print("max brief failed", _e)
-TAKE = Take(entry, LAST10, SYM.startswith("SPXW") and (AM or LATE) and not MAX_1330)
+LOTTO_1000 = SYM.startswith("SPXW") and " ESME EOD" in LABEL   # Dec 17 (Titi): "no stop, just take 1000+% every time. Be comfy losing it, it's a lotto"
+TAKE = Take(entry, 9999 if LOTTO_1000 else LAST10, SYM.startswith("SPXW") and (AM or LATE) and not MAX_1330 and not LOTTO_1000)   # Esme: only the 1,000%+ sale, or 15:59
 
 
 TURN_ON = SYM.startswith("SPXW") and 840 <= MIN_IN < 945   # SPX bought 14:00 to 15:44 ET. Not the last entry of the day (Titi, Dec 17): no stop on that one

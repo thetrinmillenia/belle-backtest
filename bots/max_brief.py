@@ -27,6 +27,47 @@ def slot(hm):
     return "morning" if hm < "12:30" else ("lunch" if hm < "13:30" else ("13:30 to 14:29" if hm < "14:30" else "14:30 on"))
 
 
+def four_hour(day, hm, up):
+    """Dec 17 (Titi): "something for Max to DEF know is the 4H profiles". ES 4H candles from the 18:00 ET open, closed ones only. Text only."""
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    import requests
+    et = ZoneInfo("America/New_York")
+    r = requests.get("https://query1.finance.yahoo.com/v8/finance/chart/ES%3DF", params={"interval": "1h", "range": "5d"}, headers={"User-Agent": "Mozilla/5.0"}, timeout=5).json()["chart"]["result"][0]
+    q, C = r["indicators"]["quote"][0], {}
+    for ts, o, h, l, c in zip(r["timestamp"], q["open"], q["high"], q["low"], q["close"]):
+        if None in (o, h, l, c):
+            continue
+        t = dt.datetime.fromtimestamp(ts, et)
+        s = t.replace(minute=0, second=0, microsecond=0) - dt.timedelta(hours=(t.hour - 18) % 4)
+        x = C.get(s)
+        C[s] = [o, h, l, c] if x is None else [x[0], max(x[1], h), min(x[2], l), c]
+    now_ = dt.datetime.combine(day, dt.time(int(hm[:2]), int(hm[3:5])), et)
+    K = [s for s in sorted(C) if s + dt.timedelta(hours=4) <= now_][-4:]
+    say, last = [], None
+    for a, b in zip(K, K[1:]):
+        p, x = C[a], C[b]
+        if x[1] > p[1] and x[3] < p[1]:
+            d, n = -1, "swept the high, closed back under: bearish reversal"
+        elif x[2] < p[2] and x[3] > p[2]:
+            d, n = 1, "swept the low, closed back over: bullish reversal"
+        elif x[3] > p[1]:
+            d, n = 1, "closed over the last high: bullish continuation"
+        elif x[3] < p[2]:
+            d, n = -1, "closed under the last low: bearish continuation"
+        else:
+            d, n = 0, "inside"
+        say.append(f"{b:%H:%M} {n}")
+        last = (d, "continuation" in n)
+    if not last:
+        return "4H profile: not enough candles"
+    fit = "no clear side" if not last[0] else ("WITH this trade" if (last[0] > 0) == up else "AGAINST this trade")
+    t = f"4H profile (ES): {' | '.join(say)} | {fit}"
+    if hm >= "14:00" and last[1] and last[0]:   # 80 of our trades from 14:00 on, Oct 20 to Dec 16
+        t += ". Our trades after a 10:00 continuation: with it kept +43%, against it -15%"
+    return t
+
+
 def brief(sym, side, entry, day, hm):
     root = "SPX" if sym.startswith("SPXW") else "SPY"
     k, up, w = int(sym[-8:]) / 1000, sym[-9] == "C", slot(hm)
@@ -39,6 +80,10 @@ def brief(sym, side, entry, day, hm):
         L.append(f"Morning read: {', '.join(f'{a} {c}' for a, c in b.items()) or 'none'} | {fit}")
     except Exception as e:
         L.append(f"Morning read: not available ({type(e).__name__})")
+    try:
+        L.append(four_hour(day, hm, up))
+    except Exception as e:
+        L.append(f"4H profile: not available ({type(e).__name__})")
     for x in [x for x in _rows("morning_targets") if x["date"] == str(day) and x["side"] == side][-1:]:
         L.append(f"Belle's first targets today: {x['t1']} / {x['t2']} / {x['sym']}")
     g = next((x for x in reversed(_rows("gex_log")) if x["sym"] == "SPY"), None)
