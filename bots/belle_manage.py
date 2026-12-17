@@ -886,6 +886,11 @@ while True:
     if stop_filled():
         reason = "EXIT"
         break
+    if (AM or MAX_EOD) and time.time() - pos_chk > 15:   # Dec 17: after /out Max stops managing the trade (these trades never checked)
+        pos_chk = time.time()
+        if not pos_open():
+            reason = "/out"
+            break
     try:
         bid = opt_bid()
         spy = spy_price()
