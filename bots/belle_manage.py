@@ -188,7 +188,13 @@ def stop_sold():
 
 
 def get_order(oid):
-    return requests.get(f"{TRADE}/v2/orders/{oid}", headers=H, timeout=10).json()
+    for _i in range(4):   # Dec 17: one Alpaca timeout crashed the SPY 715C manager at +200%. Try again instead
+        try:
+            return requests.get(f"{TRADE}/v2/orders/{oid}", headers=H, timeout=10).json()
+        except Exception as e:
+            print("order check failed, trying again", type(e).__name__)
+            time.sleep(2)
+    return {}
 
 
 def opt_bid():
@@ -508,8 +514,12 @@ try:   # Dec 16: count from the real fill, so a manager that starts late does no
     T_FILL = min(T_FILL, dt.datetime.fromisoformat(str(o["filled_at"])[:19] + "+00:00").timestamp())
 except Exception as e:
     print("fill time not read", e)
+# Dec 17: picking up a trade that is already running (the first manager crashed). Counts the contracts that are really left.
+RESUME = os.environ.get("MAX_RETRY", "") == "1" or time.time() - T_FILL > 240
+_t0m = dt.datetime.fromtimestamp(T_FILL, ZoneInfo("America/New_York")) if RESUME else now()
+MIN_IN = _t0m.hour * 60 + _t0m.minute   # entry minute: a resumed trade keeps the rules it was bought with
 SPX15 = SYM.startswith("SPXW")
-HOLD_SECS = (lambda m: 900 if m < 900 else 300)(now().hour * 60 + now().minute)   # Dec 10 (Titi): "both held for 15m, 15m is clean": SPX and SPY held 15 min (was 30 min before 13:30), Window 4 (15:00 on) 5 min
+HOLD_SECS = (lambda m: 900 if m < 900 else 300)(MIN_IN)   # Dec 10 (Titi): "both held for 15m, 15m is clean": SPX and SPY held 15 min (was 30 min before 13:30), Window 4 (15:00 on) 5 min
 HOLD_ANY = SYM.startswith("SPXW") or SYM.startswith("SPY")   # Dec 10 (Titi): SPY gets the same hold as SPX   # Nov 30 (Titi): SPX hold: Windows 1 and 2 (before 13:30 ET) 30 min, Window 3 (13:30 to 15:00) 15 min, Window 4 (15:00 on) 5 min
 def first_eod_min():
     """Dec 11 (Titi): minute (ET) of Belle's first EOD trade today (first Belle buy at or after 13:30), or None."""
@@ -529,14 +539,14 @@ def first_eod_min():
         return None
 
 
-_FM, _NM = first_eod_min(), now().hour * 60 + now().minute
+_FM, _NM = first_eod_min(), MIN_IN
 if _FM is not None and _NM >= 810 and abs(_NM - _FM) <= 3:   # Dec 11 (Titi): "a 30m hold at the first alert EOD" (Dec 11 13:30 puts were stopped at 15 min, then ran +270%)
     HOLD_SECS = max(HOLD_SECS, min(1800, (955 - _NM) * 60))
     print(f"first EOD alert: held {HOLD_SECS // 60} min")
-WIN1 = now().hour * 60 + now().minute <= 750
+WIN1 = MIN_IN <= 750
 # Nov 10 (Titi): EOD entries from 15:30 ET (the 15:30 and 15:50 entries). -50% stop, no +100% cap, no trims or trails,
 # take +500%, otherwise out at 15:59 ET. Nov 9 7555P: 15:30 entry 0.67, dipped -40%, peaked +646% at 15:59.
-LATE = now().hour * 60 + now().minute >= 810   # Nov 12 (Titi): Windows 3 and 4 (13:30 ET on) share one afternoon exit
+LATE = MIN_IN >= 810   # Nov 12 (Titi): Windows 3 and 4 (13:30 ET on) share one afternoon exit
 DRAFT_ON = True   # Nov 12: SPY in Window 1, SPX in Windows 3 and 4 (checked in draft)
 SIDE_W = "CALLS" if DIR == 1 else "PUTS"
 # Window 3 reversal hold, SPX only (Titi, Oct 30: "she just needs to know when to hold"). When the EOD alert is a reversal
@@ -565,12 +575,25 @@ if TIER:
 if REV_HOLD:
     print("reversal hold on", SYM)
 PM_SCALP = LABEL.startswith("SPX") and not WIN1   # Dec 10 (Titi): afternoon SPX drafts say it is a scalp, take the 100%
-draft((f"JUST FILLED IN SPX @ {money(entry)} avg\nEOD LOTTO: small size, only money you're OK losing. No stop.\n" if PM_SCALP else f"JUST FILLED IN @ {money(entry)} avg\n") + "@everyone")   # Dec 10 (Titi): the scalp note only on the first post
+(print if RESUME else draft)((f"JUST FILLED IN SPX @ {money(entry)} avg\nEOD LOTTO: small size, only money you're OK losing. No stop.\n" if PM_SCALP else f"JUST FILLED IN @ {money(entry)} avg\n") + "@everyone")   # Dec 10 (Titi): the scalp note only on the first post
 # scale out (Titi, Oct 17): SPY buys 3 contracts. Sell 1 at +50%, 1 at +100%, the last one rides the stop.
 QTY = max(1, int(float(o.get("filled_qty") or 1)))
 left = QTY
 banked = []   # (price, qty) already sold
 FILL_AT = o.get("filled_at") or dt.datetime.now(dt.timezone.utc).isoformat()
+if RESUME:
+    _p = requests.get(f"{TRADE}/v2/positions/{SYM}", headers=H, timeout=15).json()
+    left = min(QTY, int(float(_p.get("qty") or 0)))
+    if left < 1:
+        print("RESUME: nothing left of", SYM, "- done")
+        sys.exit(0)
+    _od = requests.get(f"{TRADE}/v2/orders", headers=H, timeout=15, params={"status": "all", "symbols": SYM, "side": "sell", "after": FILL_AT, "direction": "asc", "limit": 100}).json()
+    for _x in _od if isinstance(_od, list) else []:
+        if _x.get("filled_avg_price") and float(_x.get("filled_qty") or 0) > 0 and sum(q for _, q in banked) < QTY - left:
+            banked.append((float(_x["filled_avg_price"]), int(float(_x["filled_qty"]))))
+        elif _x.get("type") == "stop" and _x.get("status") in ("new", "accepted", "held", "pending_new"):
+            STOP_ID, STOP_PX = _x["id"], float(_x["stop_price"])
+    print(f"RESUME {SYM}: {left} of {QTY} left, sold {banked}, broker stop {STOP_PX if STOP_ID else 'none'}")
 warned = False
 last_chk = 0.0
 pos_chk = 0.0
@@ -872,6 +895,17 @@ def tgt_post(k, spy):
 # 2) manage
 peak = entry
 said = set()
+if RESUME:   # what was already posted is not posted again
+    try:
+        _b, _s = opt_bid() or 0, spy_price()
+        peak = max(peak, _b)
+        said.update(f"{_c}{_k}" for _c in "pd" for _k in PROGRESS_MS if _b >= entry * (1 + _k / 100))
+        if _s and SPY_T1 and (_s - SPY_T1) * DIR >= 0:
+            said.add("t1")
+        if _s and ((_s * SPX_R if SYM.startswith("SPXW") else _s) - int(SYM[-8:]) / 1000) * DIR > 0:
+            said.add("itm")
+    except Exception as e:
+        print("resume state failed", e)
 reason = ""
 spy_worst = None
 spy_best = None   # the move's high (calls) or low (puts) on SPY while in the trade, for the REENTER rule
