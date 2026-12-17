@@ -148,3 +148,8 @@ date,job,status,starts,first_on_time_start_et,window_et
 2026-12-16,Belle afternoon,ok,2,12:10,12:00 to 13:59
 2026-12-16,Stall,ok,3,13:06,13:00 to 13:59
 2026-12-16,EOD bots,ok,5,12:45,12:15 to 13:55
+2026-12-17,Belle morning,ok,8,05:44,05:00 to 09:29
+2026-12-17,ORB,ok,3,09:17,09:00 to 09:59
+2026-12-17,Belle afternoon,ok,1,12:10,12:00 to 13:59
+2026-12-17,Stall,ok,3,13:06,13:00 to 13:59
+2026-12-17,EOD bots,ok,3,12:45,12:15 to 13:55
