@@ -741,7 +741,7 @@ class Take:
             if self.spx and self.best >= e * 2.5 and self.prev <= self.best - e:
                 hit = "fast drop off the high"
             if self.lb >= e * 2.0 and self.prev <= self.lb - e:
-                hit = hit or "+100% taken"
+                hit = "fast drop off the high"
         if minute >= self.t:
             self.lb = max(self.lb, bid)
         self.prev, self.min = bid, minute
