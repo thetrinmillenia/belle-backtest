@@ -715,6 +715,41 @@ MAX_EOD = LATE
 MAX_1330 = MAX_EOD and T_IN < "14:00"
 
 
+class Take:
+    """Dec 17 (Titi), every trade, SPX and SPY. No stop order: Max watches the price.
+    "Once at 1,000+ we need to take profit, the most I seen is 3000%": from +1,000% it may keep climbing; sold when it is 15% off
+    its best, the moment it slips back under +1,000%, or at +3,000%.
+    "Last ten minutes of EOD take 100%+ gains": from 10 minutes before the close a trade up +100% or more may keep climbing; sold
+    when a minute ends 30% off the best of those minutes or back under +100% (37 SPX trades: +332% a trade, +218% if cut right at +100%)."""
+
+    def __init__(self, entry, last10):
+        self.e, self.t = entry, last10
+        self.best = self.lb = 0.0
+        self.k = self.on = False
+        self.prev, self.min = None, 0
+
+    def step(self, minute, bid):
+        e = self.e
+        self.best = max(self.best, bid)
+        if bid >= e * 11.0:
+            self.k = True
+        if self.k and (bid >= e * 31.0 or bid < e * 11.0 or bid <= self.best * 0.85):
+            return "+1,000% taken"
+        hit = ""
+        if self.on and self.prev and minute != self.min and (self.prev <= self.lb * 0.70 or self.prev < e * 2.0):
+            hit = "+100% taken"
+        if minute >= self.t:
+            if bid >= e * 2.0:
+                self.on = True
+            if self.on:
+                self.lb = max(self.lb, bid)
+        self.prev, self.min = bid, minute
+        return hit
+
+
+TAKE = Take(entry, LAST10)
+
+
 class FastDrop:
     """Dec 17 (Titi): "have max sell when we move fast away from the highest price", SPX only, on top of every other exit.
     Morning: once the contract was up +300%, sell when it is 30% under its best and that best is 15 minutes old or less.
@@ -943,13 +978,15 @@ while True:
         if _ph:   # Dec 15 night (Titi): the real price and % right now, one post even when it jumps past several steps
             said.update(f"p{_k}" for _k in PROGRESS_MS if _k <= max(_ph))
             trade_post(SYM, progress_text(SYM, SIDE, bid, (bid / entry - 1) * 100))
-    if bid and bid >= entry * 11.0:   # Dec 17 (Titi): "once at 1,000+ we need to take profit". Every trade, SPX and SPY, all day, OTM or ITM
+    _tk = TAKE.step(n.hour * 60 + n.minute, bid) if bid else ""   # Dec 17 (Titi): 1,000%+ and the last 10 minutes, see Take
+    if _tk:
         try:
-            _b2 = opt_bid()   # one bad quote never sells
+            _b2 = opt_bid()   # one bad quote never sells: ask again
         except Exception:
             _b2 = None
-        if _b2 and _b2 >= entry * 10.0:
-            reason = "+1,000% taken"
+        print(f"MAX take: {_tk}, best {TAKE.best}, now {bid}, again {_b2}")
+        if _b2 and (_b2 >= entry * 25.0 if bid >= entry * 31.0 else _b2 <= bid * 1.05):
+            reason = _tk
             break
     if FAST and bid and fast_drop(bid, spy):   # Dec 17 (Titi): SPX, see FastDrop
         reason = FAST_WHY
@@ -1024,7 +1061,7 @@ while True:
         time.sleep(5)
         continue
     if MAX_EOD and bid:   # MAX at EOD (Titi, Dec 15 night), see the setup above
-        # Dec 17 (Titi): +1,000% is taken above, OTM or ITM (was: only while OTM, Dec 15)
+        # Dec 17 (Titi): 1,000%+ is taken above, OTM or ITM (was: only while OTM, Dec 15)
         if MAX_1330 and SYM.startswith("SPXW") and bid >= entry * 2.0:
             reason = "+100% taken"
             break
