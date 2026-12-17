@@ -102,14 +102,31 @@ def opt_daily(syms, start, end):
     return out
 
 
-def levels(root, day):
+def live_spot(sym):
+    return (requests.get(f"{DATA}/v2/stocks/{sym}/trades/latest", headers=H, params={"feed": "iex"}, timeout=10).json().get("trade") or {}).get("p")
+
+
+def live_mids(syms):
+    """Bid / ask middle right now (free indicative quotes)."""
+    out = {}
+    for i in range(0, len(syms), 100):
+        q = requests.get(f"{DATA}/v1beta1/options/quotes/latest", headers=H, timeout=15, params={"symbols": ",".join(syms[i:i + 100]), "feed": "indicative"}).json().get("quotes") or {}
+        for s, x in q.items():
+            if x.get("ap") and x.get("bp") is not None:
+                out[s] = (x["ap"] + x["bp"]) / 2
+    return out
+
+
+def levels(root, day, live=False):
+    """live (Titi, Dec 17: "new targets 30m after open"): strikes around the price now, option prices now, time left from now. The size stays
+    the last 10 sessions' volume (today's option volume is not on the free plan)."""
     past, _, nxt_day = sessions(day, OI_LEN)
     prev = past[-1]
-    S = stock_close(root, prev)
+    S = live_spot(root) if live else stock_close(root, prev)
     if not S:
         raise SystemExit(f"{root}: no close for {prev}")
     k0 = round(S / STEP) * STEP
-    snapT = dt.datetime.combine(prev, dt.time(16), ET)
+    snapT = dt.datetime.now(ET) if live else dt.datetime.combine(prev, dt.time(16), ET)
     exps = [(day, N0), (nxt_day, N1)]
     syms, plan = [], []
     for exp, n in exps:
@@ -121,12 +138,13 @@ def levels(root, day):
             if i <= 0:
                 plan.append((exp, T, k, False, occ(root, exp, "P", k)))
     bars = opt_daily([p[4] for p in plan], past[0], prev)
+    mids = live_mids([p[4] for p in plan]) if live else {}
     rows = []   # (exp, T, k, call, sig, size)
     ivk = {}
     for exp, T, k, call, s in plan:
         b = sorted(bars.get(s, []), key=lambda x: x["t"])
         last = [x for x in b if x["t"][:10] == prev.isoformat()]
-        px = last[-1]["c"] if last else None
+        px = mids.get(s) if live else (last[-1]["c"] if last else None)
         size = sum(x.get("v", 0) for x in b)
         ivk[(exp, k, call)] = iv(px, S, k, T, call)
         rows.append([exp, T, k, call, None, size])
@@ -167,12 +185,12 @@ def levels(root, day):
             "net_gex_m": round(tot / 1e6, 1), "contracts": len(used)}
 
 
-def post_text(lv, ratio):
+def post_text(lv, ratio, when="09:30 ET (08:30 CT)"):
     """Dec 15 night (Titi, approved): GEX READ at 09:30 ET to #belle-reports, SPY only for now, a blank line between lines."""
     f = lambda v: f"{v:g}" if v != "" else "-"
     hvl = lv["hvl"]
     neg = "negative" in lv["regime"]
-    out = [f"GEX READ 09:30 ET (08:30 CT) · GEX Dash",
+    out = [f"GEX READ {when} · GEX Dash",
            f"SPY {lv['spot']:.2f} | SPX ~{lv['spot'] * ratio:,.0f}",
            f"HVL (flip): {hvl:.2f} (SPX ~{hvl * ratio:,.0f})" if hvl != "" else "HVL (flip): none near price",
            "Regime: NEGATIVE gamma (below the flip): moves speed up" if neg else "Regime: POSITIVE gamma (above the flip): moves slow down and pin",
@@ -194,6 +212,42 @@ def post(text):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "--live":   # Dec 17 (Titi): 10:00 ET, new levels from today's price. Logged last, so alerts use them
+        n0 = dt.datetime.now(ET)
+        day, test = n0.date(), len(sys.argv) > 2 and sys.argv[2] == "test"
+        seen = os.path.join(os.path.dirname(LOG), "gex_10am.csv")
+        if not test:
+            if not dt.time(9, 30) <= n0.time() <= dt.time(10, 45) or not sessions(day, 1)[1]:
+                print("not its time")
+                sys.exit(0)
+            if os.path.exists(seen) and any(x.startswith(f"{day},SPY,") for x in open(seen)):
+                print("already posted today")
+                sys.exit(0)
+            while dt.datetime.now(ET).time() < dt.time(10, 0):
+                time.sleep(5)
+        lv = levels("SPY", day, live=True)
+        print(lv)
+        try:
+            from penny_common import spx_ratio
+            ratio = spx_ratio(day)
+        except Exception:
+            ratio = 10.03
+        txt = post_text(lv, ratio, "10:00 ET (09:00 CT)")
+        print(txt)
+        if test:
+            sys.exit(0)
+        if not (lv["C1"] or lv["P1"]):
+            print("no levels, not posted")
+            sys.exit(0)
+        for f_ in (seen, LOG):
+            new = not os.path.exists(f_)
+            with open(f_, "a", newline="") as fh:
+                w = csv.DictWriter(fh, fieldnames=list(lv.keys()))
+                if new:
+                    w.writeheader()
+                w.writerow(lv)
+        post(txt)
+        sys.exit(0)
     if len(sys.argv) > 1 and sys.argv[1] == "--post":   # daily: log, wait for 09:30 ET, post SPY
         day = dt.datetime.now(ET).date()
         if dt.datetime.now(ET).time() < dt.time(8, 20):

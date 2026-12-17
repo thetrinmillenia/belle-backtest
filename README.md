@@ -47,7 +47,7 @@ A small team of trading bots for **SPX and SPY 0DTE options**. Some bots find th
 | 📒 | **Nora** | Record keeper: trade log, win and loss libraries, report card, bot attendance | after the close |
 | 📝 | **Harper** | Writes the daily review, and a weekly review on Fridays | after the close |
 
-**Helpers:** news calendar (red and orange USD news), GEX read (09:30), range tracker, and a futures paper tracker.
+**Helpers:** news calendar (red and orange USD news), GEX read (09:30, and again at 10:00 with new levels from today's price), range tracker, and a futures paper tracker.
 
 ---
 

@@ -88,6 +88,14 @@
     {
       "path": "/api/kick?job=gex&utc=13",
       "schedule": "25 13 * * 1-5"
+    },
+    {
+      "path": "/api/kick?job=gex10&utc=13",
+      "schedule": "45 13 * * 1-5"
+    },
+    {
+      "path": "/api/kick?job=gex10&utc=14",
+      "schedule": "45 14 * * 1-5"
     }
   ]
 }

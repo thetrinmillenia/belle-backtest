@@ -7,8 +7,11 @@ on:
       days:
         description: "trade days, space separated (empty = today)"
         default: ""
+      live:
+        description: "1 = the 10:00 ET read from today's price, test = print only"
+        default: ""
 concurrency:
-  group: gex-dash
+  group: gex-dash${{ inputs.live }}
 permissions:
   contents: write
 jobs:
@@ -24,7 +27,8 @@ jobs:
       - name: levels (Titi, Dec 15)
         run: |
           days="${{ inputs.days }}"
-          if [ -z "$days" ]; then python bots/gex_dash.py --post; else for d in $days; do python bots/gex_dash.py $d SPY,QQQ; done; fi
+          if [ "${{ inputs.live }}" = "test" ]; then python bots/gex_dash.py --live test; elif [ -n "${{ inputs.live }}" ]; then python bots/gex_dash.py --live;
+          elif [ -z "$days" ]; then python bots/gex_dash.py --post; else for d in $days; do python bots/gex_dash.py $d SPY,QQQ; done; fi
           cat results/gex_log.csv
         env:
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
@@ -34,6 +38,6 @@ jobs:
         run: |
           git config user.name "gex-dash"
           git config user.email "gex-dash@users.noreply.github.com"
-          git add results/gex_log.csv
+          git add results/gex_log.csv results/gex_10am.csv 2>/dev/null || git add results/gex_log.csv
           git commit -m "GEX Dash levels $(date -u +%F)" || echo "No changes"
           git pull --rebase -q && git push
