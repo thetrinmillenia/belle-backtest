@@ -715,6 +715,53 @@ MAX_EOD = LATE
 MAX_1330 = MAX_EOD and T_IN < "14:00"
 
 
+class FastDrop:
+    """Dec 17 (Titi): "have max sell when we move fast away from the highest price", SPX only, on top of every other exit.
+    Morning: once the contract was up +300%, sell when it is 30% under its best and that best is 15 minutes old or less.
+    Entered from 14:30: once it was up +100%, sell when SPX is 10 points off its best and that best is 15 minutes old or less.
+    Read once a minute at the minute's last price, like the test (459 contracts, Oct 20 to Dec 16: morning SPX +37% a trade vs +14%,
+    14:30 on +40% vs -3%; a few big winners carry both)."""
+
+    def __init__(self, entry, direction, late):
+        self.e, self.d, self.late = entry, direction, late
+        self.best = self.top = self.prev = None
+        self.best_m = self.top_m = self.min = 0
+
+    def step(self, minute, bid, spx):
+        """True when the minute that just ended was a fast drop."""
+        hit = False
+        if self.prev and minute != self.min:
+            m, b, x = self.min, *self.prev
+            if self.late:
+                hit = self.best >= self.e * 2.0 and x is not None and self.top is not None and (self.top - x) * self.d >= 10.0 and m - self.top_m <= 15
+            else:
+                hit = self.best >= self.e * 4.0 and b <= self.best * 0.70 and m - self.best_m <= 15
+        if bid and (self.best is None or bid > self.best):
+            self.best, self.best_m = bid, minute
+        if spx and (self.top is None or (spx - self.top) * self.d > 0):
+            self.top, self.top_m = spx, minute
+        if bid:
+            self.prev, self.min = (bid, spx), minute
+        return hit
+
+
+FAST = FastDrop(entry, DIR, LATE) if SYM.startswith("SPXW") and (AM or (LATE and T_IN >= "14:30")) else None
+FAST_WHY = "fast drop off the high"
+
+
+def fast_drop(bid, spy):
+    n_ = now()
+    if not FAST or not FAST.step(n_.hour * 60 + n_.minute, bid, spy * SPX_R if spy else None) or time.time() - T_FILL < 300:
+        return False
+    try:
+        b2 = opt_bid()   # one bad quote never sells: ask again
+    except Exception:
+        b2 = None
+    ok = bool(b2) and (FAST.late or b2 <= FAST.best * 0.75)
+    print(f"MAX fast drop: best {FAST.best}, now {bid}, again {b2}, SPX best {FAST.top}, {'selling' if ok else 'not confirmed'}")
+    return ok
+
+
 def max_levels(direction):
     """[(SPY level, name)] ahead of the entry by 0.30 or more, nearest first. A source that fails is left out."""
     lv, day_ = {}, now().date()
@@ -896,6 +943,9 @@ while True:
         if _ph:   # Dec 15 night (Titi): the real price and % right now, one post even when it jumps past several steps
             said.update(f"p{_k}" for _k in PROGRESS_MS if _k <= max(_ph))
             trade_post(SYM, progress_text(SYM, SIDE, bid, (bid / entry - 1) * 100))
+    if FAST and bid and fast_drop(bid, spy):   # Dec 17 (Titi): SPX, see FastDrop
+        reason = FAST_WHY
+        break
     if AM:   # MAX (Titi, Dec 15 night): morning rules, see the setup above
         _spy3 = SYM.startswith("SPY") and QTY >= 2 and AM_WITH   # SPY: sell 1 at +50%, 1 at +100%, the runner rides
         _h5, _h15 = time.time() - T_FILL < 300, time.time() - T_FILL < AM_HOLD_S
@@ -1259,7 +1309,7 @@ if exitp is not None:
 # Not after the chart stop, the -70% emergency stop or the ADR level (target reached).
 import re as _re  # noqa: E402
 _RE_N = int((_re.search(r" RE(\d)", LABEL) or [None, "0"])[1])
-_RE_OK = reason in ("+100% stall (10 min, no new high)", "step stop", "+100% lock", "+50% (against the trend)", "IRL (5m close)") or (
+_RE_OK = reason in ("+100% stall (10 min, no new high)", "step stop", "+100% lock", "+50% (against the trend)", "IRL (5m close)", FAST_WHY) or (
     reason == "EXIT" and STOP_PX and STOP_PX >= entry - 1e-9)
 # Dec 16 (Titi): "max should work all times of day". An afternoon trade sold for profit can be bought back the same way.
 _RE_OK = _RE_OK or (MAX_EOD and (reason in ("+100% taken", "+1,000% taken") or reason.startswith("gamma level") or reason.endswith("against the trade")))
