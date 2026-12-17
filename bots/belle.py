@@ -756,6 +756,13 @@ if __name__ == "__main__":
     if not force and (now.weekday() > 4 or not a <= m < b):
         print(f"{mode}: not its time ({now:%a %H:%M} ET); skipping."); sys.exit(0)
     text = JOBS[mode](now)
+    if text and mode == "morning":   # Dec 17 (Titi): saved for Max (bots/max_brief.py)
+        import json, re
+        try:
+            json.dump({"date": str(now.date()), "time_et": f"{now:%H:%M}", "bias": dict(re.findall(r"\*\*(ES|NQ)\*\* [\d,.]+ \| Bias: \*\*(\w+)\*\*", text)), "text": text},
+                      open("results/morning_read.json", "w"), indent=1)
+        except Exception as e:
+            print("morning read not saved", e)
     if text and test:
         print(text)
     elif text:

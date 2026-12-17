@@ -283,7 +283,7 @@ The 10 things each bot always remembers. Press a name to open it. Times are ET.
 <details>
 <summary><b>🎯 Max</b>: Only thinks about profit. Gets the MAX gains.</summary>
 
-1. Learn from every +500% runner: what it reached and how much was taken
+1. **The goal is +1,000% on every trade.** He starts each one with the morning read, Belle's targets and walls, the trades we missed, and the ones stopped or sold that ran after
 2. Levels: PDH, PDL, PDC, PD 50%, prior week high, low and 50%, and the weekly open
 3. Gamma levels: the call walls, the put walls and the flip
 4. ADR: how far the day normally runs

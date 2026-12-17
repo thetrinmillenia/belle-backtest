@@ -748,6 +748,11 @@ class Take:
         return "" if early else hit
 
 
+try:   # Dec 17 (Titi): Max's 1,000% goal with the morning read, Belle's reports, missed trades and stops. Log only
+    from max_brief import brief as _brief
+    print(_brief(SYM, SIDE, entry, now().date(), T_IN))
+except Exception as _e:
+    print("max brief failed", _e)
 TAKE = Take(entry, LAST10, SYM.startswith("SPXW") and (AM or LATE) and not MAX_1330)
 
 
