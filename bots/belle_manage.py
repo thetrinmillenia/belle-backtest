@@ -31,7 +31,7 @@ from zoneinfo import ZoneInfo
 import requests
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from penny_common import w1_loss_streak, sweep_setup, trade_post, exit_text, progress_text, contract_name, PROGRESS_MS  # noqa: E402  range day guard (Oct 29)
+from penny_common import w1_loss_streak, sweep_setup, trade_post, exit_text, progress_text, contract_name, trim_text, PROGRESS_MS  # noqa: E402  range day guard (Oct 29)
 
 ET = ZoneInfo("America/New_York")
 TRADE = "https://paper-api.alpaca.markets"  # PAPER endpoint only
@@ -986,7 +986,7 @@ while True:
                         banked.append((px, 1))
                         left -= 1
                         STOP_ID, STOP_PX = None, 0.0
-                        _t = f"TRIMMING 🚨 · {contract_name(SYM)}\n\n{QTY - left}/{QTY} SOLD @ {money(px)}\n\n{left} left, {'they ride' if left > 1 else 'the last one rides'}\n\n@everyone"
+                        _t = trim_text(SYM, QTY - left, QTY, px, left)
                         draft(_t)
                         trade_post(SYM, _t)
         elif AM_WITH:
@@ -1031,7 +1031,7 @@ while True:
                     if px:
                         banked.append((px, 1))
                         left -= 1
-                        _t = f"TRIMMING 🚨 · {contract_name(SYM)}\n\n{QTY - left}/{QTY} SOLD @ {money(px)}\n\n{left} left, {'they ride' if left > 1 else 'the last one rides'}\n\n@everyone"
+                        _t = trim_text(SYM, QTY - left, QTY, px, left)
                         draft(_t)
                         trade_post(SYM, _t)
             if spy and left == 1 and QTY - left >= 2:
@@ -1109,8 +1109,8 @@ while True:
                         banked.append((px, n_sell))
                         left -= n_sell
                         msg += f", sold {n_sell} of {QTY} at {px:.2f}, {left} left"
-                        draft(f"TRIMMING 🚨\n{QTY - left}/{QTY} SOLD @ {money(px)}. {left} left, {'they ride' if left > 1 else 'the last one rides'}.\n@everyone")
-                        trade_post(SYM, f"TRIMMING 🚨 · {contract_name(SYM)}\n{QTY - left}/{QTY} SOLD @ {money(px)}. {left} left, {'they ride' if left > 1 else 'the last one rides'}.\n@everyone")   # Dec 14 (Titi): trims go to all three channels
+                        draft(trim_text(SYM, QTY - left, QTY, px, left))
+                        trade_post(SYM, trim_text(SYM, QTY - left, QTY, px, left))   # Dec 14 (Titi): trims go to all three channels
                 post(f"{LABEL} {msg}")
         stop = entry * (0.60 if W1_RUN and SYM.startswith("SPY") else 0.50 if EOD or WIN1 else 0.57)   # Nov 12 (Titi): Window 1 SPY stop -40% (87 trade test)   # starting stop 43% (Oct 20); Window 3 50% (Oct 29 backtest: +$212 vs +$19); Nov 4 (Titi): morning -50%
         trail = None

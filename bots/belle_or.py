@@ -112,8 +112,8 @@ def trade(d, kind, last, orh, orl, stop):
         trade_post(occ, "\n\n".join([   # Dec 15 night (Titi): a blank line between every line
             f"${root}", f"${k} {side}", f"EXPIRATION {day.month}/{day.day}/{day.year}", entry, "@everyone",
             f"• ORB {kind.lower()} {hm(last['m'] + 15)} ET ({ct(last['m'] + 15)} CT): {reason}",
-            f"• Stop: {root} {'under' if d == 1 else 'over'} {f(stop)}", f"• Target 1: {root} {f(t1)}", f"• Target 2: {root} {f(t2)}",
-            "With the trend: sell 1 at +50% and 1 at +100%. The runner holds to the close or the chart stop." if root == "SPY" else "With the trend: hold to the close. Out on a 5m close past the stop, at the ADR level, or if +100% stalls for 10 min.",
+            "• Small size, only money you're OK losing. No stop." if root == "SPX" else f"• Stop: {root} {'under' if d == 1 else 'over'} {f(stop)}", f"• Target 1: {root} {f(t1)}", f"• Target 2: {root} {f(t2)}",
+            "With the trend: sell 1 at +50% and 1 at +100%. The runner holds to the close or the chart stop." if root == "SPY" else "With the trend: hold to the close, or out at the ADR level.",
         ]))
 
 

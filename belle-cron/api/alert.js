@@ -498,10 +498,10 @@ export default async function handler(req, res) {
       const eod = mins >= 810;
       const plan = eod ? "EOD LOTTO: small size, only money you're OK losing. No stop."
         : ctr ? 'Against the trend: quick profit. Out at +50%, or at +20% if it pulls back.'
-        : root === 'SPY' ? 'With the trend: sell 1 at +50% and 1 at +100%. The runner holds to the close or the chart stop.' : 'With the trend: hold to the close. Out on a 5m close past the stop, at the ADR level, or if +100% stalls for 10 min.';
+        : root === 'SPY' ? 'With the trend: sell 1 at +50% and 1 at +100%. The runner holds to the close or the chart stop.' : 'With the trend: hold to the close, or out at the ADR level.';
       // Dec 15 night (Titi): a blank line between every line of the new posts
       return [`$${root}`, `$${k} ${side}`, `EXPIRATION ${t.m}/${t.d}/${t.y}`, p ? m(p.lim) + ' Entry' : `No fill${why(root)}`, '@everyone',
-        a.why ? `• ${a.why}` : null, eod ? null : `• Stop: ${root} ${over} ${n2(stopV)}`, t1V ? `• Target 1: ${root} ${n2(t1V)}` : null, t2V ? `• Target 2: ${root} ${n2(t2V)}` : null, a.spx && a.spy ? gamLine(root) : null,
+        a.why ? `• ${a.why}` : null, eod ? null : root === 'SPX' ? "• Small size, only money you're OK losing. No stop." : `• Stop: ${root} ${over} ${n2(stopV)}`, t1V ? `• Target 1: ${root} ${n2(t1V)}` : null, t2V ? `• Target 2: ${root} ${n2(t2V)}` : null, a.spx && a.spy ? gamLine(root) : null,
         plan].filter(Boolean);
     };
     // Dec 9 (Titi): an EOD hold posts nothing to Discord (too many messages). Raven still logs it.

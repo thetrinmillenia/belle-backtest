@@ -352,6 +352,11 @@ def progress_text(sym, side, px, k):
     return f"{_money(px)} HERE ON {c.split()[0]} {w}\nUP +{k:.0f}% {'☢️' if k >= 100 else '🔥'}\n@everyone\n\n{c} {_money(px)}"
 
 
+def trim_text(sym, sold, qty, px, left):
+    """Dec 17 (Titi, approved): the trim post, tight lines, the contract at the bottom."""
+    return f"TRIMMING 🚨\n{sold}/{qty} SOLD @ {_money(px)}\n{left} left, {'they ride' if left > 1 else 'the last one rides'}\n@everyone\n\n{contract_name(sym)}"
+
+
 LOTTO = "EOD LOTTO: small size, only money you're OK losing. No stop."   # Dec 15 night (Titi): the one EOD line, used everywhere
 
 
