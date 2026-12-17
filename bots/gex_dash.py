@@ -183,7 +183,8 @@ def levels(root, day, live=False):
     tot = sum(gN)
     if live and flip:   # targets on the right side: call strikes over the price, put strikes under the flip, strongest two, nearest first
         AHEAD["up"] = sorted([k for k, g in sorted(zip(ks, gN), key=lambda x: -x[1]) if g > 0 and k > S + 0.3][:2])
-        AHEAD["down"] = sorted([k for k, g in sorted(zip(ks, gN), key=lambda x: x[1]) if g < 0 and k < flip - 0.3][:2], reverse=True)
+        AHEAD["down"] = sorted([k for k, g in sorted(zip(ks, gN), key=lambda x: x[1]) if g < 0 and flip - 6 <= k < flip - 0.3][:2], reverse=True)   # within 6 points of the flip, the next walls down
+        print("GEX by strike ($M):", {int(k): round(g / 1e6) for k, g in zip(ks, gN)})
     return {"day": day.isoformat(), "sym": root, "spot": round(S, 2), "hvl": round(flip, 2) if flip else "",
             "regime": ("positive (above HVL)" if flip and S > flip else "negative (below HVL)" if flip else ("positive" if tot > 0 else "negative")),
             "C1": calls[0] if calls else "", "C2": calls[1] if len(calls) > 1 else "", "C3": calls[2] if len(calls) > 2 else "",
