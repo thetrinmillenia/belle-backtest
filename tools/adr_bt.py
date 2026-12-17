@@ -7,7 +7,11 @@ def spy(tf, a, b, feed="iex"):
     while True:
         p = dict(timeframe=tf, feed=feed, start=a.isoformat(), end=b.isoformat(), limit=10000)
         if tok: p["page_token"] = tok
-        j = requests.get("https://data.alpaca.markets/v2/stocks/SPY/bars", headers=H, params=p, timeout=60).json()
+        for i in range(20):
+            r = requests.get("https://data.alpaca.markets/v2/stocks/SPY/bars", headers=H, params=p, timeout=60)
+            if r.status_code == 200: break
+            time.sleep(8)
+        r.raise_for_status(); j = r.json()
         for y in j.get("bars") or []:
             t = dt.datetime.fromisoformat(y["t"].replace("Z", "+00:00")).astimezone(ET)
             if 570 <= t.hour * 60 + t.minute < 960: out.append((t.date().isoformat(), t.hour * 60 + t.minute, y["h"], y["l"], y["c"]))
