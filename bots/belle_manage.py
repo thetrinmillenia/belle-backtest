@@ -784,6 +784,51 @@ except Exception as _e:
 TAKE = Take(entry, LAST10, SYM.startswith("SPXW") and (AM or LATE) and not MAX_1330)
 
 
+TURN_ON = SYM.startswith("SPXW") and MIN_IN >= 840   # SPX bought from 14:00 ET on
+TURN_SEEN = -1
+
+
+def highs_held(bars, direction, minute):
+    """Dec 17 (Titi): "remember the rule about the highs not getting broken in the last hour". bars = [(minute, high, low, close)] 1m of today.
+    Calls: price in the top half of the day, the high of the day tapped 2+ times in 90 minutes (within about 3.5 SPX points), not broken,
+    and the 5m closed about 5 SPX points or more under it. Puts: the same at the lows."""
+    pre = [b for b in bars if b[0] < minute]
+    if len(pre) < 60:
+        return False
+    hi, lo, px = max(b[1] for b in pre), min(b[2] for b in pre), pre[-1][3]
+    if hi <= lo or ((px - lo) if direction == 1 else (hi - px)) / (hi - lo) < 0.5:
+        return False
+    tol, taps, last = px * 0.0005, 0, -99
+    for m, h, l, _c in pre:
+        if m >= minute - 91 and ((h >= hi - tol) if direction == 1 else (l <= lo + tol)):
+            taps += m - last >= 5
+            last = m
+    return taps >= 2 and ((hi - px) if direction == 1 else (px - lo)) >= px * 0.0007
+
+
+def last_hour_turn():
+    """Once per closed 5m candle from 15:05 ET. A failed check never sells."""
+    global TURN_SEEN
+    t = now()
+    m = t.hour * 60 + t.minute
+    k = m - m % 5
+    if not TURN_ON or k < 905 or k == TURN_SEEN or (m == k and t.second < 4) or time.time() - T_FILL < 360:
+        return False
+    TURN_SEEN = k
+    try:
+        st = dt.datetime.combine(t.date(), dt.time(9, 30), ET)
+        bb = requests.get(f"{DATA}/v2/stocks/SPY/bars", headers=H, timeout=15,
+                          params={"timeframe": "1Min", "feed": "iex", "start": st.isoformat(), "limit": 1000}).json().get("bars") or []
+        rows = []
+        for b in bb:
+            bt = dt.datetime.fromisoformat(b["t"].replace("Z", "+00:00")).astimezone(ET)
+            rows.append((bt.hour * 60 + bt.minute, b["h"], b["l"], b["c"]))
+        return highs_held(rows, DIR, k)
+    except Exception as e:
+        print("last hour turn check failed", type(e).__name__)
+        return False
+
+
 def max_levels(direction):
     """[(SPY level, name)] ahead of the entry by 0.30 or more, nearest first. A source that fails is left out."""
     lv, day_ = {}, now().date()
@@ -991,6 +1036,10 @@ while True:
         if _b2 and (_b2 >= entry * 25.0 if bid >= entry * 31.0 else _b2 <= bid * 1.05):
             reason = _tk
             break
+    if bid and last_hour_turn():   # Dec 17 (Titi): last hour, the highs (or lows) held and price turned: Max sells the late SPX
+        print(f"MAX: the {'highs' if DIR == 1 else 'lows'} held in the last hour and price turned, selling at {bid}")
+        reason = "last hour turn"
+        break
     if AM:   # MAX (Titi, Dec 15 night): morning rules, see the setup above
         _spy3 = SYM.startswith("SPY") and QTY >= 2 and AM_WITH   # SPY: sell 1 at +50%, 1 at +100%, the runner rides
         _h5, _h15 = time.time() - T_FILL < 300, time.time() - T_FILL < AM_HOLD_S
@@ -1327,7 +1376,7 @@ else:
               f"dropped from its best, trail stop at ${STOP_PX:.2f}" if STOP_PX and STOP_PX > entry else
               f"the {round((1 - (STOP_PX or entry * 0.5) / entry) * 100)}% stop")
     else:
-        _w = {"15:57": "out by the close", "hold 15:55": "out by the close", "stop": f"SPY crossed Belle's stop {_sp}",
+        _w = {"last hour turn": "fast drop off the high", "15:57": "out by the close", "hold 15:55": "out by the close", "stop": f"SPY crossed Belle's stop {_sp}",
               "trail": "dropped from its best (trail)", "breakeven": "came back to the entry after Target 1 (breakeven)",
               "chart stop (5m close)": f"a 5m candle closed past Belle's stop {_sp}", "sweep failed (5m close)": "a 5m candle closed back past the sweep high",
               "PDL hit": "sweep target PDL hit", "PDH hit": "sweep target PDH hit", "Target 2": "Target 2 hit", "target": "Target hit",
