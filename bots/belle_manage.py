@@ -943,6 +943,14 @@ while True:
         if _ph:   # Dec 15 night (Titi): the real price and % right now, one post even when it jumps past several steps
             said.update(f"p{_k}" for _k in PROGRESS_MS if _k <= max(_ph))
             trade_post(SYM, progress_text(SYM, SIDE, bid, (bid / entry - 1) * 100))
+    if bid and bid >= entry * 11.0:   # Dec 17 (Titi): "once at 1,000+ we need to take profit". Every trade, SPX and SPY, all day, OTM or ITM
+        try:
+            _b2 = opt_bid()   # one bad quote never sells
+        except Exception:
+            _b2 = None
+        if _b2 and _b2 >= entry * 10.0:
+            reason = "+1,000% taken"
+            break
     if FAST and bid and fast_drop(bid, spy):   # Dec 17 (Titi): SPX, see FastDrop
         reason = FAST_WHY
         break
@@ -1016,12 +1024,7 @@ while True:
         time.sleep(5)
         continue
     if MAX_EOD and bid:   # MAX at EOD (Titi, Dec 15 night), see the setup above
-        # Dec 15 night (Titi): "exit near 1000% depending on ... how far OTM we are. once ITM it is easier to hold". No lock.
-        if bid >= entry * 11.0 and spy:
-            _k = int(SYM[-8:]) / 1000
-            if ((spy * SPX_R if SYM.startswith("SPXW") else spy) - _k) * DIR <= 0:
-                reason = "+1,000% taken"
-                break
+        # Dec 17 (Titi): +1,000% is taken above, OTM or ITM (was: only while OTM, Dec 15)
         if MAX_1330 and SYM.startswith("SPXW") and bid >= entry * 2.0:
             reason = "+100% taken"
             break
