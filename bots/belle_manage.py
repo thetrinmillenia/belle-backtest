@@ -717,9 +717,10 @@ MAX_1330 = MAX_EOD and T_IN < "14:00"
 
 class Take:
     """Dec 17 (Titi): one pullback rule. No stop order, Max watches the price: sell when the GAIN is 100% under its best.
-    Up 150% -> sold at +50%, up 300% -> +200%, up 500% -> +400%. (Percent of the entry price, not SPX points.)
-    SPX all day (not the 13:30 entries, they sell at +100%): on once it was up +150%. From +500% ("watch closely for a push, then a fall")
-    every check counts; under that only the price at the end of a minute, so a quick wick does not sell.
+    Up 150% -> sold at +50%, up 300% -> +200%. (Percent of the entry price, not SPX points.)
+    SPX all day (not the 13:30 entries, they sell at +100%): on once it was up +150%. Read at the end of each minute, so a quick wick does not sell.
+    SPX once up +500%: more room, sold when the gain is 300% under its best (up 500% -> +200%, up 800% -> +500%), until +1,000%. Titi said yes
+    Dec 17: 183 SPX trades averaged +7% with the room vs -6% without it, 4 of 17 sold near or over +1,000% vs 0.
     Last 10 minutes, SPX and SPY: on once it was up +100% in those minutes.
     1,000%+, SPX and SPY: same rule, also sold the moment it slips back under +1,000%, and at +3,000%."""
 
@@ -735,12 +736,11 @@ class Take:
         if self.best >= e * 11.0 and (bid >= e * 31.0 or bid < e * 11.0 or bid <= self.best - e):
             return "+1,000% taken"
         hit = ""
-        if self.spx and self.best >= e * 6.0 and bid <= self.best - e:
-            hit = "fast drop off the high"
+        back = e * 3.0 if self.spx and self.best >= e * 6.0 else e
         if self.prev and minute != self.min:
-            if self.spx and self.best >= e * 2.5 and self.prev <= self.best - e:
+            if self.spx and self.best >= e * 2.5 and self.prev <= self.best - back:
                 hit = "fast drop off the high"
-            if self.lb >= e * 2.0 and self.prev <= self.lb - e:
+            if self.lb >= e * 2.0 and self.prev <= self.lb - (e * 3.0 if self.spx and self.lb >= e * 6.0 else e):
                 hit = "fast drop off the high"
         if minute >= self.t:
             self.lb = max(self.lb, bid)
