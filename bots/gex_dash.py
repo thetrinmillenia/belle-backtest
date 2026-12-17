@@ -102,6 +102,9 @@ def opt_daily(syms, start, end):
     return out
 
 
+AHEAD = {}
+
+
 def live_spot(sym):
     return (requests.get(f"{DATA}/v2/stocks/{sym}/trades/latest", headers=H, params={"feed": "iex"}, timeout=10).json().get("trade") or {}).get("p")
 
@@ -178,6 +181,9 @@ def levels(root, day, live=False):
             if flip is None or abs(c - S) < abs(flip - S):
                 flip = c
     tot = sum(gN)
+    if live and flip:   # targets on the right side: call strikes over the price, put strikes under the flip, strongest two, nearest first
+        AHEAD["up"] = sorted([k for k, g in sorted(zip(ks, gN), key=lambda x: -x[1]) if g > 0 and k > S + 0.3][:2])
+        AHEAD["down"] = sorted([k for k, g in sorted(zip(ks, gN), key=lambda x: x[1]) if g < 0 and k < flip - 0.3][:2], reverse=True)
     return {"day": day.isoformat(), "sym": root, "spot": round(S, 2), "hvl": round(flip, 2) if flip else "",
             "regime": ("positive (above HVL)" if flip and S > flip else "negative (below HVL)" if flip else ("positive" if tot > 0 else "negative")),
             "C1": calls[0] if calls else "", "C2": calls[1] if len(calls) > 1 else "", "C3": calls[2] if len(calls) > 2 else "",
@@ -197,8 +203,9 @@ def post_text(lv, ratio, when="09:30 ET (08:30 CT)"):
            f"Call walls: {f(lv['C1'])} · {f(lv['C2'])} · {f(lv['C3'])}",
            f"Put walls: {f(lv['P1'])} · {f(lv['P2'])} · {f(lv['P3'])}"]
     if hvl != "":
-        out += [f"Above {hvl:.2f}: pin and grind toward {f(lv['C1'])} / {f(lv['C2'])}",
-                f"Below {hvl:.2f}: fast moves, targets {f(lv['P1'])} then {f(lv['P2'])}"]
+        up = [f(v) for v in AHEAD.get("up") or [lv["C1"], lv["C2"]]]
+        dn = [f(v) for v in AHEAD.get("down") or [lv["P1"], lv["P2"]]]
+        out += [f"Above {hvl:.2f}: pin and grind toward {' / '.join(up)}", f"Below {hvl:.2f}: fast moves, targets {' then '.join(dn)}"]
     return "\n\n".join(out)
 
 

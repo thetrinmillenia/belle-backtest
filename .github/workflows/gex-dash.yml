@@ -27,7 +27,7 @@ jobs:
       - name: levels (Titi, Dec 15)
         run: |
           days="${{ inputs.days }}"
-          if [ "${{ inputs.live }}" = "test" ]; then python bots/gex_dash.py --live test; elif [ -n "${{ inputs.live }}" ]; then python bots/gex_dash.py --live;
+          if [ "${{ inputs.live }}" = "test" ]; then python bots/gex_dash.py --live test; elif [ -n "${{ inputs.live }}" ]; then git pull -q --rebase; python bots/gex_dash.py --live;
           elif [ -z "$days" ]; then python bots/gex_dash.py --post; else for d in $days; do python bots/gex_dash.py $d SPY,QQQ; done; fi
           cat results/gex_log.csv
         env:
