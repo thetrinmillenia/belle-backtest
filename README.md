@@ -101,15 +101,16 @@ Every trade buys both SPX and SPY. From 14:30 every bot trades SPX only.
 
 | Trade | Exit |
 |---|---|
-| **Morning SPX, with the trend** | No loss stop: the risk is the price of the contract. Out at the ADR level, or when +100% makes no new high for 10 minutes (under +200%). Once it was up +300%: out when it drops 30% within 15 minutes of its best. If not, 15:59 |
+| **Morning SPX, with the trend** | No loss stop: the risk is the price of the contract. Out at the ADR level, or on the 100% pullback (below). If not, 15:59 |
 | **Morning SPY, with the trend** | Sell 1 at +50% and 1 at +100%, after a 15 minute hold. The last one rides to the chart stop or 15:59 |
 | **Morning, against the trend** | All out at +50%. If it does not get there: once it is up +25% the stop sits at +20%. No breakeven stop at +10%. SPY is also out on a 5m close past the chart stop or back through the last swing. SPX has no loss stop |
-| **Every trade, at 1,000%+** | Max lets it climb and takes the profit: when it is 15% off its best, the moment it slips back under +1,000%, or at +3,000%. SPX and SPY, OTM or ITM |
-| **Last 10 minutes** (from 15:50) | A trade up +100% or more may keep climbing. Max takes the profit when a minute ends 30% off the best or back under +100% |
+| **SPX 100% pullback** (all day) | Once up +150%: Max sells when the gain falls 100% from its best. Up 150% sells at +50%, up 300% at +200%, up 500% at +400%. From +500% he checks every few seconds. Not the 13:30 entries, they sell at +100% |
+| **Last 10 minutes** (from 15:50) | Same 100% pullback, SPX and SPY, once up +100% |
+| **1,000%+** | Same 100% pullback, SPX and SPY. Also sold the moment it slips back under +1,000%, or at +3,000% |
 | **Every morning trade** | Held at least 5 minutes: nothing sells before that except the -70% emergency stop (SPY only) |
 | **EOD SPY** (from 13:30) | No stop. Sell 1 at +50% and 1 at +100%. The runner sells at the next gamma wall or the flip, or on a 5m reversal candle against the trade (engulfing, star or pin bar). If not, 15:59 |
 | **EOD SPX, entered 13:30 to 13:59** | No stop. Out at +100%. If it never gets there, 15:59 |
-| **EOD SPX, entered from 14:00** | The lotto: no stop, rides to 15:59. Entered from 14:30, once it was up +100%: out when SPX moves 10 points off its best within 15 minutes. Small size only |
+| **EOD SPX, entered from 14:00** | The lotto: no stop, rides to 15:59. Out on the 100% pullback (below). Small size only |
 | **Re-entry** | All day. Trades sold for profit or at breakeven: buy again when a 5m candle tags the 13 or 50 EMA and closes back with the trade. 2 at most, none after 15:45 (SPY none from 14:30), none once the chart stop breaks |
 
 Morning means entered before 13:30.
@@ -126,7 +127,7 @@ Morning means entered before 13:30.
 2. **The 15:50 trade goes the same way as the 13:30 alert.** Harper scores this every day.
 3. **In the morning, trust Target 1.**
 4. **Direction first.** An EOD lotto only pays when the bias is right.
-5. **At 1,000%+, take profit.** Let it climb, then sell when it turns: 15% off the best, back under +1,000%, or at +3,000%. The goal is 500% or more on average from the big runners.
+5. **At 1,000%+, take profit.** Let it climb, then sell when the gain falls 100% from its best, slips under +1,000%, or reaches +3,000%. The goal is 500% or more on average from the big runners.
 6. **Reversal candles end a winner:** engulfing, morning and evening star, and pin bars, with the Strat as confirmation.
 
 ---
@@ -288,12 +289,12 @@ The 10 things each bot always remembers. Press a name to open it. Times are ET.
 4. ADR: how far the day normally runs
 5. EOD SPY: sell 1 at +50% and 1 at +100%
 6. EOD SPY runner: sell at the next gamma wall or the flip, or on a 5m reversal candle (engulfing, star or pin bar)
-7. EOD SPX: a 13:30 entry sells at +100%, a later one rides. Entered from 14:30: after +100%, sell when SPX moves 10 points off its best within 15 minutes
+7. EOD SPX: a 13:30 entry sells at +100%, a later one rides. After +150%, sell when the gain falls 100% from its best
 8. Morning SPY with the trend: sell 1 at +50% and 1 at +100%, let 1 run
-9. Morning SPX with the trend: sell at the ADR level, when +100% stalls for 10 minutes, or on a fast drop: 30% within 15 minutes of the best, once it was up +300%
+9. Morning SPX with the trend: sell at the ADR level, or when the gain falls 100% from its best (once up +150%)
 10. There is always another trade: re-entry all day on a 13 or 50 EMA tag, 2 at most
 11. At 1,000%+, take profit: let it climb, sell when it turns. +3,000% is the top
-12. Last 10 minutes: take the 100%+ gains before they fade
+12. Last 10 minutes: take the 100%+ gains, same 100% pullback rule
 
 </details>
 

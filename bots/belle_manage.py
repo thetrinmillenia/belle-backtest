@@ -716,85 +716,39 @@ MAX_1330 = MAX_EOD and T_IN < "14:00"
 
 
 class Take:
-    """Dec 17 (Titi), every trade, SPX and SPY. No stop order: Max watches the price.
-    "Once at 1,000+ we need to take profit, the most I seen is 3000%": from +1,000% it may keep climbing; sold when it is 15% off
-    its best, the moment it slips back under +1,000%, or at +3,000%.
-    "Last ten minutes of EOD take 100%+ gains": from 10 minutes before the close a trade up +100% or more may keep climbing; sold
-    when a minute ends 30% off the best of those minutes or back under +100% (37 SPX trades: +332% a trade, +218% if cut right at +100%)."""
+    """Dec 17 (Titi): one pullback rule. No stop order, Max watches the price: sell when the GAIN is 100% under its best.
+    Up 150% -> sold at +50%, up 300% -> +200%, up 500% -> +400%. (Percent of the entry price, not SPX points.)
+    SPX all day (not the 13:30 entries, they sell at +100%): on once it was up +150%. From +500% ("watch closely for a push, then a fall")
+    every check counts; under that only the price at the end of a minute, so a quick wick does not sell.
+    Last 10 minutes, SPX and SPY: on once it was up +100% in those minutes.
+    1,000%+, SPX and SPY: same rule, also sold the moment it slips back under +1,000%, and at +3,000%."""
 
-    def __init__(self, entry, last10):
-        self.e, self.t = entry, last10
+    def __init__(self, entry, last10, spx):
+        self.e, self.t, self.spx = entry, last10, spx
         self.best = self.lb = 0.0
-        self.k = self.on = False
         self.prev, self.min = None, 0
 
-    def step(self, minute, bid):
+    def step(self, minute, bid, early=False):
+        """"" or the reason to sell. early = the first 5 minutes of the trade (only 1,000%+ sells there)."""
         e = self.e
         self.best = max(self.best, bid)
-        if bid >= e * 11.0:
-            self.k = True
-        if self.k and (bid >= e * 31.0 or bid < e * 11.0 or bid <= self.best * 0.85):
+        if self.best >= e * 11.0 and (bid >= e * 31.0 or bid < e * 11.0 or bid <= self.best - e):
             return "+1,000% taken"
         hit = ""
-        if self.on and self.prev and minute != self.min and (self.prev <= self.lb * 0.70 or self.prev < e * 2.0):
-            hit = "+100% taken"
-        if minute >= self.t:
-            if bid >= e * 2.0:
-                self.on = True
-            if self.on:
-                self.lb = max(self.lb, bid)
-        self.prev, self.min = bid, minute
-        return hit
-
-
-TAKE = Take(entry, LAST10)
-
-
-class FastDrop:
-    """Dec 17 (Titi): "have max sell when we move fast away from the highest price", SPX only, on top of every other exit.
-    Morning: once the contract was up +300%, sell when it is 30% under its best and that best is 15 minutes old or less.
-    Entered from 14:30: once it was up +100%, sell when SPX is 10 points off its best and that best is 15 minutes old or less.
-    Read once a minute at the minute's last price, like the test (459 contracts, Oct 20 to Dec 16: morning SPX +37% a trade vs +14%,
-    14:30 on +40% vs -3%; a few big winners carry both)."""
-
-    def __init__(self, entry, direction, late):
-        self.e, self.d, self.late = entry, direction, late
-        self.best = self.top = self.prev = None
-        self.best_m = self.top_m = self.min = 0
-
-    def step(self, minute, bid, spx):
-        """True when the minute that just ended was a fast drop."""
-        hit = False
+        if self.spx and self.best >= e * 6.0 and bid <= self.best - e:
+            hit = "fast drop off the high"
         if self.prev and minute != self.min:
-            m, b, x = self.min, *self.prev
-            if self.late:
-                hit = self.best >= self.e * 2.0 and x is not None and self.top is not None and (self.top - x) * self.d >= 10.0 and m - self.top_m <= 15
-            else:
-                hit = self.best >= self.e * 4.0 and b <= self.best * 0.70 and m - self.best_m <= 15
-        if bid and (self.best is None or bid > self.best):
-            self.best, self.best_m = bid, minute
-        if spx and (self.top is None or (spx - self.top) * self.d > 0):
-            self.top, self.top_m = spx, minute
-        if bid:
-            self.prev, self.min = (bid, spx), minute
-        return hit
+            if self.spx and self.best >= e * 2.5 and self.prev <= self.best - e:
+                hit = "fast drop off the high"
+            if self.lb >= e * 2.0 and self.prev <= self.lb - e:
+                hit = hit or "+100% taken"
+        if minute >= self.t:
+            self.lb = max(self.lb, bid)
+        self.prev, self.min = bid, minute
+        return "" if early else hit
 
 
-FAST = FastDrop(entry, DIR, LATE) if SYM.startswith("SPXW") and (AM or (LATE and T_IN >= "14:30")) else None
-FAST_WHY = "fast drop off the high"
-
-
-def fast_drop(bid, spy):
-    n_ = now()
-    if not FAST or not FAST.step(n_.hour * 60 + n_.minute, bid, spy * SPX_R if spy else None) or time.time() - T_FILL < 300:
-        return False
-    try:
-        b2 = opt_bid()   # one bad quote never sells: ask again
-    except Exception:
-        b2 = None
-    ok = bool(b2) and (FAST.late or b2 <= FAST.best * 0.75)
-    print(f"MAX fast drop: best {FAST.best}, now {bid}, again {b2}, SPX best {FAST.top}, {'selling' if ok else 'not confirmed'}")
-    return ok
+TAKE = Take(entry, LAST10, SYM.startswith("SPXW") and (AM or LATE) and not MAX_1330)
 
 
 def max_levels(direction):
@@ -978,7 +932,7 @@ while True:
         if _ph:   # Dec 15 night (Titi): the real price and % right now, one post even when it jumps past several steps
             said.update(f"p{_k}" for _k in PROGRESS_MS if _k <= max(_ph))
             trade_post(SYM, progress_text(SYM, SIDE, bid, (bid / entry - 1) * 100))
-    _tk = TAKE.step(n.hour * 60 + n.minute, bid) if bid else ""   # Dec 17 (Titi): 1,000%+ and the last 10 minutes, see Take
+    _tk = TAKE.step(n.hour * 60 + n.minute, bid, time.time() - T_FILL < 300) if bid else ""   # Dec 17 (Titi): the 100% pullback rule, see Take
     if _tk:
         try:
             _b2 = opt_bid()   # one bad quote never sells: ask again
@@ -988,9 +942,6 @@ while True:
         if _b2 and (_b2 >= entry * 25.0 if bid >= entry * 31.0 else _b2 <= bid * 1.05):
             reason = _tk
             break
-    if FAST and bid and fast_drop(bid, spy):   # Dec 17 (Titi): SPX, see FastDrop
-        reason = FAST_WHY
-        break
     if AM:   # MAX (Titi, Dec 15 night): morning rules, see the setup above
         _spy3 = SYM.startswith("SPY") and QTY >= 2 and AM_WITH   # SPY: sell 1 at +50%, 1 at +100%, the runner rides
         _h5, _h15 = time.time() - T_FILL < 300, time.time() - T_FILL < AM_HOLD_S
@@ -1034,9 +985,9 @@ while True:
                         draft(_t)
                         trade_post(SYM, _t)
         elif AM_WITH:
-            # Dec 15 night (Titi): 0DTE, hold to the close until the chart stop breaks. A +100% that stalls 10 min still sells
-            # (asked Dec 15); past +200% the stall rule is off and there is no lock: chart stop, emergency stop or 15:59.
-            if entry * 2.0 <= AM_BEST < entry * 3.0 and time.time() - AM_BEST_T >= 600:
+            # Dec 15 night (Titi): 0DTE, hold to the close until the chart stop breaks.
+            # Dec 17 (Titi): the "+100% stalls for 10 minutes" sale is off for SPX ("i think this is messing it up"); Take protects the gains.
+            if not SPX15 and entry * 2.0 <= AM_BEST < entry * 3.0 and time.time() - AM_BEST_T >= 600:
                 reason = "+100% stall (10 min, no new high)"
                 break
         else:
@@ -1349,7 +1300,7 @@ if exitp is not None:
 # Not after the chart stop, the -70% emergency stop or the ADR level (target reached).
 import re as _re  # noqa: E402
 _RE_N = int((_re.search(r" RE(\d)", LABEL) or [None, "0"])[1])
-_RE_OK = reason in ("+100% stall (10 min, no new high)", "step stop", "+100% lock", "+50% (against the trend)", "IRL (5m close)", FAST_WHY) or (
+_RE_OK = reason in ("+100% stall (10 min, no new high)", "step stop", "+100% lock", "+50% (against the trend)", "IRL (5m close)", "fast drop off the high") or (
     reason == "EXIT" and STOP_PX and STOP_PX >= entry - 1e-9)
 # Dec 16 (Titi): "max should work all times of day". An afternoon trade sold for profit can be bought back the same way.
 _RE_OK = _RE_OK or (MAX_EOD and (reason in ("+100% taken", "+1,000% taken") or reason.startswith("gamma level") or reason.endswith("against the trade")))
