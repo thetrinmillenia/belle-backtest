@@ -105,7 +105,7 @@ Every trade buys both SPX and SPY. From 14:30 every bot trades SPX only.
 | **Morning SPY, with the trend** | Sell 1 at +50% and 1 at +100%, after a 15 minute hold. The last one rides to the chart stop or 15:59 |
 | **Morning, against the trend** | All out at +50%. If it does not get there: once it is up +25% the stop sits at +20%. No breakeven stop at +10%. SPY is also out on a 5m close past the chart stop or back through the last swing. SPX has no loss stop |
 | **SPX 100% pullback** (all day) | Once up +150%: Max sells when the gain falls 100% from its best. Up 150% sells at +50%, up 300% at +200%. Once up +500% it gets more room to reach +1,000%: sold when the gain falls 300% from its best (up 500% sells at +200%, up 800% at +500%). Not the 13:30 entries, they sell at +100% |
-| **Last hour turn** (SPX bought from 14:00) | Calls: if the high of the day was tapped 2+ times and not broken, and a 5m candle closes about 5 SPX points under it, Max sells. Puts: the same at the lows. From 15:05, after a 5 minute hold |
+| **Last hour turn** (SPX bought 14:00 to 15:44, never the last entry of the day) | Calls: if the high of the day was tapped 2+ times and not broken, and a 5m candle closes about 5 SPX points under it, Max sells. Puts: the same at the lows. From 15:05, after a 5 minute hold |
 | **Last 10 minutes** (from 15:50) | Same 100% pullback, SPX and SPY, once up +100% |
 | **1,000%+** | Same 100% pullback, SPX and SPY. Also sold the moment it slips back under +1,000%, or at +3,000% |
 | **Every morning trade** | Held at least 5 minutes: nothing sells before that except the -70% emergency stop (SPY only) |

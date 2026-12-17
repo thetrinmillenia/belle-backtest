@@ -784,7 +784,7 @@ except Exception as _e:
 TAKE = Take(entry, LAST10, SYM.startswith("SPXW") and (AM or LATE) and not MAX_1330)
 
 
-TURN_ON = SYM.startswith("SPXW") and MIN_IN >= 840   # SPX bought from 14:00 ET on
+TURN_ON = SYM.startswith("SPXW") and 840 <= MIN_IN < 945   # SPX bought 14:00 to 15:44 ET. Not the last entry of the day (Titi, Dec 17): no stop on that one
 TURN_SEEN = -1
 
 
