@@ -98,6 +98,57 @@ def first_print(day, hm, up):
             f"leans {'CALLS' if calls else 'PUTS'} | {fit}. SPX morning trades since Oct 20: with it +46%, against it +5%")
 
 
+def _mss(rows):
+    """Same structure shift rule as the morning read (bots/belle.py mss): a close through the last swing (2 candles each side)."""
+    sh = sl = tr = since = None
+    for j in range(len(rows)):
+        i = j - 2
+        if i >= 2:
+            if rows[i][2] > max(rows[k][2] for k in (i - 2, i - 1, i + 1, i + 2)):
+                sh = rows[i][2]
+            if rows[i][3] < min(rows[k][3] for k in (i - 2, i - 1, i + 1, i + 2)):
+                sl = rows[i][3]
+        if sl is not None and rows[j][4] < sl and tr != "bearish":
+            tr, since = "bearish", rows[j][0]
+        elif sh is not None and rows[j][4] > sh and tr != "bullish":
+            tr, since = "bullish", rows[j][0]
+    return tr, since
+
+
+def hour_shift(day, hm, up):
+    """Dec 18 (Titi): "the 1H shows the turn first and the 4H confirms it. Treat a 1H shift as get ready, not enter."
+    For Max, the EOD bots, Penny and Belle (Max runs on every order). ES, 2.4 years: 176 of 177 4H shifts had the 1H first
+    (median 8 hours earlier), but only 61% of 1H shifts became a 4H shift. Text only, no trade change."""
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    import requests
+    et = ZoneInfo("America/New_York")
+    r = requests.get("https://query1.finance.yahoo.com/v8/finance/chart/ES%3DF", params={"interval": "1h", "range": "1mo"}, headers={"User-Agent": "Mozilla/5.0"}, timeout=5).json()["chart"]["result"][0]
+    q = r["indicators"]["quote"][0]
+    now_ = dt.datetime.combine(day, dt.time(int(hm[:2]), int(hm[3:5])), et)
+    H, C = [], {}
+    for ts, o, h, l, c in zip(r["timestamp"], q["open"], q["high"], q["low"], q["close"]):
+        if None in (o, h, l, c):
+            continue
+        t = dt.datetime.fromtimestamp(ts, et)
+        if t + dt.timedelta(hours=1) <= now_:
+            H.append((t + dt.timedelta(hours=1), o, h, l, c))   # time = when the candle closed
+        s = t.replace(minute=0, second=0, microsecond=0) - dt.timedelta(hours=(t.hour - 18) % 4)
+        x = C.get(s)
+        C[s] = [o, h, l, c] if x is None else [x[0], max(x[1], h), min(x[2], l), c]
+    F = [(s + dt.timedelta(hours=4), *C[s]) for s in sorted(C) if s + dt.timedelta(hours=4) <= now_]
+    t1, s1 = _mss(H)
+    t4, s4 = _mss(F)
+    if not t1 or not t4:
+        return "1H / 4H shift: not enough candles"
+    w = lambda tr: "WITH this trade" if (tr == "bullish") == up else "AGAINST this trade"
+    if t1 == t4:
+        state = f"both {t1}: the 4H confirmed the 1H | {w(t1)}"
+    else:
+        state = f"1H turned {t1} at {s1:%a %H:%M} ET, 4H still {t4}: get ready, not enter (6 in 10 1H turns become a 4H turn) | 1H {w(t1)}, 4H {w(t4)}"
+    return f"1H / 4H shift (ES): {state}"
+
+
 def brief(sym, side, entry, day, hm):
     root = "SPX" if sym.startswith("SPXW") else "SPY"
     k, up, w = int(sym[-8:]) / 1000, sym[-9] == "C", slot(hm)
@@ -115,6 +166,10 @@ def brief(sym, side, entry, day, hm):
             L.append(first_print(day, hm, up))
         except Exception as e:
             L.append(f"First low or high: not available ({type(e).__name__})")
+    try:
+        L.append(hour_shift(day, hm, up))
+    except Exception as e:
+        L.append(f"1H / 4H shift: not available ({type(e).__name__})")
     try:
         L.append(four_hour(day, hm, up))
     except Exception as e:

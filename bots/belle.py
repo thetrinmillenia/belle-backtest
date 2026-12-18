@@ -210,6 +210,11 @@ def volume_expected(now, ev):
             out.append(f"📈 {'CPI' if 'CPI' in t else 'FOMC'} TODAY {e['t']:%H:%M} ET ({e['t'].astimezone(CT):%H:%M} CT)\n"
                        "News days with a PDC rejection have led to the biggest trend days in our data")
             break
+    else:   # Dec 18 (Titi, approved): any other red (high impact) USD news day gets the volume heads-up too
+        hi = [e for e in (ev or []) if e["t"].date() == d and e.get("impact") == "High"]
+        if hi:
+            out.append(f"📈 NEWS DAY · 🔴 {' · '.join(str(e.get('title', '')) for e in hi[:3])} {hi[0]['t']:%H:%M} ET ({hi[0]['t'].astimezone(CT):%H:%M} CT)\n"
+                       "Expect more volume around the release")
     return "\n\n".join(out)
 
 def events(now, upto=None):

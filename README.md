@@ -420,3 +420,8 @@ A code check runs on every change, so a broken file shows a red X before the mar
 ---
 
 <sub>Made with care for SPX 0DTE traders. Built on Alpaca, TradingView, Vercel, GitHub Actions and Discord.</sub>
+
+### 1H first, 4H confirms (Titi, Dec 18)
+The 1H structure shift shows the turn first and the 4H confirms it. Treat a 1H shift as "get ready," not "enter."
+ES, 2.4 years: 176 of 177 4H shifts had the 1H shift first (median 8 hours earlier). Only 61% of 1H shifts became a 4H shift.
+Max's notes show it on every order (Penny, Belle, the EOD bots). Log only.
