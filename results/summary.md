@@ -1,6 +1,6 @@
 # Belle backtest results
 
-Data: Yahoo Finance, last 60d. Run 2026-12-16.
+Data: Yahoo Finance, last 60d. Run 2026-12-17.
 
 ## 5 minute signals
 
@@ -12,23 +12,23 @@ Signals: 74 (7.9 per week). Entry = the sweep candle's close.
 | --- | --- | --- |
 | All | 74 | 5 / 8 / 18 |
 | window = W1 | 41 | 6 / 9 / 30 |
-| window = W2 | 33 | 4 / 7 / 12 |
-| direction = calls | 41 | 4 / 7 / 10 |
-| direction = puts | 33 | 6 / 18 / 35 |
-| W1 calls | 21 | 6 / 8 / 12 |
-| W1 puts | 20 | 6 / 30 / 36 |
-| W2 calls | 20 | 3 / 5 / 8 |
-| W2 puts | 13 | 6 / 10 / 19 |
+| window = W2 | 33 | 4 / 7 / 14 |
+| direction = calls | 41 | 4 / 6 / 10 |
+| direction = puts | 33 | 6 / 15 / 35 |
+| W1 calls | 22 | 6 / 8 / 12 |
+| W1 puts | 19 | 6 / 30 / 37 |
+| W2 calls | 19 | 2 / 5 / 8 |
+| W2 puts | 14 | 7 / 12 / 19 |
 
 **Strike went in the money by 15:59, by distance out of the money**
 
 | Group | 10 pts | 15 pts | 20 pts | 25 pts |
 | --- | --- | --- | --- | --- |
-| All | 34% | 27% | 23% | 20% |
-| W1 calls | 19% | 14% | 10% | 5% |
-| W1 puts | 60% | 60% | 60% | 55% |
-| W2 calls | 15% | 0% | 0% | 0% |
-| W2 puts | 46% | 38% | 23% | 23% |
+| All | 34% | 26% | 22% | 19% |
+| W1 calls | 18% | 14% | 9% | 5% |
+| W1 puts | 58% | 58% | 58% | 53% |
+| W2 calls | 16% | 0% | 0% | 0% |
+| W2 puts | 50% | 36% | 21% | 21% |
 
 **Score notes (never block a trade): share reaching ITM at 15 pts**
 
@@ -37,24 +37,25 @@ Signals: 74 (7.9 per week). Entry = the sweep candle's close.
 | pool_swept = 13:30 candle high | 1 | 100% |
 | pool_swept = 13:30 candle low | 4 | 0% |
 | pool_swept = 9:30 open | 3 | 0% |
-| pool_swept = bearish FVG CE | 16 | 38% |
-| pool_swept = bearish order block opening | 5 | 60% |
+| pool_swept = bearish FVG CE | 15 | 40% |
+| pool_swept = bearish order block opening | 6 | 50% |
 | pool_swept = bullish FVG CE | 13 | 8% |
-| pool_swept = bullish order block opening | 11 | 18% |
+| pool_swept = bullish order block opening | 10 | 20% |
+| pool_swept = equal highs | 1 | 0% |
 | pool_swept = equal lows | 3 | 0% |
-| pool_swept = rejection block | 16 | 31% |
+| pool_swept = rejection block | 16 | 25% |
 | pool_swept = swing high | 2 | 100% |
-| with_4h_bias = False | 24 | 8% |
+| with_4h_bias = False | 24 | 4% |
 | with_4h_bias = True | 50 | 36% |
-| confirmed_next_candle = False | 35 | 20% |
-| confirmed_next_candle = True | 39 | 33% |
-| failed_2 = False | 56 | 25% |
+| confirmed_next_candle = False | 33 | 18% |
+| confirmed_next_candle = True | 41 | 32% |
+| failed_2 = False | 56 | 23% |
 | failed_2 = True | 18 | 33% |
-| smt = False | 74 | 27% |
+| smt = False | 74 | 26% |
 | h1 = green | 42 | 10% |
-| h1 = red | 32 | 50% |
-| h4 = green | 38 | 13% |
-| h4 = red | 36 | 42% |
+| h1 = red | 32 | 47% |
+| h4 = green | 39 | 13% |
+| h4 = red | 35 | 40% |
 
 **Answer key check**
 
