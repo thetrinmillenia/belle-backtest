@@ -88,7 +88,7 @@ def expected_move(now):
         except Exception as e:
             print("vol failed", sym, e)
     if not vol:
-        return "EXPECTED MOVE (SPX)\nVIX not available right now"
+        return "**EXPECTED MOVE (SPX)**\nVIX not available right now"
     vix = daily("^VIX")
     vix_now = None
     try:
@@ -97,7 +97,7 @@ def expected_move(now):
         print("vix failed", e)
     pct = vol / 15.87
     em = close * pct / 100
-    s = ["EXPECTED MOVE (SPX)", f"{em:,.1f} pts ({pct:.2f}%) · range {close - em:,.0f} to {close + em:,.0f}",
+    s = ["**EXPECTED MOVE (SPX)**", f"{em:,.1f} pts ({pct:.2f}%) · range {close - em:,.0f} to {close + em:,.0f}",
          f"Half shelves {close - em / 2:,.0f} and {close + em / 2:,.0f}"]
     atr = f"{now:%A} ATR about {ATR.get(now.weekday(), 80)} pts"
     if now.time() >= dt.time(9, 35):   # after the open: what SPX has used so far today
@@ -129,7 +129,7 @@ def expected_move(now):
         print("base rate failed", e)
     out = "\n".join(s)
     if name == "VIX1D" and vol < 14 and now.time() < dt.time(9, 35):   # Nov 6 (Titi): low VIX day flag
-        out += ("\n\nLOW VIX DAY\n"
+        out += ("\n\n**LOW VIX DAY**\n"
                 f"Options are priced for a small move ({em:,.0f} pts). Contracts are cheap.\n"
                 "If the 4H profile confirms a reversal, cheap out of the money contracts can run 1,000%+\n"
                 "Watch the 06:00 and 10:00 ET 4H candles for the sweep and close back")
@@ -200,20 +200,20 @@ def volume_expected(now, ev):
     quarterly = d.month in (3, 6, 9, 12)
     out = []
     if d == tf:
-        out.append("📈 TRIPLE WITCHING TODAY\nAbout 3x normal volume. Expect a wild close 15:45 to 16:00 ET (14:45 to 15:00 CT)" if quarterly
-                   else "📈 MONTHLY OPEX TODAY\nMore volume into the close 15:45 to 16:00 ET (14:45 to 15:00 CT)")
+        out.append("📈 **TRIPLE WITCHING TODAY**\nAbout 3x normal volume. Expect a wild close 15:45 to 16:00 ET (14:45 to 15:00 CT)" if quarterly
+                   else "📈 **MONTHLY OPEX TODAY**\nMore volume into the close 15:45 to 16:00 ET (14:45 to 15:00 CT)")
     elif 0 <= (tf - d).days <= 4:
-        out.append(f"📈 {'TRIPLE WITCHING' if quarterly else 'OPEX'} WEEK\nOptions {'and ES futures ' if quarterly else ''}expire {tf:%a %b} {tf.day}")
+        out.append(f"📈 **{'TRIPLE WITCHING' if quarterly else 'OPEX'} WEEK**\nOptions {'and ES futures ' if quarterly else ''}expire {tf:%a %b} {tf.day}")
     for e in (ev or []):
         t = str(e.get("title", ""))
         if e["t"].date() == d and e.get("impact") == "High" and any(k in t for k in ("CPI", "FOMC", "Federal Funds", "Fed Interest Rate")):
-            out.append(f"📈 {'CPI' if 'CPI' in t else 'FOMC'} TODAY {e['t']:%H:%M} ET ({e['t'].astimezone(CT):%H:%M} CT)\n"
+            out.append(f"📈 **{'CPI' if 'CPI' in t else 'FOMC'} TODAY** {e['t']:%H:%M} ET ({e['t'].astimezone(CT):%H:%M} CT)\n"
                        "News days with a PDC rejection have led to the biggest trend days in our data")
             break
     else:   # Dec 18 (Titi, approved): any other red (high impact) USD news day gets the volume heads-up too
         hi = [e for e in (ev or []) if e["t"].date() == d and e.get("impact") == "High"]
         if hi:
-            out.append(f"📈 NEWS DAY · 🔴 {' · '.join(str(e.get('title', '')) for e in hi[:3])} {hi[0]['t']:%H:%M} ET ({hi[0]['t'].astimezone(CT):%H:%M} CT)\n"
+            out.append(f"📈 **NEWS DAY** · 🔴 {' · '.join(str(e.get('title', '')) for e in hi[:3])} {hi[0]['t']:%H:%M} ET ({hi[0]['t'].astimezone(CT):%H:%M} CT)\n"
                        "Expect more volume around the release")
     return "\n\n".join(out)
 
@@ -415,7 +415,7 @@ MORNING_BIAS = {}
 def morning(now):
     """Dec 18 (Titi, approved): rewritten morning read. Short top (bias, ES, NQ), full bottom from EXPECTED MOVE.
     24 hour times, ET with CT. No @everyone. Posts at 06:03 ET or later so the 02:00 4H candle is closed."""
-    head = [f"☀️ BELLE MORNING READ · {now:%a %b} {now.day} · {t24(now)}"]
+    head = [f"☀️ **BELLE MORNING READ** · {now:%a %b} {now.day} · {t24(now)}"]
     blocks, reads = [], {}
     for name, sym in SYMS.items():
         try:
@@ -433,7 +433,7 @@ def morning(now):
             bias = ("BULLISH" if c4 == "green" else "BEARISH") if c4 == c1 else ("BULLISH" if d_col == "green" else "BEARISH")
             dol = mid.open.iloc[0] if len(mid) else None
             reads[name] = (bias, dol, last)
-            s = [f"{name} {last:,.2f} · D {DOT[d_col]} 4H {DOT[c4]} 1H {DOT[c1]}"]
+            s = [f"**{name}** {last:,.2f} · D {DOT[d_col]} 4H {DOT[c4]} 1H {DOT[c1]}"]
             if len(on):
                 s.append(f"Overnight {on.low.min():,.2f} to {on.high.max():,.2f} · PDH {pdh:,.2f} · PDL {pdl:,.2f}")
             else:
@@ -456,15 +456,15 @@ def morning(now):
     MORNING_BIAS.clear(); MORNING_BIAS.update({k: v[0] for k, v in reads.items()})
     bs = {v[0] for v in reads.values()}
     if not reads:
-        top = "BIAS: no data this morning, read the chart at the open"
+        top = "**BIAS:** no data this morning, read the chart at the open"
     elif len(bs) > 1:
-        top = "BIAS: MIXED ⚪ · ES and NQ disagree, wait for 10:00 ET (09:00 CT)"
+        top = "**BIAS: MIXED** ⚪ · ES and NQ disagree, wait for 10:00 ET (09:00 CT)"
     else:
         b = bs.pop()
         es = reads.get("ES") or next(iter(reads.values()))
         dol = f" (ES {es[1]:,.2f})" if es[1] is not None else ""
-        top = (f"BIAS: BULLISH 🟢 · ES and NQ agree\nCalls on a dip under True DOL{dol}" if b == "BULLISH"
-               else f"BIAS: BEARISH 🔴 · ES and NQ agree\nPuts on a pop over True DOL{dol}")
+        top = (f"**BIAS: BULLISH** 🟢 · ES and NQ agree\nCalls on a dip under True DOL{dol}" if b == "BULLISH"
+               else f"**BIAS: BEARISH** 🔴 · ES and NQ agree\nPuts on a pop over True DOL{dol}")
     parts = ["\n".join(head), top] + blocks
     try:
         parts.append(expected_move(now))
@@ -472,7 +472,7 @@ def morning(now):
         print("expected move failed", e)
     ev = events(now)
     if ev is None:
-        parts.append("NEWS (USD)\nEconomic calendar not available right now")
+        parts.append("**NEWS (USD)**\nEconomic calendar not available right now")
     else:
         today = [e for e in ev if e["t"].date() == now.date()]
         def nl(e):
@@ -482,7 +482,7 @@ def morning(now):
             elif e.get("previous"):
                 x += f" · prior {e['previous']}"
             return x
-        parts.append("NEWS (USD)\n" + ("\n".join(nl(e) for e in today) if today else "No major USD news today"))
+        parts.append("**NEWS (USD)**\n" + ("\n".join(nl(e) for e in today) if today else "No major USD news today"))
     try:
         v = volume_expected(now, ev)
         if v:
@@ -512,7 +512,7 @@ def index_members():
 
 def earnings_today(now):
     """EARNINGS TODAY (Oct 29): only S&P 500 and Nasdaq-100 companies, biggest first, from Nasdaq's free calendar."""
-    head = "EARNINGS (S&P 500 · Nasdaq-100)"
+    head = "**EARNINGS** (S&P 500 · Nasdaq-100)"
     try:
         rows = requests.get("https://api.nasdaq.com/api/calendar/earnings", params={"date": now.strftime("%Y-%m-%d")},
                             headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"}, timeout=20).json()["data"]["rows"] or []
