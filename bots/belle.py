@@ -1,6 +1,6 @@
 """Belle bots for Titi. One script, four jobs, one Discord channel.
 
-  morning    6:00 AM ET  ES/NQ higher timeframe bias, True DOL, overnight levels, 4H read, news, Belle's read
+  morning    06:03 ET    rewritten Dec 18: bias, ES/NQ (D 4H 1H, overnight, 4H candles, 1H flip), expected move, news, volume, earnings
   release    8:36 AM ET  8:30 news follow up: forecast vs previous (and actual when FRED key is set) + ES/NQ reaction
   afternoon  1:25 PM ET  setup before Window 1: bias, levels, pools, EMAs, news still ahead
   eod        4:05 PM ET  recap: ranges, windows, power hour stats; saves the day's 1m bars to the repo
@@ -74,7 +74,8 @@ def daily(sym, period="6mo"):
 
 
 def expected_move(now):
-    """Nov 4 (Titi): the day's priced SPX move from VIX1D (VIX if VIX1D is missing). Information only."""
+    """Nov 4 (Titi): the day's priced SPX move from VIX1D (VIX if VIX1D is missing). Information only.
+    Dec 18 (Titi, approved): compact layout, one stat per line."""
     spx = daily("^GSPC")
     spx = spx[spx.index < now.date()]
     close = spx.close.iloc[-1]
@@ -87,7 +88,7 @@ def expected_move(now):
         except Exception as e:
             print("vol failed", sym, e)
     if not vol:
-        return "**EXPECTED MOVE**\n\nVIX not available right now."
+        return "EXPECTED MOVE (SPX)\nVIX not available right now"
     vix = daily("^VIX")
     vix_now = None
     try:
@@ -96,42 +97,43 @@ def expected_move(now):
         print("vix failed", e)
     pct = vol / 15.87
     em = close * pct / 100
-    s = ["**EXPECTED MOVE**"]
-    s.append(f"{name} {vol:.2f}" + (f"  |  VIX {vix_now:.2f}" if vix_now and name != "VIX" else ""))
-    s.append(f"SPX priced move:  {em:,.1f} points  ({pct:.2f}%)")
-    s.append(f"Range:  {close - em:,.0f}  to  {close + em:,.0f}")
-    s.append(f"Half shelves:  {close - em / 2:,.0f}  and  {close + em / 2:,.0f}")
+    s = ["EXPECTED MOVE (SPX)", f"{em:,.1f} pts ({pct:.2f}%) · range {close - em:,.0f} to {close + em:,.0f}",
+         f"Half shelves {close - em / 2:,.0f} and {close + em / 2:,.0f}"]
+    atr = f"{now:%A} ATR about {ATR.get(now.weekday(), 80)} pts"
     if now.time() >= dt.time(9, 35):   # after the open: what SPX has used so far today
+        s.append(atr)
         try:
             r = rth(bars("^GSPC", "5m", "1d"), now.date())
             rng = r.high.max() - r.low.min()
-            s.append(f"SPX now:  {r.close.iloc[-1]:,.0f}  ({r.close.iloc[-1] - close:+,.1f} points from the close)")
-            s.append(f"Range so far:  {rng:,.1f} points  ({rng / em * 100:.0f}% of the move)  |  left:  {max(em - rng, 0):,.1f} points")
+            s.append(f"SPX now {r.close.iloc[-1]:,.0f} ({r.close.iloc[-1] - close:+,.1f} pts from the close)")
+            s.append(f"Range so far {rng:,.1f} pts ({rng / em * 100:.0f}% of the move) · left {max(em - rng, 0):,.1f} pts")
         except Exception as e:
             print("used so far failed", e)
     else:
-        try:   # overnight ES change since the 16:00 ET close, in points
+        try:   # overnight ES change since the 16:00 ET close
             es = bars("ES=F", "5m", "5d")
             prior = es[es.index <= dt.datetime.combine(spx.index[-1], dt.time(16, 0), tzinfo=ET)].close.iloc[-1]
             used = es.close.iloc[-1] - prior
-            s.append(f"Overnight used:  {used:+,.1f} points  ({abs(used) / em * 100:.0f}% of the move)")
+            s.append(f"Overnight used {abs(used) / em * 100:.0f}% · {atr}")
         except Exception as e:
             print("overnight failed", e)
+            s.append(atr)
+    s.append(f"{name} {vol:.2f}" + (f" · VIX {vix_now:.2f}" if vix_now and name != "VIX" else ""))
     try:   # last 60 sessions: closes inside the range the VIX priced the day before
         d = pd.concat([spx.close.rename("c"), vix.close.rename("v")], axis=1).dropna()
         d["band"] = d.c.shift(1) * d.v.shift(1) / 15.87 / 100
         d["move"] = (d.c - d.c.shift(1)).abs()
         d = d.dropna().tail(60)
-        s.append(f"Last {len(d)} days:  {(d.move <= d.band).mean() * 100:.0f}% closed inside the range")
+        s.append(f"Last {len(d)} days: {(d.move <= d.band).mean() * 100:.0f}% closed inside the range")
     except Exception as e:
         print("base rate failed", e)
-    if name == "VIX1D" and vol < 14 and now.time() < dt.time(9, 35):   # Nov 6 (Titi): low VIX day flag (Nov 5: VIX1D 12.08, SPX fell 335 pts)
-        s += ["**LOW VIX DAY**",
-              f"VIX1D {vol:.2f}" + (f"  |  VIX {vix_now:.2f}" if vix_now else ""),
-              f"Options are priced for a small move ({em:,.0f} pts). Contracts are cheap.",
-              "If the 4H profile confirms a reversal, cheap out of the money contracts can run 1,000%+",
-              "Watch the 06:00 and 10:00 ET 4H candles for the sweep and close back"]
-    return "\n\n".join(s)
+    out = "\n".join(s)
+    if name == "VIX1D" and vol < 14 and now.time() < dt.time(9, 35):   # Nov 6 (Titi): low VIX day flag
+        out += ("\n\nLOW VIX DAY\n"
+                f"Options are priced for a small move ({em:,.0f} pts). Contracts are cheap.\n"
+                "If the 4H profile confirms a reversal, cheap out of the money contracts can run 1,000%+\n"
+                "Watch the 06:00 and 10:00 ET 4H candles for the sweep and close back")
+    return out
 
 
 def color(o, c):
@@ -191,34 +193,24 @@ def third_friday(y, m):
 
 
 def volume_expected(now, ev):
-    """Dec 14 (Titi, approved): VOLUME EXPECTED on opex weeks/days, triple witching, CPI and FOMC days, plus a weekday
-    heads-up (Mon/Thu/Fri trend watch, Tuesday chop watch). Heads-up only, nothing is blocked."""
+    """Dec 14 (Titi, approved): volume heads-up on opex weeks/days, triple witching, CPI and FOMC days.
+    Dec 18 (Titi, approved): new wording, 24 hour ET with CT. Heads-up only, nothing is blocked."""
     d = now.date()
     tf = third_friday(d.year, d.month)
     quarterly = d.month in (3, 6, 9, 12)
-    lines, head = [], "📈 VOLUME EXPECTED"
+    out = []
     if d == tf:
-        head += " · TRIPLE WITCHING TODAY" if quarterly else " · MONTHLY OPEX TODAY"
-        lines.append("Index options and ES futures settle at the open. SPXW 0DTE and SPY run to 16:00." if quarterly
-                     else "Monthly options expire today. SPXW 0DTE and SPY run to 16:00.")
-        lines.append("About 3x normal volume. Expect a wild close 15:45 to 16:00." if quarterly else "Expect more volume into the close.")
+        out.append("📈 TRIPLE WITCHING TODAY\nAbout 3x normal volume. Expect a wild close 15:45 to 16:00 ET (14:45 to 15:00 CT)" if quarterly
+                   else "📈 MONTHLY OPEX TODAY\nMore volume into the close 15:45 to 16:00 ET (14:45 to 15:00 CT)")
     elif 0 <= (tf - d).days <= 4:
-        if quarterly:
-            lines.append(f"Triple witching week. {tf.strftime('%a %b')} {tf.day}: index options, stock options and ES futures expire, plus the S&P rebalance.")
-        else:
-            lines.append(f"Opex week. Monthly options expire {tf.strftime('%a %b')} {tf.day}.")
+        out.append(f"📈 {'TRIPLE WITCHING' if quarterly else 'OPEX'} WEEK\nOptions {'and ES futures ' if quarterly else ''}expire {tf:%a %b} {tf.day}")
     for e in (ev or []):
         t = str(e.get("title", ""))
         if e["t"].date() == d and e.get("impact") == "High" and any(k in t for k in ("CPI", "FOMC", "Federal Funds", "Fed Interest Rate")):
-            head += f" · {'CPI' if 'CPI' in t else 'FOMC'} {e['t'].strftime('%H:%M')} ET ({(e['t'] - pd.Timedelta(hours=1)).strftime('%H:%M')} CT)"
-            lines.append("News days with a PDC rejection have led to the biggest trend days in our data.")
+            out.append(f"📈 {'CPI' if 'CPI' in t else 'FOMC'} TODAY {e['t']:%H:%M} ET ({e['t'].astimezone(CT):%H:%M} CT)\n"
+                       "News days with a PDC rejection have led to the biggest trend days in our data")
             break
-    wd = d.weekday()
-    # Dec 15: the weekday and opex-week stats were removed after the 2-year SPY check did not confirm them (results/open_vs_day.md)
-    if head == "📈 VOLUME EXPECTED" and not any("week" in l for l in lines):
-        return "\n".join(lines) if lines else ""
-    return head + "\n" + "\n".join(lines)
-
+    return "\n\n".join(out)
 
 def events(now, upto=None):
     try:
@@ -345,9 +337,81 @@ def mss_note(m4, m1, bias=None):
     return (" 1H bounce inside a bearish 4H." if m4[0] == "bearish" else " 1H pullback inside a bullish 4H.") + lvl
 
 
+def expected_move_afternoon(now):   # unchanged layout for the afternoon post
+    """Nov 4 (Titi): the day's priced SPX move from VIX1D (VIX if VIX1D is missing). Information only."""
+    spx = daily("^GSPC")
+    spx = spx[spx.index < now.date()]
+    close = spx.close.iloc[-1]
+    vol, name = None, "VIX1D"
+    for sym, nm in (("^VIX1D", "VIX1D"), ("^VIX", "VIX")):
+        try:
+            v = bars(sym, "5m", "1d").close
+            vol, name = float(v.iloc[-1]), nm
+            break
+        except Exception as e:
+            print("vol failed", sym, e)
+    if not vol:
+        return "**EXPECTED MOVE**\n\nVIX not available right now."
+    vix = daily("^VIX")
+    vix_now = None
+    try:
+        vix_now = float(bars("^VIX", "5m", "1d").close.iloc[-1])
+    except Exception as e:
+        print("vix failed", e)
+    pct = vol / 15.87
+    em = close * pct / 100
+    s = ["**EXPECTED MOVE**"]
+    s.append(f"{name} {vol:.2f}" + (f"  |  VIX {vix_now:.2f}" if vix_now and name != "VIX" else ""))
+    s.append(f"SPX priced move:  {em:,.1f} points  ({pct:.2f}%)")
+    s.append(f"Range:  {close - em:,.0f}  to  {close + em:,.0f}")
+    s.append(f"Half shelves:  {close - em / 2:,.0f}  and  {close + em / 2:,.0f}")
+    if now.time() >= dt.time(9, 35):   # after the open: what SPX has used so far today
+        try:
+            r = rth(bars("^GSPC", "5m", "1d"), now.date())
+            rng = r.high.max() - r.low.min()
+            s.append(f"SPX now:  {r.close.iloc[-1]:,.0f}  ({r.close.iloc[-1] - close:+,.1f} points from the close)")
+            s.append(f"Range so far:  {rng:,.1f} points  ({rng / em * 100:.0f}% of the move)  |  left:  {max(em - rng, 0):,.1f} points")
+        except Exception as e:
+            print("used so far failed", e)
+    else:
+        try:   # overnight ES change since the 16:00 ET close, in points
+            es = bars("ES=F", "5m", "5d")
+            prior = es[es.index <= dt.datetime.combine(spx.index[-1], dt.time(16, 0), tzinfo=ET)].close.iloc[-1]
+            used = es.close.iloc[-1] - prior
+            s.append(f"Overnight used:  {used:+,.1f} points  ({abs(used) / em * 100:.0f}% of the move)")
+        except Exception as e:
+            print("overnight failed", e)
+    try:   # last 60 sessions: closes inside the range the VIX priced the day before
+        d = pd.concat([spx.close.rename("c"), vix.close.rename("v")], axis=1).dropna()
+        d["band"] = d.c.shift(1) * d.v.shift(1) / 15.87 / 100
+        d["move"] = (d.c - d.c.shift(1)).abs()
+        d = d.dropna().tail(60)
+        s.append(f"Last {len(d)} days:  {(d.move <= d.band).mean() * 100:.0f}% closed inside the range")
+    except Exception as e:
+        print("base rate failed", e)
+    if name == "VIX1D" and vol < 14 and now.time() < dt.time(9, 35):   # Nov 6 (Titi): low VIX day flag (Nov 5: VIX1D 12.08, SPX fell 335 pts)
+        s += ["**LOW VIX DAY**",
+              f"VIX1D {vol:.2f}" + (f"  |  VIX {vix_now:.2f}" if vix_now else ""),
+              f"Options are priced for a small move ({em:,.0f} pts). Contracts are cheap.",
+              "If the 4H profile confirms a reversal, cheap out of the money contracts can run 1,000%+",
+              "Watch the 06:00 and 10:00 ET 4H candles for the sweep and close back"]
+    return "\n\n".join(s)
+
+
+def t24(t):
+    """24 hour ET with CT (Titi, Dec 18)."""
+    return f"{t.astimezone(ET):%H:%M} ET ({t.astimezone(CT):%H:%M} CT)"
+
+
+DOT = {"green": "🟢", "red": "🔴"}
+MORNING_BIAS = {}
+
+
 def morning(now):
-    parts = [f"**BELLE MORNING READ** {now.strftime('%A %b %d')} | {both(now)}"]
-    reads, shifts = {}, {}
+    """Dec 18 (Titi, approved): rewritten morning read. Short top (bias, ES, NQ), full bottom from EXPECTED MOVE.
+    24 hour times, ET with CT. No @everyone. Posts at 06:03 ET or later so the 02:00 4H candle is closed."""
+    head = [f"☀️ BELLE MORNING READ · {now:%a %b} {now.day} · {t24(now)}"]
+    blocks, reads = [], {}
     for name, sym in SYMS.items():
         try:
             df = bars(sym, "1h", "7d")
@@ -357,57 +421,71 @@ def morning(now):
             last = df.close.iloc[-1]
             pdh, pdl = p.high.max(), p.low.min()
             mid = df[(df.index.date == now.date()) & (df.index.time == dt.time(0, 0))]
-            bias, why = htf_bias(df, now)
-            s = [f"**{name}** {last:,.2f} | Bias: **{bias}** ({why})"]
-            dol_side = None
-            if len(mid):
-                dol = mid.open.iloc[0]
-                dol_side = "above" if last > dol else "below"
-                s.append(f"True DOL (midnight open) {dol:,.2f}, price is {dol_side} it ({'premium' if dol_side == 'above' else 'discount'})")
+            g = four_hour(df)
+            g = g[g.index + pd.Timedelta(hours=4) <= now]
+            h1 = df[df.index + pd.Timedelta(hours=1) <= now].iloc[-1]
+            d_col, c4, c1 = color(p.open.iloc[0], p.close.iloc[-1]), color(g.open.iloc[-1], g.close.iloc[-1]), color(h1.open, h1.close)
+            bias = ("BULLISH" if c4 == "green" else "BEARISH") if c4 == c1 else ("BULLISH" if d_col == "green" else "BEARISH")
+            dol = mid.open.iloc[0] if len(mid) else None
+            reads[name] = (bias, dol, last)
+            s = [f"{name} {last:,.2f} · D {DOT[d_col]} 4H {DOT[c4]} 1H {DOT[c1]}"]
             if len(on):
-                s.append(f"Overnight high {on.high.max():,.2f} at {both(on.high.idxmax())} | low {on.low.min():,.2f} at {both(on.low.idxmin())} | range {on.high.max() - on.low.min():,.2f} pts")
-                took = [w for w, c in (("took the PDH (buy side)", on.high.max() > pdh), ("took the PDL (sell side)", on.low.min() < pdl)) if c]
-                s.append("Overnight " + (" and ".join(took) if took else "stayed inside the prior day range"))
-            s.append(f"PDH {pdh:,.2f} | PDL {pdl:,.2f} | prior close {p.close.iloc[-1]:,.2f}")
-            s.append("4H read: " + four_h_read(df, now))
-            try:   # 4H and 1H market structure shift, a month of 1h candles (closed candles only)
+                s.append(f"Overnight {on.low.min():,.2f} to {on.high.max():,.2f} · PDH {pdh:,.2f} · PDL {pdl:,.2f}")
+            else:
+                s.append(f"PDH {pdh:,.2f} · PDL {pdl:,.2f}")
+            s.append("4H: " + " · ".join(f"{t:%a %H:%M} {color(r.open, r.close)}" for t, r in g.tail(3).iterrows()))
+            try:
                 dm = bars(sym, "1h", "1mo")
-                g4 = four_hour(dm)
-                m4 = mss(g4[g4.index + pd.Timedelta(hours=4) <= now])
                 m1 = mss(dm[dm.index + pd.Timedelta(hours=1) <= now])
-                s += [mss_line(tf, m, now) for tf, m in (("4H", m4), ("1H", m1)) if m]
-                shifts[name] = (m4, m1)
+                if m1:
+                    trend, _, flip, cont = m1
+                    if trend == "bullish":
+                        s.append(f"Bearish under {flip:,.2f} (1H) · more upside over {cont:,.2f}")
+                    else:
+                        s.append(f"Bullish over {flip:,.2f} (1H) · more downside under {cont:,.2f}")
             except Exception as e:
                 print("mss failed", name, e)
-            reads[name] = (bias, dol_side)
-            parts.append("\n".join(s))
+            blocks.append("\n".join(s))
         except Exception as e:
-            parts.append(f"**{name}**: data not available ({type(e).__name__})")
-    ev = events(now)
-    high_today = []
-    if ev is None:
-        parts.append("Economic calendar not available right now.")
+            blocks.append(f"{name}: data not available ({type(e).__name__})")
+    MORNING_BIAS.clear(); MORNING_BIAS.update({k: v[0] for k, v in reads.items()})
+    bs = {v[0] for v in reads.values()}
+    if not reads:
+        top = "BIAS: no data this morning, read the chart at the open"
+    elif len(bs) > 1:
+        top = "BIAS: MIXED ⚪ · ES and NQ disagree, wait for 10:00 ET (09:00 CT)"
     else:
-        today = [ev_line(e) for e in ev if e["t"].date() == now.date()]
-        high_today = [e for e in ev if e["t"].date() == now.date() and e["impact"] == "High"]
-        ahead = [f"{e['t'].strftime('%a')} " + ev_line(e) for e in ev if e["t"].date() > now.date() and e["impact"] == "High"]
-        parts.append("**Today (USD news):**\n" + ("\n".join(today) if today else "No medium or high impact USD news today."))
-        if ahead:
-            parts.append("**Still ahead this week (high impact):**\n" + "\n".join(ahead))
+        b = bs.pop()
+        es = reads.get("ES") or next(iter(reads.values()))
+        dol = f" (ES {es[1]:,.2f})" if es[1] is not None else ""
+        top = (f"BIAS: BULLISH 🟢 · ES and NQ agree\nCalls on a dip under True DOL{dol}" if b == "BULLISH"
+               else f"BIAS: BEARISH 🔴 · ES and NQ agree\nPuts on a pop over True DOL{dol}")
+    parts = ["\n".join(head), top] + blocks
     try:
         parts.append(expected_move(now))
     except Exception as e:
         print("expected move failed", e)
-    parts.append(f"**Day ATR for a {now.strftime('%A')}:** about {ATR.get(now.weekday(), 80)} SPX pts (1 year average).")
+    ev = events(now)
+    if ev is None:
+        parts.append("NEWS (USD)\nEconomic calendar not available right now")
+    else:
+        today = [e for e in ev if e["t"].date() == now.date()]
+        def nl(e):
+            x = f"{e['t']:%H:%M} ET ({e['t'].astimezone(CT):%H:%M} CT) {'🔴 ' if e['impact'] == 'High' else ''}{e['title']}"
+            if e.get("forecast"):
+                x += f" · forecast {e['forecast']}"
+            elif e.get("previous"):
+                x += f" · prior {e['previous']}"
+            return x
+        parts.append("NEWS (USD)\n" + ("\n".join(nl(e) for e in today) if today else "No major USD news today"))
     try:
         v = volume_expected(now, ev)
         if v:
             parts.append(v)
     except Exception as e:
         print("volume expected failed", e)
-    parts.append("**Belle's read:** " + belle_summary(reads, high_today) + mss_note(*shifts.get("ES", (None, None)), (reads.get("ES") or (None,))[0]))
     parts.append(earnings_today(now))
-    parts.append(FOOT)
+    parts.append("No entries before 10:00 ET (09:00 CT)\nEducational only, not financial advice.")
     return "\n\n".join(parts)
 
 
@@ -429,13 +507,13 @@ def index_members():
 
 def earnings_today(now):
     """EARNINGS TODAY (Oct 29): only S&P 500 and Nasdaq-100 companies, biggest first, from Nasdaq's free calendar."""
-    head = "**EARNINGS TODAY**"
+    head = "EARNINGS (S&P 500 · Nasdaq-100)"
     try:
         rows = requests.get("https://api.nasdaq.com/api/calendar/earnings", params={"date": now.strftime("%Y-%m-%d")},
                             headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"}, timeout=20).json()["data"]["rows"] or []
     except Exception as e:
         print("earnings calendar failed", e)
-        return head + "\n\nEarnings calendar not available right now."
+        return head + "\nCalendar not available right now"
     members = index_members()
 
     def cap(r):
@@ -449,15 +527,15 @@ def earnings_today(now):
     pre = [r["symbol"] for r in rows if r.get("time") == "time-pre-market"][:6]
     post_ = [r["symbol"] for r in rows if r.get("time") == "time-after-hours"][:6]
     if not pre and not post_:
-        return head + "\n\nNo major S&P 500 or Nasdaq-100 reports"
+        return head + "\nNo major reports today"
     lines = [head]
     if pre:
-        lines.append("Before the open\n" + ", ".join(pre))
+        lines.append("Before the open: " + ", ".join(pre))
     if post_:
-        lines.append("After the close (16:00 ET, 15:00 CT)\n" + ", ".join(post_))
+        lines.append("After the close 16:00 ET (15:00 CT): " + ", ".join(post_))
     big = next(r for r in rows if r["symbol"] in pre + post_)
     lines.append(f"Biggest mover risk: {big['symbol']} {'before the open' if big['symbol'] in pre else 'after the close'}")
-    return "\n\n".join(lines)
+    return "\n".join(lines)
 
 def belle_summary(reads, high_today):
     if not reads:
@@ -542,7 +620,7 @@ def afternoon(now):
     if later:
         parts.append("**News still ahead today:**\n" + "\n".join(later))
     try:   # Nov 4 (Titi): live VIX1D expected move after the open
-        parts.append(expected_move(now))
+        parts.append(expected_move_afternoon(now))
     except Exception as e:
         print("expected move failed", e)
     parts.append(f"**Range left today:** a {now.strftime('%A')} averages about {ATR.get(now.weekday(), 80)} SPX pts. "
@@ -755,11 +833,15 @@ if __name__ == "__main__":
     a, b = ALLOWED[mode]
     if not force and (now.weekday() > 4 or not a <= m < b):
         print(f"{mode}: not its time ({now:%a %H:%M} ET); skipping."); sys.exit(0)
+    if mode == "morning" and not force and now.time() < dt.time(6, 3):   # Dec 18 (Titi): post after the 02:00 4H candle closes
+        import time
+        wait = (dt.datetime.combine(now.date(), dt.time(6, 3), tzinfo=ET) - now).total_seconds()
+        print(f"morning: waiting {wait / 60:.0f} min for 06:03 ET"); time.sleep(max(wait, 0)); now = dt.datetime.now(ET)
     text = JOBS[mode](now)
     if text and mode == "morning":   # Dec 17 (Titi): saved for Max (bots/max_brief.py)
         import json, re
         try:
-            json.dump({"date": str(now.date()), "time_et": f"{now:%H:%M}", "bias": dict(re.findall(r"\*\*(ES|NQ)\*\* [\d,.]+ \| Bias: \*\*(\w+)\*\*", text)), "text": text},
+            json.dump({"date": str(now.date()), "time_et": f"{now:%H:%M}", "bias": dict(MORNING_BIAS), "text": text},
                       open("results/morning_read.json", "w"), indent=1)
         except Exception as e:
             print("morning read not saved", e)
