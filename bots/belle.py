@@ -513,12 +513,22 @@ def index_members():
 def earnings_today(now):
     """EARNINGS TODAY (Oct 29): only S&P 500 and Nasdaq-100 companies, biggest first, from Nasdaq's free calendar."""
     head = "**EARNINGS** (S&P 500 · Nasdaq-100)"
-    try:
-        rows = requests.get("https://api.nasdaq.com/api/calendar/earnings", params={"date": now.strftime("%Y-%m-%d")},
-                            headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"}, timeout=20).json()["data"]["rows"] or []
+    rows = None
+    try:   # Dec 18 (Titi): Earnings Whispers first (Nasdaq's calendar times out from GitHub). releaseTime 1 = before the open, 3 = after the close
+        ew = requests.get(f"https://www.earningswhispers.com/api/caldata/{now:%Y%m%d}", timeout=20,
+                          headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36",
+                                   "Accept": "application/json", "Referer": "https://www.earningswhispers.com/calendar"}).json()
+        rows = [{"symbol": x.get("ticker") or "", "marketCap": x.get("marketCap") or x.get("total") or 0,
+                 "time": {1: "time-pre-market", 3: "time-after-hours"}.get(x.get("releaseTime"), "")} for x in ew]
     except Exception as e:
-        print("earnings calendar failed", e)
-        return head + "\nCalendar not available right now"
+        print("earnings whispers failed", e)
+    if rows is None:
+        try:
+            rows = requests.get("https://api.nasdaq.com/api/calendar/earnings", params={"date": now.strftime("%Y-%m-%d")},
+                                headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"}, timeout=20).json()["data"]["rows"] or []
+        except Exception as e:
+            print("earnings calendar failed", e)
+            return head + "\nCalendar not available right now"
     members = index_members()
 
     def cap(r):
