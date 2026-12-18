@@ -68,6 +68,36 @@ def four_hour(day, hm, up):
     return t
 
 
+def first_print(day, hm, up):
+    """Dec 18 (Titi): the first low or high. Whichever of the first hour's low and high (9:30 to 10:30 ET) prints first.
+    Low first = calls, high first = puts. A confirmation for SPX morning entries, not the entry by itself. SPY 1m. Text only."""
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    import requests
+    et = ZoneInfo("America/New_York")
+    h = {"APCA-API-KEY-ID": os.environ["ALPACA_KEY_ID"].strip(), "APCA-API-SECRET-KEY": os.environ["ALPACA_SECRET_KEY"].strip()}
+    st = dt.datetime.combine(day, dt.time(9, 30), et)
+    b = requests.get("https://data.alpaca.markets/v2/stocks/SPY/bars", headers=h, timeout=5,
+                     params={"timeframe": "1Min", "feed": "iex", "start": st.isoformat(), "end": (st + dt.timedelta(hours=1)).isoformat(), "limit": 100}).json().get("bars") or []
+    end = min(630, int(hm[:2]) * 60 + int(hm[3:5]))
+    rows = []
+    for x in b:
+        t = dt.datetime.fromisoformat(x["t"].replace("Z", "+00:00")).astimezone(et)
+        if t.hour * 60 + t.minute < end:
+            rows.append((t.hour * 60 + t.minute, x["h"], x["l"]))
+    if len(rows) < 5:
+        return "First low or high: not enough candles yet"
+    hi, lo = max(r[1] for r in rows), min(r[2] for r in rows)
+    th, tl = min(r[0] for r in rows if r[1] >= hi), min(r[0] for r in rows if r[2] <= lo)
+    if th == tl:
+        return "First low or high: both in the same minute, no read"
+    calls = tl < th
+    so_far = "" if end >= 630 else " (so far, the first hour is not done)"
+    fit = "WITH this trade" if calls == up else "AGAINST this trade"
+    return (f"First low or high{so_far}: {'low' if calls else 'high'} first at {min(th, tl) // 60}:{min(th, tl) % 60:02d} ET, "
+            f"leans {'CALLS' if calls else 'PUTS'} | {fit}. SPX morning trades since Oct 20: with it +46%, against it +5%")
+
+
 def brief(sym, side, entry, day, hm):
     root = "SPX" if sym.startswith("SPXW") else "SPY"
     k, up, w = int(sym[-8:]) / 1000, sym[-9] == "C", slot(hm)
@@ -80,6 +110,11 @@ def brief(sym, side, entry, day, hm):
         L.append(f"Morning read: {', '.join(f'{a} {c}' for a, c in b.items()) or 'none'} | {fit}")
     except Exception as e:
         L.append(f"Morning read: not available ({type(e).__name__})")
+    if root == "SPX" and hm < "12:00":   # Dec 18 (Titi): "lets use it for SPX in the morning"
+        try:
+            L.append(first_print(day, hm, up))
+        except Exception as e:
+            L.append(f"First low or high: not available ({type(e).__name__})")
     try:
         L.append(four_hour(day, hm, up))
     except Exception as e:
