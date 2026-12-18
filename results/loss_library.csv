@@ -1,4 +1,11 @@
 Date,Who,Ticker,Bias,Setup,Tags,P/L,Lesson,Note
+2026-12-18,Penny,SPX,Bullish,,"Window 1, Lunch 11:30 to 13:45",-55.0,"Lunch chop: wait for a range high or low sweep, or skip it.","Alpaca fill. SPX 7345C x1, first entry 11:40 ET, 1.65 to 1.10 (-33%)."
+2026-12-18,Penny,SPY,Bullish,,"Window 1, Lunch 11:30 to 13:45",-57.0,"Lunch chop: wait for a range high or low sweep, or skip it.","Alpaca fill. SPY 729C x3, first entry 11:40 ET, 0.48 to 0.29 (-40%)."
+2026-12-18,Penny,SPY,Bullish,,"Window 1, Lunch 11:30 to 13:45",-45.0,"Lunch chop: wait for a range high or low sweep, or skip it.","Alpaca fill. SPY 730C x3, first entry 12:20 ET, 0.42 to 0.27 (-36%)."
+2026-12-18,Penny,SPX,Bullish,,"Window 1, Lunch 11:30 to 13:45",-80.0,"Lunch chop: wait for a range high or low sweep, or skip it.","Alpaca fill. SPX 7350C x1, first entry 12:20 ET, 1.65 to 0.85 (-48%)."
+2026-12-18,Penny,SPX,Bullish,,"Window 2, Lunch 11:30 to 13:45",-240.0,"Lunch chop: wait for a range high or low sweep, or skip it.","Alpaca fill. SPX 7325C x3, first entry 13:30 ET, 1.75 to 0.95 (-46%)."
+2026-12-18,Penny,SPX,Bullish,,"2 PM candle, Window 2",-70.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPX 7330C x1, first entry 14:00 ET, 1.10 to 0.40 (-64%)."
+2026-12-18,Penny,SPY,Bullish,,"2 PM candle, Window 2",-48.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPY 728C x3, first entry 14:00 ET, 0.43 to 0.27 (-37%)."
 2026-12-17,Penny,SPX,Bullish,,Window 1,-30.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPX 7180C x1, first entry 10:30 ET, 2.35 to 2.05 (-13%)."
 2026-12-17,Penny,SPX,Bullish,,"Window 1, Lunch 11:30 to 13:45",-80.0,"Lunch chop: wait for a range high or low sweep, or skip it.","Alpaca fill. SPX 7210C x2, first entry 11:35 ET, 1.75 to 1.35 (-23%)."
 2026-12-17,Penny,SPX,Bullish,,"Window 1, Lunch 11:30 to 13:45",-70.0,"Lunch chop: wait for a range high or low sweep, or skip it.","Alpaca fill. SPX 7215C x2, first entry 11:50 ET, 1.57 to 1.23 (-22%)."
