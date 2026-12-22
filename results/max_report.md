@@ -4,12 +4,13 @@ Every contract that reached +500% or more, and how much of it was taken.
 
 | Trades | Runners | Average best | Average taken | Share of the move taken |
 |---|---|---|---|---|
-| All | 76 | +966% | +97% | 10% |
+| All | 77 | +961% | +97% | 10% |
 | Morning | 63 | +950% | +96% | 11% |
-| EOD (from 13:30) | 13 | +1,047% | +101% | 10% |
+| EOD (from 13:30) | 14 | +1,013% | +99% | 10% |
 
 | Day | In (ET) | Contract | Best | Taken |
 |---|---|---|---|---|
+| 2026-12-22 | 15:00 | SPX 7315C | +570% | +74% |
 | 2026-12-18 | 10:45 | SPX 7310C | +698% | +170% |
 | 2026-12-18 | 10:40 | SPX 7310C | +812% | +140% |
 | 2026-12-18 | 10:40 | SPY 726C | +735% | +182% |
