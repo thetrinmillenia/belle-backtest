@@ -1,4 +1,5 @@
 Date,Who,Ticker,Bias,Setup,Tags,P/L,Lesson,Note
+2026-12-22,Titi,SPX,Bullish,EOD call entered at the low of day,"Window 3 EOD, Exit: broker stop",1540.0,"Big runner: same setup, same patience. Let the trail work.","SPXW 7305C. +1,026.67%. Entry at the LOD. Out at 15:55 ET at the EOD high. Exit logged at the last price shown ($16.90, SPX 7322.17)."
 2026-12-22,Penny,SPX,Bullish,,Window 2,170.0,"Repeat it: same window, same setup.","Alpaca fill. SPX 7315C x2, first entry 14:30 ET, 1.30 to 2.15 (65%)."
 2026-12-22,Penny,SPX,Bearish,,"Window 1, Lunch 11:30 to 13:45",140.0,"Repeat it: same window, same setup.","Alpaca fill. SPX 7270P x1, first entry 11:45 ET, 1.60 to 3.00 (88%)."
 2026-12-22,Penny,SPX,Bullish,,Window 1,65.0,"Repeat it: same window, same setup.","Alpaca fill. SPX 7340C x1, first entry 10:15 ET, 2.35 to 3.00 (28%)."
