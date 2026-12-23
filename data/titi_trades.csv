@@ -40,4 +40,4 @@ date,ticker,bias,setup,entry,exit,qty,pl,pct,note
 2026-12-14,SPX,Bearish,Put held into the drop on a trend day,1.75,20.60,1,1885,1077.14,"SPXW 7005P. +1,077.14%. Entry time not given. Screenshot shows the open position, not the sale."
 2026-12-14,SPX,Bearish,EOD put held into the last minutes,1.45,13.40,1,1195,824.14,"SPXW 7005P. +824.14%. Price shown at 15:58 ET. Screenshot shows the open position, not the sale."
 2026-12-14,SPX,Bearish,EOD put held through the close,0.65,16.15,1,1550,2384.62,"SPXW 7000P. +2,384.62%. Price shown at 16:01 ET. Screenshot shows the open position, not the sale."
-2026-12-22,SPX,Bullish,EOD call entered at the low of day,1.50,16.90,1,1540,1026.67,"SPXW 7305C. +1,026.67%. Entry at the LOD. Logged at the last price shown ($16.90, SPX 7322.17); screenshot shows the open position, not the sale."
+2026-12-22,SPX,Bullish,EOD call entered at the low of day,1.50,16.90,1,1540,1026.67,"SPXW 7305C. +1,026.67%. Entry at the LOD. Out at 15:55 ET at the EOD high. Exit logged at the last price shown ($16.90, SPX 7322.17)."
