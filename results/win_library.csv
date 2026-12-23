@@ -1,4 +1,11 @@
 Date,Who,Ticker,Bias,Setup,Tags,P/L,Lesson,Note
+2026-12-23,Penny,SPX,Bullish,,Window 2,2115.0,"Big runner: same setup, same patience. Let the trail work.","Alpaca fill. SPX 7365C x3, first entry 14:20 ET, 1.65 to 8.70 (427%)."
+2026-12-23,Penny,SPX,Bullish,,"Window 1, Lunch 11:30 to 13:45",180.0,"Repeat it: same window, same setup.","Alpaca fill. SPX 7355C x1, first entry 11:35 ET, 1.50 to 3.30 (120%)."
+2026-12-23,Penny,SPX,Bullish,,"Window 2, Lunch 11:30 to 13:45",180.0,"Repeat it: same window, same setup.","Alpaca fill. SPX 7370C x1, first entry 13:30 ET, 1.70 to 3.50 (106%)."
+2026-12-23,Penny,SPY,Bullish,,"Window 1, Lunch 11:30 to 13:45",164.0,"Repeat it: same window, same setup.","Alpaca fill. SPY 732C x3, first entry 12:15 ET, 0.20 to 0.75 (273%)."
+2026-12-23,Penny,SPX,Bullish,,"Window 1, Lunch 11:30 to 13:45",120.0,"Repeat it: same window, same setup.","Alpaca fill. SPX 7360C x1, first entry 12:16 ET, 0.90 to 2.10 (133%)."
+2026-12-23,Penny,SPX,Bullish,,"2 PM candle, Window 2",25.0,"Repeat it: same window, same setup.","Alpaca fill. SPX 7375C x2, first entry 14:00 ET, 1.32 to 1.45 (9%)."
+2026-12-23,Penny,SPY,Bullish,,"Window 2, Lunch 11:30 to 13:45",7.0,"Repeat it: same window, same setup.","Alpaca fill. SPY 734C x3, first entry 13:30 ET, 0.16 to 0.18 (15%)."
 2026-12-22,Titi,SPX,Bullish,EOD call entered at the low of day,"Window 3 EOD, Exit: broker stop",1540.0,"Big runner: same setup, same patience. Let the trail work.","SPXW 7305C. +1,026.67%. Entry at the LOD. Out at 15:55 ET at the EOD high. Exit logged at the last price shown ($16.90, SPX 7322.17)."
 2026-12-22,Penny,SPX,Bullish,,Window 2,170.0,"Repeat it: same window, same setup.","Alpaca fill. SPX 7315C x2, first entry 14:30 ET, 1.30 to 2.15 (65%)."
 2026-12-22,Penny,SPX,Bearish,,"Window 1, Lunch 11:30 to 13:45",140.0,"Repeat it: same window, same setup.","Alpaca fill. SPX 7270P x1, first entry 11:45 ET, 1.60 to 3.00 (88%)."

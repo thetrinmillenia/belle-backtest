@@ -29,3 +29,4 @@ date,alert_time,alert_side,same_best_pct,opposite_best_pct,same_close_pct,opposi
 2026-12-18,13:30,CALLS,34,47,-97,-97
 2026-12-21,13:30,PUTS,45,142,-95,-79
 2026-12-22,13:45,CALLS,413,5,92,-97
+2026-12-23,13:30,CALLS,329,9,136,-97
