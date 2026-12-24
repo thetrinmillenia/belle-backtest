@@ -3,8 +3,8 @@ Pattern,Trades,Wins,Win %,P/L
 Strat 2-1-2,2,1,50,-34.0
 5m Strat,2,2,100,361.0
 CISD,2,1,50,510.0
+Penny SPY,266,91,34,581.0
 Exit: breakeven,3,2,67,596.0
-Penny SPY,264,91,34,684.0
 OTE,2,2,100,965.0
 Late hour high/low,2,1,50,1050.0
 Exit: target,2,2,100,1054.0
@@ -19,5 +19,5 @@ Penny SPX,247,86,35,6595.0
 Sweep,13,12,92,8072.0
 Lunch 11:30 to 13:45,138,50,36,13479.0
 Window 3 EOD,108,46,43,15750.0
-Window 1,317,121,38,23158.0
+Window 1,319,121,38,23055.0
 Titi SPX,42,41,98,56289.0
