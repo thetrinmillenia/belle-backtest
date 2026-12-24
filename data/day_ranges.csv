@@ -38,9 +38,9 @@ date,open,high,low,close,range,net,morning_range,lunch_range,afternoon_range,lun
 2026-10-22,7686,7700,7635,7663,65,-23,55,36,29,inside the morning range,1,7635,7700,65,normal,"bearish 7701 (10-22 09:30), flips above 7767","bearish 7666 (10-22 09:30), flips above 7767"
 2026-10-23,7622,7657,7610,7621,48,-1,48,35,20,failed sweep of the high,2,7610,7700,90,consolidation,,
 2026-10-26,7646,7700,7640,7675,61,30,61,29,19,inside the morning range,2,7610,7700,91,normal,"bullish 7657 (10-26 09:30), flips below 7664",
-2026-10-27,7697,7734,7675,7720,59,23,46,21,21,broke the high,1,7675,7734,59,normal,"bullish 7657 (10-26 09:30), flips below 7664",
-2026-10-28,7736,7756,7716,7746,41,10,24,20,37,failed sweep of the high,2,7675,7756,81,consolidation,"bullish 7657 (10-26 09:30), flips below 7664",
-2026-10-29,7711,7731,7689,7718,41,7,29,30,30,failed sweep of the high,3,7675,7756,81,consolidation,"bullish 7657 (10-26 09:30), flips below 7689",
+2026-10-27,7697,7734,7675,7720,59,23,46,21,21,broke the high,1,7675,7734,59,normal,,
+2026-10-28,7736,7756,7716,7746,41,10,24,20,37,failed sweep of the high,2,7675,7756,81,consolidation,"bullish 7740 (10-28 15:30), flips below 7664",
+2026-10-29,7711,7731,7689,7718,41,7,29,30,30,failed sweep of the high,3,7675,7756,81,consolidation,"bullish 7740 (10-28 15:30), flips below 7689",
 2026-10-30,7637,7637,7526,7580,111,-57,41,39,62,broke the low,1,7526,7637,111,expansion,"bearish 7689 (10-30 09:30), flips above 7719",
 2026-11-02,7618,7661,7539,7543,123,-75,51,37,61,broke the low,1,7539,7661,123,expansion,"bearish 7689 (10-30 09:30), flips above 7661",
 2026-11-03,7549,7593,7547,7566,46,18,41,26,30,failed sweep of the high,1,7547,7593,46,consolidation,"bearish 7689 (10-30 09:30), flips above 7593",
@@ -77,3 +77,4 @@ date,open,high,low,close,range,net,morning_range,lunch_range,afternoon_range,lun
 2026-12-18,7190,7306,7169,7295,138,105,116,34,19,broke the high,1,7169,7306,138,expansion,"bullish 7007 (12-17 09:30), flips below 7169","bullish 7137 (12-17 09:30), flips below 6898"
 2026-12-21,7337,7356,7305,7337,51,1,47,28,20,failed sweep of the low,1,7305,7356,51,normal,"bullish 7007 (12-17 09:30), flips below 7305","bullish 7137 (12-17 09:30), flips below 6898"
 2026-12-22,7310,7312,7268,7308,45,-2,31,38,22,failed sweep of the low,1,7268,7312,45,consolidation,"bearish 7305 (12-22 10:30), flips above 7342","bullish 7137 (12-17 09:30), flips below 6898"
+2026-12-23,7307,7370,7291,7367,79,60,46,36,24,broke the high,1,7291,7370,79,normal,"bullish 7337 (12-23 12:30), flips below 7268","bullish 7137 (12-17 09:30), flips below 7268"
