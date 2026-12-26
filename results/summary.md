@@ -1,6 +1,6 @@
 # Belle backtest results
 
-Data: Yahoo Finance, last 60d. Run 2026-12-24.
+Data: Yahoo Finance, last 60d. Run 2026-12-25.
 
 ## 5 minute signals
 
