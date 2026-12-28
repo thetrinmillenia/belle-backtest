@@ -1,29 +1,17 @@
 {
- "updated": "2026-12-25T12:14-05:00",
+ "updated": "2026-12-28T15:50-05:00",
  "events": [
   {
-   "date": "2026-12-22",
-   "time_et": "10:00",
-   "title": "CB Consumer Confidence",
+   "date": "2026-12-28",
+   "time_et": "09:30",
+   "title": "President Trump Speaks",
    "impact": "orange"
   },
   {
-   "date": "2026-12-23",
-   "time_et": "08:30",
-   "title": "Core PCE Price Index m/m",
+   "date": "2026-12-30",
+   "time_et": "14:00",
+   "title": "FOMC Meeting Minutes",
    "impact": "red"
-  },
-  {
-   "date": "2026-12-23",
-   "time_et": "08:30",
-   "title": "Final GDP q/q",
-   "impact": "red"
-  },
-  {
-   "date": "2026-12-23",
-   "time_et": "08:30",
-   "title": "Final GDP Price Index q/q",
-   "impact": "orange"
   }
  ]
 }
