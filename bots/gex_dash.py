@@ -181,10 +181,12 @@ def levels(root, day, live=False):
             if flip is None or abs(c - S) < abs(flip - S):
                 flip = c
     tot = sum(gN)
-    if live and flip:   # targets on the right side: call strikes over the price, put strikes under the flip, strongest two, nearest first
-        AHEAD["up"] = sorted([k for k, g in sorted(zip(ks, gN), key=lambda x: -x[1]) if g > 0 and k > S + 0.3][:2])
+    if flip:   # targets on the right side: call strikes over the price (09:30 read: over the flip, its price is last close), put strikes under the flip, strongest two, nearest first
+        over = S if live else flip
+        AHEAD["up"] = sorted([k for k, g in sorted(zip(ks, gN), key=lambda x: -x[1]) if g > 0 and k > over + 0.3][:2])
         AHEAD["down"] = sorted([k for k, g in sorted(zip(ks, gN), key=lambda x: x[1]) if g < 0 and flip - 6 <= k < flip - 0.3][:2], reverse=True)   # within 6 points of the flip, the next walls down
-        print("GEX by strike ($M):", {int(k): round(g / 1e6) for k, g in zip(ks, gN)})
+        if live:
+            print("GEX by strike ($M):", {int(k): round(g / 1e6) for k, g in zip(ks, gN)})
     return {"day": day.isoformat(), "sym": root, "spot": round(S, 2), "hvl": round(flip, 2) if flip else "",
             "regime": ("positive (above HVL)" if flip and S > flip else "negative (below HVL)" if flip else ("positive" if tot > 0 else "negative")),
             "C1": calls[0] if calls else "", "C2": calls[1] if len(calls) > 1 else "", "C3": calls[2] if len(calls) > 2 else "",
@@ -204,8 +206,8 @@ def post_text(lv, ratio, when="09:30 ET (08:30 CT)"):
            f"Call walls: {f(lv['C1'])} · {f(lv['C2'])} · {f(lv['C3'])}",
            f"Put walls: {f(lv['P1'])} · {f(lv['P2'])} · {f(lv['P3'])}"]
     if hvl != "":
-        up = [f(v) for v in AHEAD.get("up") or [lv["C1"], lv["C2"]]]
-        dn = [f(v) for v in AHEAD.get("down") or [lv["P1"], lv["P2"]]]
+        up = [f(v) for v in AHEAD.get("up") or [""]]   # no wall on that side: "-", never a wall from the wrong side
+        dn = [f(v) for v in AHEAD.get("down") or [""]]
         out += [f"Above {hvl:.2f}: pin and grind toward {' / '.join(up)}", f"Below {hvl:.2f}: fast moves, targets {' then '.join(dn)}"]
     return "\n\n".join(out)
 
@@ -263,6 +265,9 @@ if __name__ == "__main__":
             sys.exit(0)
         if os.path.exists(LOG) and any(x.startswith(f"{day},SPY,") for x in open(LOG)):
             print("already logged and posted today")
+            sys.exit(0)
+        if not sessions(day, 1)[1]:   # Dec 28 (Titi): no read on market holidays
+            print("market closed today, not posted")
             sys.exit(0)
         lv = levels("SPY", day)
         print(lv)
