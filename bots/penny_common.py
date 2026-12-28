@@ -363,4 +363,6 @@ LOTTO = "EOD LOTTO: small size, only money you're OK losing. No stop."   # Dec 1
 def entry_text(day, root, k, side, lim, bullets, plan, nofill="No fill"):
     """Dec 15 night (Titi): every bot's entry post looks like Belle's."""
     m = _money(lim) + " Entry" if lim else nofill
-    return "\n\n".join([f"${root}", f"${k:g} {side}", f"EXPIRATION {day.month}/{day.day}/{day.year}", m, "@everyone"] + [f"• {b}" for b in bullets] + [plan])
+    # Dec 28 (Titi): spaced like #belle-drafts: the contract block, the bullets, then the plan
+    top = "\n".join([f"${root}", f"${k:g} {side}", f"EXPIRATION {day.month}/{day.day}/{day.year}", m, "@everyone"])
+    return "\n\n".join(x for x in (top, "\n".join(f"• {b}" for b in bullets), plan) if x)
