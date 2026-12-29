@@ -149,6 +149,24 @@ def hour_shift(day, hm, up):
     return f"1H / 4H shift (ES): {state}"
 
 
+def eod_read(day, hm, up):
+    """Dec 29 (Titi): "just for Max to keep in mind". Belle's EOD READ (15:00 ET) and her 2 PM TRAP / BREAK follow-ups,
+    saved by the relay as watchlists eodread-YYYY-MM-DD-HHMM-SIDE-KIND. Text only, no trade change."""
+    import requests
+    h = {"APCA-API-KEY-ID": os.environ["ALPACA_KEY_ID"].strip(), "APCA-API-SECRET-KEY": os.environ["ALPACA_SECRET_KEY"].strip()}
+    wl = requests.get("https://paper-api.alpaca.markets/v2/watchlists", headers=h, timeout=5).json()
+    now_hm = hm.replace(":", "")[:4]
+    out = []
+    for w in sorted((w.get("name", "") for w in wl if isinstance(w, dict)), key=str):
+        p = w.split("-")
+        if len(p) == 7 and p[0] == "eodread" and f"{p[1]}-{p[2]}-{p[3]}" == str(day) and p[4] <= now_hm:
+            side = {"C": "CALLS", "P": "PUTS", "N": "no clear edge"}.get(p[5], p[5])
+            kind = {"R": "EOD READ", "T": "2 PM high TRAP", "B": "2 PM low BREAK"}.get(p[6], p[6])
+            fit = "" if p[5] == "N" else (" | WITH this trade" if (p[5] == "C") == up else " | AGAINST this trade")
+            out.append(f"{p[4][:2]}:{p[4][2:]} ET {kind}: {side}{fit}")
+    return "Belle EOD: " + ("; ".join(out) if out else "nothing yet today")
+
+
 def brief(sym, side, entry, day, hm):
     root = "SPX" if sym.startswith("SPXW") else "SPY"
     k, up, w = int(sym[-8:]) / 1000, sym[-9] == "C", slot(hm)
@@ -166,6 +184,11 @@ def brief(sym, side, entry, day, hm):
             L.append(first_print(day, hm, up))
         except Exception as e:
             L.append(f"First low or high: not available ({type(e).__name__})")
+    if hm >= "14:30":   # Dec 29 (Titi): EOD trades keep Belle's EOD READ in mind (log only)
+        try:
+            L.append(eod_read(day, hm, up))
+        except Exception as e:
+            L.append(f"Belle EOD: not available ({type(e).__name__})")
     try:
         L.append(hour_shift(day, hm, up))
     except Exception as e:

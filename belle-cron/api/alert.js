@@ -160,6 +160,29 @@ export default async function handler(req, res) {
       if (body && /^EOD READ/.test(String(body.content || ''))) {
         try { const t0 = et(); await fetch(`${TRADE}/v2/watchlists`, { method: 'POST', headers: H(), body: JSON.stringify({ name: `belle-seen-${t0.y}-${t0.m}-${t0.d}`, symbols: [] }) }); } catch (e) { }
       }
+      // Dec 29 (Titi): "just for Max to keep in mind". Save the side of each EOD READ / 2 PM TRAP / BREAK for the day as an
+      // empty Alpaca watchlist eodread-YYYY-MM-DD-HHMM-SIDE-KIND (SIDE C, P or N for no edge; KIND R read, T trap, B break).
+      // Max's notes show it on EOD trades. Log only: no trade is changed. Earlier days' marks are removed.
+      if (body && /EOD READ/.test(String(body.content || ''))) {
+        try {
+          const c = String(body.content).replace(/\*/g, '');
+          const t0 = et();
+          const tm = (c.match(/EOD READ (\d{1,2}):(\d{2})/) || [null, '15', '00']);
+          const kind = /TRAP/i.test(c) ? 'T' : (/BREAK/i.test(c) ? 'B' : 'R');
+          let side = 'N';
+          const tail = kind === 'R' ? (c.split(/What is likely/i)[1] || '') : c;
+          const m = tail.match(/NO CLEAR EDGE|PUTS|CALLS/i);
+          if (m) side = /PUT/i.test(m[0]) ? 'P' : (/CALL/i.test(m[0]) ? 'C' : 'N');
+          const day = `${t0.y}-${t0.m}-${t0.d}`;
+          const wl = await (await fetch(`${TRADE}/v2/watchlists`, { headers: H() })).json();
+          for (const w of (Array.isArray(wl) ? wl : [])) {
+            if (/^eodread-\d{4}-\d{2}-\d{2}-/.test(w.name) && !w.name.startsWith(`eodread-${day}-`)) {
+              try { await fetch(`${TRADE}/v2/watchlists/${w.id}`, { method: 'DELETE', headers: H() }); } catch (e) { }
+            }
+          }
+          await fetch(`${TRADE}/v2/watchlists`, { method: 'POST', headers: H(), body: JSON.stringify({ name: `eodread-${day}-${tm[1].padStart(2, '0')}${tm[2]}-${side}-${kind}`, symbols: [] }) });
+        } catch (e) { }
+      }
       return res.status(200).json({ ok: true, traded: false, why: 'not an entry alert' });
     }
 
