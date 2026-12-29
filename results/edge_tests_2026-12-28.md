@@ -47,3 +47,14 @@ Older open gaps filled later: 54% bounced first (133 cases, +/-8). Open gaps wer
 
 39 days. Difference +18% to +65%. Same direction in both halves of the period, on gap up and gap down days, SPX and SPY.
 Found while looking at other splits, and SPY itself showed no drift in the gap direction over 506 days, so it needs new days to confirm.
+
+## 6. Last hour: the highs (or lows) held (added Dec 29)
+402 days, May 2025 to Dec 28 2026, real SPXW 1m option bars. Signal = Max's own highs_held check, first time each day from 15:05 to 15:45 ET.
+Contract: nearest the money costing $0.60 to $2.00. Score: sell at +100%, else the 15:58 price. No spread or fees.
+| | Trades | Reached +100% | Avg |
+|---|---|---|---|
+| Buy the same side again (highs held, buy calls) | 133 | 29% | -36% [-50%, -21%] |
+| Flip (highs held, buy puts) | 134 | 48% | 0% [-16%, +16%] |
+| No signal, any day, either side | 3,196 | 41% | -13% [-16%, -10%] |
+
+Dec 28: the check fired live at 15:30 ET. SPXW 7410P was $0.65 at that minute's open and $3.40 at 15:50. Max sold calls at 15:30 and another run bought calls again at 15:35.
