@@ -35,3 +35,4 @@ date,vix1d,vix,priced_pts,actual_pts,used_pct,close_inside,am_pts,day_type,right
 2026-12-23,11.16,17.50,51.7,78.5,152,yes,46.1,trend,7,9
 2026-12-24,9.75,15.42,45.3,42.7,94,no,42.7,trend,3,5
 2026-12-28,9.78,16.87,45.8,43.4,95,yes,29.5,trend,3,7
+2026-12-29,7.71,15.67,36.0,41.3,115,yes,24.2,trend,5,10

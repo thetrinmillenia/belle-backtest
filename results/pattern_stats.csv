@@ -1,10 +1,10 @@
 Pattern,Trades,Wins,Win %,P/L
-2 PM candle,15,3,20,-231.0
+2 PM candle,16,3,19,-276.0
 Strat 2-1-2,2,1,50,-34.0
 5m Strat,2,2,100,361.0
 CISD,2,1,50,510.0
-Penny SPY,270,93,34,512.0
 Exit: breakeven,3,2,67,596.0
+Penny SPY,274,95,35,859.0
 OTE,2,2,100,965.0
 Late hour high/low,2,1,50,1050.0
 Exit: target,2,2,100,1054.0
@@ -13,11 +13,11 @@ ORH/ORL,3,3,100,1497.0
 Reversal,3,3,100,1835.0
 OB,4,4,100,2575.0
 Flush,2,2,100,2700.0
-Window 2,115,37,32,3882.0
+Window 2,117,37,32,3742.0
 Exit: broker stop,8,8,100,5746.0
-Penny SPX,250,88,35,6670.0
+Penny SPX,256,90,35,7420.0
 Sweep,13,12,92,8072.0
-Lunch 11:30 to 13:45,142,52,37,13368.0
-Window 3 EOD,108,46,43,15750.0
-Window 1,324,124,38,23330.0
+Lunch 11:30 to 13:45,143,52,36,13273.0
+Window 3 EOD,109,46,42,15670.0
+Window 1,331,128,39,24647.0
 Titi SPX,42,41,98,56289.0
