@@ -192,3 +192,4 @@ date,time_et,side,contract,entry,reason
 2026-12-18,13:30,CALLS,SPY261218C00730000,0.16,EOD hold: Belle's last afternoon trade was 0 minutes ago
 2026-12-28,14:15,CALLS,SPXW261228C07445000,0.32,EOD hold: Belle's last afternoon trade was 0 minutes ago
 2026-12-28,14:15,CALLS,SPY261228C00742000,0.1,EOD hold: Belle's last afternoon trade was 0 minutes ago
+2026-12-29,13:30,PUTS,SPY261229P00731000,0.09,no contract under the price cap
