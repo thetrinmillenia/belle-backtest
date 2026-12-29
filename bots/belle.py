@@ -489,6 +489,13 @@ def morning(now):
             parts.append(v)
     except Exception as e:
         print("volume expected failed", e)
+    try:   # Dec 29 (Titi): holiday reminder in the morning read from 2027, heads-up only
+        from holiday_note import holiday_note
+        hn = holiday_note(now.date())
+        if hn:
+            parts.append(hn)
+    except Exception as e:
+        print("holiday note failed", e)
     parts.append(earnings_today(now))
     parts.append("No entries before 10:00 ET (09:00 CT)\nEducational only, not financial advice.")
     return "\n\n".join(parts)
