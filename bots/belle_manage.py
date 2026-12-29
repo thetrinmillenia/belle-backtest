@@ -1427,6 +1427,19 @@ def reentry_text(sym, first, px, t_first, pct, direction, stop, targets, spy, ra
     return "\n".join(L + [plan] + (["Small size, only money you're OK losing"] if late else []))
 
 
+def re_taken(root, cp, minutes=5):
+    """True when any re-entry on the same root and side was bought in the last few minutes. A failed check never blocks."""
+    try:
+        t0 = dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=minutes)
+        od = requests.get(f"{TRADE}/v2/orders", headers=H, timeout=10,
+                          params={"status": "all", "direction": "desc", "limit": 100, "after": t0.strftime("%Y-%m-%dT%H:%M:%SZ")}).json()
+        return any(str(o.get("client_order_id") or "").startswith("penny-re-") and o.get("side") == "buy" and o["symbol"].startswith(root)
+                   and o["symbol"][-9] == cp and o.get("status") not in ("canceled", "rejected", "expired") for o in od if isinstance(o, dict))
+    except Exception as e:
+        print("re-entry check failed", type(e).__name__)
+        return False
+
+
 _RE_N = int((_re.search(r" RE(\d)", LABEL) or [None, "0"])[1])
 _RE_OK = reason in ("+100% stall (10 min, no new high)", "step stop", "+100% lock", "+50% (against the trend)", "IRL (5m close)", "fast drop off the high") or (
     reason == "EXIT" and STOP_PX and STOP_PX >= entry - 1e-9)
@@ -1477,6 +1490,11 @@ if (AM or MAX_EOD) and exitp is not None and _RE_OK and _RE_N < 2 and SPY_STOP:
                     print("re-entry: nothing in the price band, still watching")
                     time.sleep(30)
                     continue
+                # Dec 29 (Titi, approved): one signal, one buy. Several Max runs can see the same 5m tag (Dec 18, 23 and 28 bought it 2 or 3 times)
+                time.sleep(int(os.environ.get("GITHUB_RUN_ID", "0") or 0) % 6 * 2)   # runs do not check at the same second
+                if re_taken(_root, SYM[-9]):
+                    print("re-entry: another run just bought this signal, skipping")
+                    break
                 _lim = _tick(_c["ask"], "SPX" if _root == "SPXW" else "SPY")
                 _oid = _buy("re", _c["sym"], QTY, _lim, "SPX" if _root == "SPXW" else "SPY")
                 if _oid:
