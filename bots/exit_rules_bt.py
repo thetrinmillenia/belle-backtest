@@ -26,40 +26,17 @@ def dump(name, rows):
 def et(s):
     return dt.datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(ET)
 
-END = "2026-12-28T23:00:00Z"
-# SPY 1m, regular hours, about 400 days
-rows, by, tok = [], {}, None
-while True:
-    p = {"timeframe": "1Min", "feed": "sip", "adjustment": "raw", "start": "2025-05-15T00:00:00Z", "end": END, "limit": 10000}
+END = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=20)).strftime("%Y-%m-%dT%H:%M:%SZ")
+rows, tok = [], None
+while True:   # SPY 30m, regular hours, from 2016
+    p = {"timeframe": "30Min", "feed": "sip", "adjustment": "raw", "start": "2016-01-01T00:00:00Z", "end": END, "limit": 10000}
     if tok: p["page_token"] = tok
     j = get(f"{D}/v2/stocks/SPY/bars", p)
     for b in j.get("bars") or []:
         t = et(b["t"]); m = t.hour * 60 + t.minute
         if 570 <= m < 960:
-            rows.append(f"{t:%Y-%m-%d},{m},{b['h']},{b['l']},{b['c']}"); by.setdefault(f"{t:%Y-%m-%d}", []).append((m, b["h"], b["l"]))
+            rows.append(f"{t:%Y-%m-%d},{m},{b['o']},{b['h']},{b['l']},{b['c']},{b['v']}")
     tok = j.get("next_page_token")
     if not tok: break
-    time.sleep(0.7)
-dump("spy1", rows)
-rows = []
-for day, bs in sorted(by.items()):
-    w = [x for x in bs if x[0] >= 870]
-    if not w: continue
-    hi, lo = max(x[1] for x in w) * 10.035, min(x[2] for x in w) * 10.035
-    ks = range(int((lo - 35) // 5 * 5), int((hi + 35) // 5 * 5) + 5, 5)
-    d0 = dt.date.fromisoformat(day)
-    al = [f"SPXW{d0:%y%m%d}{c}{k * 1000:08d}" for k in ks for c in "CP"]
-    for i in range(0, len(al), 100):
-        tok = None
-        while True:
-            p = {"symbols": ",".join(al[i:i + 100]), "timeframe": "1Min", "start": dt.datetime.combine(d0, dt.time(14, 30), ET).isoformat(),
-                 "end": dt.datetime.combine(d0, dt.time(15, 59), ET).isoformat(), "limit": 10000}
-            if tok: p["page_token"] = tok
-            j = get(f"{D}/v1beta1/options/bars", p)
-            for s, bb in (j.get("bars") or {}).items():
-                for b in bb:
-                    t = et(b["t"]); rows.append(f"{day},{s[-9]}{int(s[-8:]) // 1000},{t.hour * 60 + t.minute},{b['o']},{b['h']},{b['l']},{b['c']}")
-            tok = j.get("next_page_token")
-            time.sleep(0.7)
-            if not tok: break
-dump("last", rows)
+    time.sleep(1)
+dump("spy30", rows)
