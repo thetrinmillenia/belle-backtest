@@ -1466,7 +1466,7 @@ if (AM or MAX_EOD) and exitp is not None and _RE_OK and _RE_N < 2 and SPY_STOP:
                     print("no SPY from 14:30 ET, no re-entry")
                     break
                 _late = now().hour * 60 + now().minute >= 810
-                _lo, _hi = (0.19, 0.60) if _root == "SPY" else ((1.00, 2.00) if _late else (0.70, 2.50))
+                _lo, _hi = (0.30, 0.60) if _root == "SPY" else ((0.70, 2.00) if _late else (0.70, 2.50))
                 _px = _b["c"] * SPX_R if _root == "SPXW" else _b["c"]
                 # Dec 15 night (Titi): "same contracts same pricing": the same contract again, same quantity, while its
                 # price is in Penny's band; otherwise Penny's strike rule inside the same band

@@ -58,7 +58,7 @@ def enter(d, start, ext, last, why_base):
     elif holding():
         notes.append("Penny already holds an option, no new trade")
     else:
-        c = pick(day, "SPXW", cp, last["c"], SPX_MIN, SPX_MAX, 5)
+        c = pick(day, "SPXW", cp, last["c"], 0.70 if last["m"] + 5 >= 810 else SPX_MIN, SPX_MAX, 5)   # Dec 29 (Titi): EOD floor $70
         if c:
             lim = tick(c["ask"], "SPX")
             oid = buy("stall", c["sym"], 1, lim, "SPX")
@@ -70,7 +70,7 @@ def enter(d, start, ext, last, why_base):
         else:
             notes.append(f"SPX skipped, nothing between ${SPX_MIN:.2f} and ${SPX_MAX:.2f}")
         late = last["m"] + 5 >= 870   # Dec 15 night (Titi): from 14:30 ET SPX only (Dec 16, was 14:40)
-        y = None if late else pick(day, "SPY", cp, last["c"] / ratio, 0.05, SPY_MAX, 1)
+        y = None if late else pick(day, "SPY", cp, last["c"] / ratio, 0.30, SPY_MAX, 1)   # Dec 29 (Titi): SPY $0.30 to $0.60
         if y:
             lim = tick(y["ask"], "SPY")
             oid = buy("stall", y["sym"], SPY_QTY, lim, "SPY")
@@ -80,7 +80,7 @@ def enter(d, start, ext, last, why_base):
                 lims["SPY"] = lim
                 dispatch("stall", oid, y["sym"], f"SPY {y['k']:g}{cp} STALL FIB", side, start / ratio, t1 / ratio, why, t2 / ratio, t3 / ratio)
         else:
-            notes.append("SPY skipped, nothing at $0.60 or less")
+            notes.append("SPY skipped, nothing between $0.30 and $0.60")
     print("PENNY:", " | ".join(notes) or "no trade")
     for root, k, r in (("SPX", spx_k, 1.0), ("SPY", spy_k, ratio))[:1 if last["m"] + 5 >= 870 else 2]:   # Dec 15 night (Titi): same layout as Belle's alerts
         post(entry_text(day, root, k, side, lims.get(root), [f"WILLOW stall break {hm(last['m'] + 5)} ET ({ct(last['m'] + 5)} CT)",

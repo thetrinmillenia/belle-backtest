@@ -9,11 +9,11 @@ const TZ = 'America/New_York';
 const REPO = 'thetrinmillenia/belle-backtest';
 const MIN_COST = 100; // Titi, Nov 20: SPX $100 to $250 all day (was $70). Her Nov 20 winners cost $110 to $240
 const SPY_MAX = 60; // Titi, Oct 19: SPY not much higher than $0.60 per contract
-const SPY_MIN = 19; // Titi, Nov 11: SPY no cheaper than $0.19 (the $0.11 761C was too far out to make money)
+const SPY_MIN = 30; // Dec 29 (Titi): every SPY contract $0.30 to $0.60, about $150 to $200 for three (was $0.19) // Titi, Nov 11: SPY no cheaper than $0.19 (the $0.11 761C was too far out to make money)
 const TARGET_COST = 100; // Titi, Oct 16: loves premiums around $100
 const MAX_COST = 200;   // Dec 11 (Titi): SPX too expensive, cap $200 (was $250)
 // // Titi, Oct 17: anything over $250 is too much
-const EOD_MAX = 200, EOD_MIN = 100;   // Dec 11 (Titi): EOD SPX cap $200 (was $250)
+const EOD_MAX = 200, EOD_MIN = 70;   // Dec 29 (Titi): EOD SPX allowed down to $70 (was $100)   // Dec 11 (Titi): EOD SPX cap $200 (was $250)
 //   // Dec 9 (Titi): EOD SPX back to $250 (was $170 for part of Dec 9). Morning $250 too. // Titi, Nov 20: EOD cap $250 (was $170). Nov 20 the $170 cap skipped every SPX put from 13:30 ET; her own $240 put went +1,048%
 const W4_MAX = 99, GAP_MIN = 15;   // Dec 16 (Titi): no trade count limit (was 3)
 // // Titi, Nov 25: 3 trades per window, 15 minutes apart (2 was too few for the EOD window)
@@ -77,7 +77,7 @@ async function pick(root, cp, price, ymd, chartK, maxCost, minCost = 0, nearCap 
   let first = null, near = null;
   // Nov 5 (Titi): "if it's too much it's too much, don't let that make it skip a trade". The quote closest to the
   // price band is kept and bought when nothing fits inside the band.
-  const keep = (sym, strike, ask, cost, moved) => { const d = cost > maxCost ? cost - maxCost : (cost < minCost ? minCost - cost : 0); if (!near || d < near.d) near = { sym, strike, ask, cost, moved, d }; };
+  const keep = (sym, strike, ask, cost, moved) => { if (root === 'SPY' && cost < minCost) return; const d = cost > maxCost ? cost - maxCost : (cost < minCost ? minCost - cost : 0); if (!near || d < near.d) near = { sym, strike, ask, cost, moved, d }; };
   for (let i = 0; i < syms.length; i++) {
     const x = q.quotes && q.quotes[syms[i]];
     if (!x || !x.ap) continue;
@@ -91,6 +91,7 @@ async function pick(root, cp, price, ymd, chartK, maxCost, minCost = 0, nearCap 
   }
   // Nov 5 (Titi): SPX must never be skipped. When the rule strike is under the floor (fast moves, Nov 5 10:40 ET puts),
   // walk one strike closer to the money at a time, up to 10, until the price is between the floor and the cap.
+  let inBand = null;
   const inK = []; for (let i = 1; i <= 10; i++) inK.push(start - dir * i * step);
   const inSyms = inK.map(s => occ(root, ymd, cp, s));
   const q2 = await (await fetch(`${DATA}/v1beta1/options/quotes/latest?symbols=${inSyms.join(',')}&feed=indicative`, { headers: H() })).json();
@@ -102,8 +103,10 @@ async function pick(root, cp, price, ymd, chartK, maxCost, minCost = 0, nearCap 
     keep(inSyms[i], inK[i], x.ap, cost, -(i + 1));
     if (cost < minCost) continue;
     if (cost > maxCost) break;
-    return { sym: inSyms[i], strike: inK[i], ask: x.ap, cost, moved: -(i + 1), chart: first };
+    inBand = { sym: inSyms[i], strike: inK[i], ask: x.ap, cost, moved: -(i + 1), chart: first };
+    if (root !== 'SPY') return inBand;   // Dec 29 (Titi): SPY keeps walking in to the price nearest $0.60 (about $150 to $200 for three)
   }
+  if (inBand) return inBand;
   // Nov 12 (Titi): Windows 3 and 4 must never skip. Nothing inside the band -> the closest quote, capped (SPX $250, SPY $100 a contract)
   if (nearCap && near && near.cost <= nearCap && near.cost >= nearMin) return { sym: near.sym, strike: near.strike, ask: near.ask, cost: near.cost, moved: near.moved, chart: first, outside: true };
   return null;   // Nov 6 (Titi): stay in $70 to $250. The outside-the-band fallback bought a $650 SPX put, removed
@@ -415,8 +418,8 @@ export default async function handler(req, res) {
         const belleK = Number(root === 'SPY' ? a.spyStrike : a.spxStrike);
         const startK = belleK > 0 && Math.abs(belleK - price) <= (root === 'SPY' ? 10 : 100) ? belleK : ruleStrike(root, cp, price, mins);
         // Dec 9 (Titi): just buy Belle's strike to see if it works. A cheap Belle strike is bought as is (no move closer to the money).
-        let c = await pick(root, cp, price, ymd, startK, maxCost, startK === belleK ? 0 : minCost, mins >= 810 ? (root === 'SPY' ? 100 : EOD_MAX) : (mins <= 750 ? (root === 'SPY' ? 100 : 250) : 0), held, mins <= 750 ? (root === 'SPY' ? SPY_MIN : 70) : minCost);   // Dec 16 (Titi): a morning trade is not skipped for price either: nothing inside the band -> the closest contract, SPX $70 to $250, SPY $0.19 to $1.00
-        if (!c) { shadowAdd(root, 'no contract under the price cap'); notes.push(root === 'SPY' ? 'SPY skipped, nothing between $0.19 and $0.60 within 60 strikes' : `SPX skipped, nothing between ${minCost} and ${maxCost} within 60 strikes`); continue; }
+        let c = await pick(root, cp, price, ymd, startK, maxCost, startK === belleK && root !== 'SPY' ? 0 : minCost, mins >= 810 ? (root === 'SPY' ? 100 : EOD_MAX) : (mins <= 750 ? (root === 'SPY' ? 100 : 250) : 0), held, mins <= 750 ? (root === 'SPY' ? SPY_MIN : 70) : minCost);   // Dec 16 (Titi): a morning trade is not skipped for price either: nothing inside the band -> the closest contract, SPX $70 to $250, SPY $0.19 to $1.00
+        if (!c) { shadowAdd(root, 'no contract under the price cap'); notes.push(root === 'SPY' ? 'SPY skipped, nothing between $0.30 and $0.60 within 60 strikes' : `SPX skipped, nothing between ${minCost} and ${maxCost} within 60 strikes`); continue; }
         if (c.outside) notes.push(`${label}: nothing between $${minCost} and $${maxCost}, so Penny took the closest at $${Math.round(c.cost * qty)}`);
         else if (c.moved < 0) notes.push(`${label}: Belle's ${c.chart ? c.chart.strike : ''}${cp} was under $${minCost}, so Penny went ${-c.moved} strike${c.moved < -1 ? 's' : ''} closer to the money`);
         else if (c.moved > 0) notes.push(`${label}: Belle's ${c.chart ? c.chart.strike : ''}${cp} was $${c.chart ? Math.round(c.chart.cost * qty) : '?'}${qty > 1 ? ` for ${qty}` : ''}, over $${maxCost}, so Penny went ${c.moved} strike${c.moved > 1 ? 's' : ''} further out`);

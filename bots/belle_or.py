@@ -19,7 +19,7 @@ from penny_common import (DRY, REPLAY, already_traded, buy, ct, dispatch, hm, ma
 
 SPX_MIN, SPX_MAX = 0.70, 2.50   # Nov 5 (Titi): SPX is never skipped. Was 1.50: the 10:30 ET puts jumped from over $2.50 to under $1.50 one strike apart
 SPY_MAX = 0.60
-SPY_MIN = 0.19   # Nov 11 (Titi): SPY no cheaper than $0.19
+SPY_MIN = 0.30   # Dec 29 (Titi): SPY $0.30 to $0.60 (was $0.19) # Nov 11 (Titi): SPY no cheaper than $0.19
 SPY_QTY = 3
 
 day = market_day(9, "orb")
@@ -96,7 +96,7 @@ def trade(d, kind, last, orh, orl, stop):
                 got["SPY"] = (lim, SPY_QTY)
                 dispatch("orb", oid, y["sym"], f"SPY {y['k']:g}{cp} ORB", side, stop / ratio, t1 / ratio, why, t2 / ratio, t3 / ratio)
         else:
-            notes.append("SPY skipped, nothing at $0.60 or less")
+            notes.append("SPY skipped, nothing between $0.30 and $0.60")
     if kind == "SWEEP":
         reason = f"Swept the {'ORH' if d == -1 else 'ORL'} {orh if d == -1 else orl:.1f} and closed back inside on the 15m"
     else:

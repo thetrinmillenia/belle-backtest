@@ -136,6 +136,21 @@ def pick(day, root, cp, px, lo, hi, step):
         if a < lo:
             break   # further out is only cheaper
         return {"sym": s, "k": k, "ask": a}
+    # Dec 29 (Titi): contracts in the band were there but skipped. Nothing further out fits: walk closer to the money, up to 10 strikes
+    ks = [base + i * step if cp == "P" else base - i * step for i in range(1, 11)]
+    syms = [occ(day, root, cp, k) for k in ks]
+    q, got = quotes(syms), None
+    for k, s in zip(ks, syms):
+        a = (q.get(s) or {}).get("ap")
+        if not a or a < lo:
+            continue
+        if a > hi:
+            break
+        got = {"sym": s, "k": k, "ask": a}
+        if root != "SPY":
+            break   # SPY keeps going to the price nearest the top of the band (about $150 to $200 for three)
+    if got:
+        return got
     return None   # Nov 6 (Titi): stay inside the price band, the outside-band fallback is removed
 
 
