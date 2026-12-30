@@ -5,7 +5,9 @@
 
   ELLA EOD  14:30 ET (Dec 16, Titi: "bots should start at 14:30", was 14:00): enters at the 14:30 open.
   EDEN EOD  15:00 ET: same rule one hour later, the 14:30 30m candle against the day's open, entry at the 15:00 open.
-  ESME EOD  15:50 ET: the 15:50 algo. Direction = NQ's first 5m candle of the day (QQQ 09:30 bar, green = calls).
+  ESME EOD  15:30 ET (Dec 29, Titi; was 15:50): Belle's 2 PM trap / break read, else the 2 PM candle's color. Old 15:50 algo below.
+  ELLA / EDEN (Dec 29, Titi): follow the 2 PM candle (green = calls, red = puts), not Belle's last alert.
+  (old) ESME 15:50 ET: the 15:50 algo. Direction = NQ's first 5m candle of the day (QQQ 09:30 bar, green = calls).
             Entry at the 15:45 candle close (15:49:30 ET), held to the close (Penny's late rule: -50% stop, out 15:59).
 
   EVIE EOD  13:30 to 15:55 ET: Titi's own EOD setups (bots/eod_setups.py). every SWEEP and FLAG it finds is traded
@@ -298,6 +300,15 @@ def decide(at):
     return 0, ""
 
 
+def two_pm(B, upto):
+    """Dec 29 (Titi): the 2 PM candle (14:00 ET) up to `upto`: (dir, open, high, low, close). Green = calls, red = puts."""
+    c = [b for b in B if 840 <= b["m"] < min(upto, 900)]
+    if not c:
+        return 0, None, None, None, None
+    o, h, l, cl = c[0]["o"], max(b["h"] for b in c), min(b["l"] for b in c), c[-1]["c"]
+    return (1 if cl >= o else -1), o, h, l, cl
+
+
 def run(B, nm):
     if len(B) < 2:
         return
@@ -314,31 +325,41 @@ def run(B, nm):
             return
         done.add(bot)
         pre = [b for b in B if b["m"] < m_entry]
-        d, why = decide(f"the {hm(m_entry)} open")
-        if not d:
-            d, pdtxt = premium_discount(pre, swing=True)   # Dec 10 (Titi): 55% over 58 days (was 30m vs the open, 45% / 52%)
+        # Dec 29 (Titi): Ella and Eden follow the 2 PM candle (green = calls, red = puts), not Belle's last alert.
+        # Dec 29: Belle's EOD READ said "2 PM candle: BULLISH" and calls were right at 14:35; the bots bought puts.
+        d, o2, h2, l2, c2 = two_pm(pre, m_entry)
+        if d:
+            why = f"2 PM candle {'green' if d == 1 else 'red'} (open {o2:.2f}, now {c2:.2f}): {'calls' if d == 1 else 'puts'} at the {hm(m_entry)} open"
+        else:
+            d, pdtxt = premium_discount(pre, swing=True)
             why = f"Price in the {pdtxt}: {'calls' if d == 1 else 'puts'} at the {hm(m_entry)} open"
         trade(bot, d, why, sig, [b for b in B if b["m"] < m_entry], m_entry)
 
     hour_rule("ella", 840, 870, "14:00")   # Dec 16 (Titi): EOD starts at 14:30 (was the 14:00 open)
     hour_rule("eden", 870, 900, "14:30")
-    if "esme" not in done and (nm >= 950 or (REPLAY and nm >= 950)):
+    # Dec 29 (Titi): Esme at 15:30 ET (was 15:50). Belle's 2 PM trap / break read from 15:00 to 15:30:
+    # 2 PM high taken and closed back under = puts, close under the 2 PM low = puts, 2 PM low taken and closed back over = calls,
+    # close over the 2 PM high = calls. The latest one wins. None = the 2 PM candle's color.
+    if "esme" not in done and nm >= 930:
         done.add("esme")
-        pre = [b for b in B if b["m"] < 950]
-        pdl = levels()
-        # Dec 15: Esme only matches Belle. Over 178 days the 14/50 trend side was the weaker side at 15:49 (-3% vs +41% held).
-        bd, bt, _ = belle_last()
-        why = f"Matching Belle's last trade ({'calls' if bd == 1 else 'puts'} at {bt} ET): {'calls' if bd == 1 else 'puts'} at 15:50" if bd else ""
-        d, what = last_sweep(pre, pdl.get("PDH"), pdl.get("PDL"))
-        if bd:
-            d = bd
-        elif d:
-            why = f"15:50: the last liquidity sweep was the {what}, going for the other side, holding to the close"
-        else:
-            d, pdtxt = premium_discount(pre, swing=False)
-            why = f"15:50: no sweep today, price in the {pdtxt}, holding to the close"
-        sig = [b for b in B if 945 <= b["m"] < 950] or B[-1:]
-        trade("esme", d, why, sig, [b for b in B if b["m"] < 950], 950)
+        pre = [b for b in B if b["m"] < 930]
+        d0, o2, h2, l2, c2 = two_pm(pre, 900)
+        d, why = 0, ""
+        if h2 is not None:
+            for b in [b for b in pre if 900 <= b["m"] < 930]:
+                if b["h"] > h2 and b["c"] < h2:
+                    d, why = -1, f"2 PM high trap at {hm(b['m'] + 5)} (took {h2:.2f}, closed back under): puts at 15:30"
+                elif b["c"] < l2:
+                    d, why = -1, f"2 PM low break at {hm(b['m'] + 5)} (closed under {l2:.2f}): puts at 15:30"
+                elif b["l"] < l2 and b["c"] > l2:
+                    d, why = 1, f"2 PM low trap at {hm(b['m'] + 5)} (took {l2:.2f}, closed back over): calls at 15:30"
+                elif b["c"] > h2:
+                    d, why = 1, f"2 PM high break at {hm(b['m'] + 5)} (closed over {h2:.2f}): calls at 15:30"
+        if not d:
+            d = d0 or premium_discount(pre, swing=False)[0]
+            why = f"No 2 PM trap or break: 2 PM candle {'green' if d == 1 else 'red'}, {'calls' if d == 1 else 'puts'} at 15:30"
+        sig = [b for b in B if 925 <= b["m"] < 930] or B[-1:]
+        trade("esme", d, why, sig, pre, 930)
 
 
 def hist_closes():
@@ -386,7 +407,7 @@ if REPLAY:
     for nm in range(815, 960, 5):
         Bn = [b for b in allb if b["m"] + 5 <= nm]
         run_evie(Bn)
-        if nm in (870, 900, 950):
+        if nm in (870, 900, 930):
             run(Bn, nm)
     print("replay done")
     sys.exit(0)
@@ -403,7 +424,7 @@ while True:
         except Exception as e:
             print("evie scan failed", e)
     if not (sec >= 870 * 60 and "ella" not in done) and not (sec >= 900 * 60 and "eden" not in done) \
-            and not (sec >= 949 * 60 + 30 and "esme" not in done):
+            and not (sec >= 930 * 60 and "esme" not in done):
         time.sleep(5)
         continue
     try:
@@ -412,7 +433,7 @@ while True:
         print("bars failed", e)
         time.sleep(10)
         continue
-    # Esme enters 30 seconds before the 15:45 candle closes
-    run([b for b in B if b["m"] + 5 <= max(nm, 950 if sec >= 949 * 60 + 30 else nm)], max(nm, 950) if sec >= 949 * 60 + 30 else nm)
+    # Dec 29 (Titi): Esme enters at the 15:30 open (the 15:25 candle closed)
+    run([b for b in B if b["m"] + 5 <= nm], nm)
     time.sleep(5)
 print("done", sorted(done))
