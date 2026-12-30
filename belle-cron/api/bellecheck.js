@@ -28,7 +28,8 @@ export default async function handler(req, res) {
     }
     const wl = await (await fetch(`${TRADE}/v2/watchlists`, { headers: H() })).json();
     const lists = Array.isArray(wl) ? wl : [];
-    const seen = lists.some(w => w.name === `belle-seen-${day}`);
+    // Dec 30: today's saved EOD READ (eodread-YYYY-MM-DD-...) also proves Belle is alive
+    const seen = lists.some(w => w.name === `belle-seen-${day}` || String(w.name || '').startsWith(`eodread-${day}-`));
     // tidy: remove marks from earlier days
     for (const w of lists) {
       if (/^belle-seen-\d{4}-\d{2}-\d{2}$/.test(w.name) && w.name !== `belle-seen-${day}`) {
