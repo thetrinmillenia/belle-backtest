@@ -195,30 +195,22 @@ def ema200_side():
 
 
 def ema_trend():
-    """Trend or chop on ES 5m candles from 10:00 ET to now, same rule as the EOD bots (eod_bots.ema_trend).
+    """Trend or chop on Alpaca SPY 5m candles from 10:00 ET to now (Titi, Dec 30: use the Alpaca data; the Yahoo ES feed got stuck).
     1 / -1 = the 14 EMA stayed on one side of the 50 for 90%+ of the candles, 15% or fewer closed back through the 50, and
     the gap is at least 1 ATR. 0 = chop. None = no fresh data (never blocks a trade)."""
     try:
-        r = requests.get("https://query1.finance.yahoo.com/v8/finance/chart/ES%3DF", params={"interval": "5m", "range": "5d"},
-                         headers={"User-Agent": "Mozilla/5.0"}, timeout=15).json()["chart"]["result"][0]
-        q = r["indicators"]["quote"][0]
-        e14 = e50 = t = None
-        rng, today = [], []
-        for ts, h, l, c in zip(r["timestamp"], q["high"], q["low"], q["close"]):
-            if c is None or h is None or l is None or ts + 300 > time.time():
-                continue
-            e14 = c if e14 is None else e14 + (c - e14) * 2 / 15
-            e50 = c if e50 is None else e50 + (c - e50) * 2 / 51
-            rng = (rng + [h - l])[-14:]
-            t = dt.datetime.fromtimestamp(ts, ET)
-            if t.date() == n0.date() and t.hour >= 10:
-                today.append((e14 - e50, c - e50))
-        if len(today) < 20 or now() - t > dt.timedelta(minutes=30):
-            return None, "no fresh ES data"
-        gap = today[-1][0] / (sum(rng) / len(rng))
+        rows = rth5(7)
+        if len(rows) < 200 or now() - rows[-1][0] > dt.timedelta(minutes=20):
+            return None, "no fresh SPY data"
+        cl = [r[3] for r in rows]
+        e14, e50 = ema(cl, 14), ema(cl, 50)
+        idx = [i for i, r in enumerate(rows) if r[0].date() == n0.date() and r[0].hour >= 10]
+        if len(idx) < 20:
+            return None, "not enough SPY candles today"
+        gap = (e14[-1] - e50[-1]) / (sum(r[1] - r[2] for r in rows[-14:]) / 14)
         d = 1 if gap > 0 else -1
-        share = sum(g * d > 0 for g, _ in today) / len(today)
-        brk = sum(c * d < 0 for _, c in today) / len(today)
+        share = sum((e14[i] - e50[i]) * d > 0 for i in idx) / len(idx)
+        brk = sum((cl[i] - e50[i]) * d < 0 for i in idx) / len(idx)
         txt = f"14/50 on one side {share:.0%}, closes back through the 50 {brk:.0%}, gap {abs(gap):.1f} ATR"
         return (d if share >= 0.9 and brk <= 0.15 and abs(gap) >= 1 else 0), txt
     except Exception as e:
