@@ -391,6 +391,7 @@ Every bot writes plain CSV files you can open in any spreadsheet:
 |---|---|
 | `results/nora_trades.csv` | every Penny trade: entry, exit and profit or loss |
 | `results/peaks.csv` | Raven: how far every contract ran after the entry |
+| `results/entry_stats.md` | Nora: how many of Penny's entries reached +50% and +100%, and the real win rate and net, by week and month |
 | `results/or_breaks.csv` | Olive: size and volume of every opening range break |
 | `results/shadow_scores.csv` | Raven: what the skipped alerts would have done |
 | `results/pearl_trades.csv` | Pearl's live trades |
