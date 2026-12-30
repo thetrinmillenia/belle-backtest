@@ -258,6 +258,8 @@ def trend_day():
         d1 = [days[k] for k in sorted(days)]
         trends = [mss(d1), mss(h4), mss(h1)]
         print("trend Daily, 4H, 1H:", trends)
+        global AGAINST
+        AGAINST = trends[0] == -D   # Dec 30 (Titi): the daily trend points the other way
         return all(x == D for x in trends)
     except Exception as e:
         print("trend check failed", e)
@@ -352,6 +354,7 @@ side200 = ema200_side()
 if side200 is not None and side200 != D:
     say(f"Pearl: SPY is on the wrong side of the 5m 200 EMA for {SIDE.lower()}. Nothing done.")
     sys.exit(0)
+AGAINST = False
 TREND = trend_day()
 c = pick(spy * ratio)
 if not c:
@@ -451,6 +454,13 @@ while reason is None:
         if not said300:
             post(f"{K} +300%\n\nSells if it drops to 75% of its best")
             said300 = True
+    if AGAINST and not LATE:
+        # Dec 30 (Titi): against the trend Pearl takes +50%; if it reached +20% but not +50%, it keeps +20%;
+        # once it is green (+10%), it never goes back under breakeven
+        if peak >= entry * 1.2:
+            stop = max(stop, entry * 1.2)
+        elif peak >= entry * 1.1:
+            stop = max(stop, entry)
     m = mins()
     if m % 5 == 0 and m != ema_min:   # a 5m candle just closed: check the 200 EMA once
         ema_min = m
@@ -464,10 +474,13 @@ while reason is None:
         reason = "+100%"
     elif LATE:   # Dec 15 (Titi): "EOD is a lotto". Entries from 13:30 ET have no stop, no +100% sale, no 200 EMA exit: held to 15:59
         time.sleep(2)
+    elif AGAINST and px and px >= entry * 1.5:
+        reason = "+50% (against the trend)"
     elif not TREND and px and px >= entry * 2.0:
         reason = "+100%"
     elif px and px <= stop:
-        reason = "trail" if peak >= entry * 2.0 and stop > entry else "stop"
+        reason = ("+20% kept (against the trend)" if AGAINST and stop >= entry * 1.2 else "breakeven (against the trend)" if AGAINST and stop >= entry
+                  else "trail" if peak >= entry * 2.0 and stop > entry else "stop")
     elif side_now is not None and side_now != D:
         reason = "200 EMA"
     else:
