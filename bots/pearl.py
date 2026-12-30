@@ -385,13 +385,15 @@ if side200 is not None and side200 != D:
     say(f"Pearl: SPY is on the wrong side of the 5m 200 EMA for {SIDE.lower()}. Nothing done.")
     sys.exit(0)
 # Dec 30 (Titi): trend or chop, for the afternoon trades only (13:30 ET on), never the morning.
-# Trend against the trade = no entry. Trend with it, chop, or no data = she trades as before.
+# Trend against the trade = no entry. Chop = she trades and sells at +100%. Trend with it, or no data = as before.
+day_dir = None
 if m0 >= 810:
     day_dir, day_txt = ema_trend()
     print("trend or chop:", {1: "TREND UP", -1: "TREND DOWN", 0: "CHOP"}.get(day_dir, "no data"), "|", day_txt)
     if day_dir == -D:
         say(f"Pearl: the day is trending against {SIDE.lower()} ({day_txt}). Nothing done.")
         sys.exit(0)
+CHOP = day_dir == 0
 TREND = trend_day()
 c = pick(spy * ratio)
 if not c:
@@ -440,9 +442,10 @@ if entry is None:
         sys.exit(0)
 say(f"Pearl: filled 1 SPX {c['k']}{CP} at {entry:.2f} (${entry * 100:.0f})")
 K = f"SPX {c['k']}{CP}"
+HOLDS = TREND if day_dir is None else (not CHOP and m0 >= 840)   # the post says what the afternoon rule will really do
 nf = now()
 post(f"**PEARL {SIDE}  {nf:%H:%M} ET ({ct(nf)} CT)**\n\nBought 1 {K} at {entry:.2f} (${entry * 100:.0f})\n\n"
-     f"{'Trend day: holding' if TREND else 'Choppy day: selling at +100%'}\n\nWhy:  {WHY}")
+     f"{'Trend day: holding' if HOLDS else 'Choppy day: selling at +100%'}\n\nWhy:  {WHY}")
 
 
 def sell():
@@ -501,6 +504,8 @@ while reason is None:
     if m >= EXIT_MIN:
         reason = "15:59"
     elif LATE and m0 < 840 and px and px >= entry * 2.0:   # Dec 15 night (Titi), same as Penny: a 13:30 trade takes +100%
+        reason = "+100%"
+    elif LATE and CHOP and px and px >= entry * 2.0:   # Dec 30 (Titi): afternoon trade on a chop day takes +100%
         reason = "+100%"
     elif LATE:   # Dec 15 (Titi): "EOD is a lotto". Entries from 13:30 ET have no stop, no +100% sale, no 200 EMA exit: held to 15:59
         time.sleep(2)
