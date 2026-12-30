@@ -15,7 +15,7 @@ def pages(url, **p):
         p["page_token"] = j["next_page_token"]
 
 P = []
-for j in pages(f"{D}/v2/stocks/SPY/bars", timeframe="5Min", start="2026-10-05", end="2026-12-30", feed="sip", limit=10000):
+for j in pages(f"{D}/v2/stocks/SPY/bars", timeframe="5Min", start="2026-10-05", end="2026-12-30", feed="iex", limit=10000):
     for b in j.get("bars") or []:
         t = dt.datetime.fromisoformat(b["t"].replace("Z", "+00:00")).astimezone(ET)
         if dt.time(9, 30) <= t.time() < dt.time(16): P.append((t, b["h"], b["l"], b["c"], b["o"]))
