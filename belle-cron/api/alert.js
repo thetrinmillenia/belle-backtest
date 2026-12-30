@@ -25,6 +25,7 @@ function ruleStrike(root, cp, price, mins) {
   if (root === 'SPY') return Math.round(price + dir * Math.round(off / 10));
   return Math.round((price + dir * off) / 5) * 5;
 }
+const MAX_SPX_STRIKES = 3;   // Dec 30 (Titi)
 const SPY_QTY = 3;   // SPY: 3 contracts so Penny can scale out, all 3 together within the same $ limit
 
 function et(d = new Date()) {
@@ -434,6 +435,9 @@ export default async function handler(req, res) {
         const price = root === 'SPY' ? a.spy : a.spx;
         const label = root === 'SPY' ? 'SPY' : 'SPX';
         if (!price) { notes.push(`${label} skipped, no price`); continue; }
+        // Dec 30 (Titi): never more than 3 SPX strikes open at once. The 4th is skipped, nothing is swapped or added
+        const openK = [...held].filter(x => x.startsWith(`SPXW${ymd}`));
+        if (root === 'SPXW' && openK.length >= MAX_SPX_STRIKES) { notes.push(`SPX skipped, ${openK.length} SPX strikes already open`); shadowAdd(root, `${MAX_SPX_STRIKES} SPX strikes already open`); continue; }
         const qty = root === 'SPY' ? SPY_QTY : 1;
         const maxCost = root === 'SPY' ? SPY_MAX : (mins >= 810 ? EOD_MAX : MAX_COST), minCost = root === 'SPY' ? SPY_MIN : (mins >= 930 ? 60 : (mins >= 810 ? EOD_MIN : MIN_COST));   // Nov 25 (Titi): never under $100 before 15:30 ET, low VIX days included (the $40 low VIX floor is removed)   // Nov 25 (Titi): from 15:30 ET the SPX floor is $60 (cheap late contracts like the $65 7200C ran +500%; under $60 is too far out) // Nov 2: EOD $50 to $170 // per contract: SPX $100 to $250, SPY up to $0.60 (Titi, Oct 19)
         // Dec 9 (Titi): start at the strike Belle says. Over the cap -> a few strikes further out until it fits.
