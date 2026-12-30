@@ -1,4 +1,4 @@
-name: Pearl (LIVE, 1 SPX contract)
+name: Pearl (LIVE, 2 SPX contracts)
 # Started by Belle's relay (Window 1 and EOD alerts) and the stall bot. OFF unless the repo variable PEARL_ON is true.
 # Live keys: secrets PEARL_KEY_ID and PEARL_SECRET_KEY (Titi adds them herself).
 # Test: Run workflow with dry = 1 (reads prices, places no orders).
@@ -14,8 +14,14 @@ on:
       spy_stop:
         description: "Belle's SPY stop"
         default: ""
-      spy_t3:
-        description: "SPY Target 3 (optional)"
+      targets:
+        description: "Belle's targets, SPY/SPX pairs, comma between"
+        default: ""
+      strike:
+        description: "Belle's SPX strike"
+        default: ""
+      ct:
+        description: "1 = against the daily trend"
         default: ""
       why:
         description: "Why"
@@ -52,7 +58,9 @@ jobs:
           SIDE: ${{ inputs.side }}
           SOURCE: ${{ inputs.source }}
           SPY_STOP: ${{ inputs.spy_stop }}
-          SPY_T3: ${{ inputs.spy_t3 }}
+          TARGETS: ${{ inputs.targets }}
+          STRIKE: ${{ inputs.strike }}
+          CT: ${{ inputs.ct }}
           WHY: ${{ inputs.why }}
           SENT: ${{ inputs.sent }}
           DRY: ${{ inputs.dry }}
