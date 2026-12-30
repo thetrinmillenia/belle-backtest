@@ -8,7 +8,9 @@ D = "https://data.alpaca.markets"
 
 def pages(url, **p):
     while True:
-        j = requests.get(url, headers=H, params=p, timeout=30).json(); yield j
+        j = requests.get(url, headers=H, params=p, timeout=30).json()
+        if 'bars' not in j: print('API:', str(j)[:200])
+        yield j
         if not j.get("next_page_token"): return
         p["page_token"] = j["next_page_token"]
 
@@ -17,6 +19,7 @@ for j in pages(f"{D}/v2/stocks/SPY/bars", timeframe="5Min", start="2026-10-05", 
     for b in j.get("bars") or []:
         t = dt.datetime.fromisoformat(b["t"].replace("Z", "+00:00")).astimezone(ET)
         if dt.time(9, 30) <= t.time() < dt.time(16): P.append((t, b["h"], b["l"], b["c"], b["o"]))
+print('SPY bars', len(P), P[:1], P[-1:])
 src = open("bots/pearl.py").read()
 exec(src[src.index("def ema(vals"):src.index("def mss(g)")])
 
@@ -41,6 +44,7 @@ for r in csv.DictReader(open("results/peaks.csv")):
     n0 = dt.datetime.combine(day, dt.time(m0 // 60, m0 % 60), ET); now = lambda: n0
     rth5 = lambda d: [x[:4] for x in P if n0 - dt.timedelta(days=d) <= x[0] and x[0] + dt.timedelta(minutes=5) <= n0]
     s = 1 if r["contract"][10] == "C" else -1
+    print(r['date'], r['time_et'], s, ema200_side(), ema_trend())
     if ema200_side() != s or ema_trend()[0] != s: continue
     bb = opt(r["contract"], day, m0); e = float(r["entry"])
     td = [x for x in P if x[0].date() == day and x[0].hour >= 14]
