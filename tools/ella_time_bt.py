@@ -23,8 +23,8 @@ def get(path, p):
         tok = j.get("next_page_token")
         if not tok: return multi if multi or isinstance(b, dict) else out
 START = os.environ.get("START", "2026-06-01")
-END = (dt.date.today() + dt.timedelta(days=1)).isoformat()
-S = [dict(b, T=et(b["t"])) for b in get("/v2/stocks/SPY/bars", {"timeframe": "5Min", "feed": "sip", "start": f"{START}T00:00:00Z", "end": f"{END}T01:00:00Z"})]
+END = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=20)).strftime("%Y-%m-%dT%H:%M:%SZ")
+S = [dict(b, T=et(b["t"])) for b in get("/v2/stocks/SPY/bars", {"timeframe": "5Min", "feed": "sip", "start": f"{START}T00:00:00Z", "end": END})]
 days = sorted({b["T"].date() for b in S})
 SLOTS = ("14:30", "14:35", "14:40", "14:45", "14:50", "14:55", "15:00")
 agg = {s: [] for s in SLOTS}
