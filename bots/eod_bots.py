@@ -309,6 +309,28 @@ def two_pm(B, upto):
     return (1 if cl >= o else -1), o, h, l, cl
 
 
+def lod_hod_rule(B, upto):
+    """Dec 30 (Titi, approved): the morning ran one way and the 14:00 hour made a new low of day (high) -> calls (puts)
+    only from 15:00 ET. Targets: the 14:00 hour 50%, then the 14:00 open. SPX study Oct 5 to Dec 29: a new LOD in the
+    14:00 hour went back to the 50% on 10 of 11 days and to the 14:00 open on 8 of 11; a new HOD on 10 of 10 (both).
+    Dec 30 example: sold off all day, new LOD in the 14:00 hour, bounced to the 14:00 open from 15:00; the bots bought puts.
+    Returns (dir, targets, why) or (0, None, "")."""
+    pre = [b for b in B if b["m"] < 840]
+    h = [b for b in B if 840 <= b["m"] < min(upto, 900)]
+    if len(pre) < 6 or len(h) < 6:
+        return 0, None, ""
+    lo, hi, o = min(b["l"] for b in h), max(b["h"] for b in h), h[0]["o"]
+    new_l, new_h = lo < min(b["l"] for b in pre), hi > max(b["h"] for b in pre)
+    if new_l == new_h:
+        return 0, None, ""
+    d = 1 if new_l else -1
+    px = B[-1]["c"]
+    T = [(v, n) for v, n in (((hi + lo) / 2, "2 PM 50%"), (o, "2 PM open")) if (v - px) * d > 0]
+    why = (f"2 PM candle made a new {'low' if d == 1 else 'high'} of day ({lo if d == 1 else hi:.2f}): "
+           f"{'calls' if d == 1 else 'puts'} only from 15:00, back to the 2 PM 50% / open")
+    return d, (T or None), why
+
+
 def run(B, nm):
     if len(B) < 2:
         return
@@ -333,7 +355,12 @@ def run(B, nm):
         else:
             d, pdtxt = premium_discount(pre, swing=True)
             why = f"Price in the {pdtxt}: {'calls' if d == 1 else 'puts'} at the {hm(m_entry)} open"
-        trade(bot, d, why, sig, [b for b in B if b["m"] < m_entry], m_entry)
+        T = None
+        if m_entry >= 900:   # Dec 30 (Titi, approved): new LOD (HOD) in the 2 PM hour = calls (puts) only from 15:00
+            dl, Tl, wl = lod_hod_rule(pre, m_entry)
+            if dl:
+                d, T, why = dl, Tl, f"{wl} at the {hm(m_entry)} open"
+        trade(bot, d, why, sig, [b for b in B if b["m"] < m_entry], m_entry, T=T)
 
     hour_rule("ella", 840, 880, "14:00")   # Dec 29 (Titi): entry after the 14:35 candle closes (14:40 ET). Dec 16: was 14:30
     hour_rule("eden", 870, 900, "14:30")
@@ -368,8 +395,12 @@ def run(B, nm):
         if not d:
             d = d0 or premium_discount(pre, swing=False)[0]
             why = f"No 2 PM trap or break: 2 PM candle {'green' if d == 1 else 'red'}, {'calls' if d == 1 else 'puts'} at 15:30"
+        T = None
+        dl, Tl, wl = lod_hod_rule(pre, 900)   # Dec 30 (Titi, approved): new LOD (HOD) in the 2 PM hour wins
+        if dl:
+            d, T, why = dl, Tl, f"{wl}: {'calls' if dl == 1 else 'puts'} at 15:30"
         sig = [b for b in B if 925 <= b["m"] < 930] or B[-1:]
-        trade("esme", d, why, sig, pre, 930)
+        trade("esme", d, why, sig, pre, 930, T=T)
 
 
 def hist_closes():
@@ -403,6 +434,11 @@ def run_evie(B):
     s = scan(B, evie["hist"], evie["lv"], None, evie["dirs"])
     if not s:
         return
+    if B[-1]["m"] + 5 >= 900:   # Dec 30 (Titi, approved): new LOD (HOD) in the 2 PM hour = calls (puts) only from 15:00
+        dl, _, wl = lod_hod_rule(B, 900)
+        if dl and s["dir"] != dl:
+            print(f"evie: {'puts' if dl == 1 else 'calls'} setup not taken ({wl})")
+            return
     evie["n"] += 1
     evie["dirs"].append(s["dir"])
     sig = [s["sig"]] if isinstance(s["sig"], dict) else s["sig"]
