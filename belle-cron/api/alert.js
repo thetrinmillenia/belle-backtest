@@ -348,13 +348,16 @@ export default async function handler(req, res) {
     // Dec 16, 13:50 ET (Titi): "penny needs to be active at all times". The 13:30 to 14:29 hold from this morning is off: it
     // skipped the 13:35 calls (SPX 6970C 1.75 to 7.20 by 13:46). Ella and Willow still start at 14:30.
     // Pearl (LIVE, Titi Oct 25): Window 1 (10:00 to 11:30 ET) and EOD (15:00 to 15:50 ET), calls and puts.
-  // Pearl checks PEARL_ON and all her own rules (1 contract, $150 max, 1 loss and done). Penny's rules do not apply to her.
+  // Pearl checks PEARL_ON and all her own rules (2 contracts, $2.00 ask cap, 1 loss and done). Penny's rules do not apply to her.
   if (inWin && !eodDrop && ((mins >= 600 && mins <= 690) || (mins >= 810 && !eodNoCalls)) && process.env.GITHUB_TOKEN) {   // Pearl follows the Window 3 call rule too
+    // Dec 30 (Titi): Pearl gets Belle's targets (SPY/SPX), her strike and Penny's against-the-trend check
+    const pr = a.spx && a.spy ? a.spx / a.spy : 0;
+    const pearlTps = [[a.spyT1, a.spxT1], [a.spyT2, a.spxT2]].map(([y, x]) => Number(y) > 0 && (Number(x) > 0 || pr) ? `${n2(y)}/${n2(Number(x) > 0 ? x : y * pr)}` : '').join(',');
     try {
       await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/pearl.yml/dispatches`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN.trim()}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'pearl' },
-        body: JSON.stringify({ ref: 'main', inputs: { side: a.side, source: mins >= 810 ? 'EOD' : 'W1', spy_stop: n2(a.spyStop), spy_t3: '', why: String(a.why || '').slice(0, 200), sent: String(Math.floor(Date.now() / 1000)) } })
+        body: JSON.stringify({ ref: 'main', inputs: { side: a.side, source: mins >= 810 ? 'EOD' : 'W1', spy_stop: n2(a.spyStop), targets: pearlTps, strike: Number(a.spxStrike) > 0 ? String(a.spxStrike) : '', ct: ctr ? '1' : '', why: String(a.why || '').slice(0, 200), sent: String(Math.floor(Date.now() / 1000)) } })
       });
     } catch (e) { notes.push('Pearl not reached'); }
   }

@@ -192,7 +192,7 @@ def pearl_go(source, side, spy_stop, spy_t3, why):
     """Hand a setup to Pearl (LIVE). Pearl checks PEARL_ON and all her own rules."""
     if not GH:
         return
-    r = _start("pearl.yml", {"side": side, "source": source, "spy_stop": f"{spy_stop:.2f}", "spy_t3": f"{spy_t3:.2f}",
+    r = _start("pearl.yml", {"side": side, "source": source, "spy_stop": f"{spy_stop:.2f}",
                              "why": why[:200], "sent": str(int(time.time()))})
     print("pearl dispatch", r.status_code)
 
