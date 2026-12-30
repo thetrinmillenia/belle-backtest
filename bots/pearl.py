@@ -185,18 +185,45 @@ def ema(vals, n):
     return out
 
 
-def ema_side(n):
-    """+1 when the last closed 5m SPY close is above its n EMA, -1 when below. None without enough candles."""
+def ema200_side():
+    """+1 when the last closed 5m SPY close is above its 200 EMA, -1 when below (Titi, Nov 2)."""
     rows = rth5(7)
     if len(rows) < 200:
         return None
-    e = ema([r[3] for r in rows], n)
+    e = ema([r[3] for r in rows], 200)
     return 1 if rows[-1][3] > e[-1] else -1
 
 
-def ema200_side():
-    """The 200 EMA side: entry filter and exit (Titi, Nov 2)."""
-    return ema_side(200)
+def ema_trend():
+    """Trend or chop on ES 5m candles from 10:00 ET to now, same rule as the EOD bots (eod_bots.ema_trend).
+    1 / -1 = the 14 EMA stayed on one side of the 50 for 90%+ of the candles, 15% or fewer closed back through the 50, and
+    the gap is at least 1 ATR. 0 = chop. None = no fresh data (never blocks a trade)."""
+    try:
+        r = requests.get("https://query1.finance.yahoo.com/v8/finance/chart/ES%3DF", params={"interval": "5m", "range": "5d"},
+                         headers={"User-Agent": "Mozilla/5.0"}, timeout=15).json()["chart"]["result"][0]
+        q = r["indicators"]["quote"][0]
+        e14 = e50 = t = None
+        rng, today = [], []
+        for ts, h, l, c in zip(r["timestamp"], q["high"], q["low"], q["close"]):
+            if c is None or h is None or l is None or ts + 300 > time.time():
+                continue
+            e14 = c if e14 is None else e14 + (c - e14) * 2 / 15
+            e50 = c if e50 is None else e50 + (c - e50) * 2 / 51
+            rng = (rng + [h - l])[-14:]
+            t = dt.datetime.fromtimestamp(ts, ET)
+            if t.date() == n0.date() and t.hour >= 10:
+                today.append((e14 - e50, c - e50))
+        if len(today) < 20 or now() - t > dt.timedelta(minutes=30):
+            return None, "no fresh ES data"
+        gap = today[-1][0] / (sum(rng) / len(rng))
+        d = 1 if gap > 0 else -1
+        share = sum(g * d > 0 for g, _ in today) / len(today)
+        brk = sum(c * d < 0 for _, c in today) / len(today)
+        txt = f"14/50 on one side {share:.0%}, closes back through the 50 {brk:.0%}, gap {abs(gap):.1f} ATR"
+        return (d if share >= 0.9 and brk <= 0.15 and abs(gap) >= 1 else 0), txt
+    except Exception as e:
+        print("trend or chop check failed", e)
+        return None, "check failed"
 
 
 def mss(g):
@@ -357,11 +384,14 @@ side200 = ema200_side()
 if side200 is not None and side200 != D:
     say(f"Pearl: SPY is on the wrong side of the 5m 200 EMA for {SIDE.lower()}. Nothing done.")
     sys.exit(0)
-# Dec 30 (Titi): "pearl need a trend filter for sure". Before 13:30 ET she also needs the right side of the 5m 50 EMA
-side50 = ema_side(50) if m0 < 810 else None
-if side50 is not None and side50 != D:
-    say(f"Pearl: SPY is on the wrong side of the 5m 50 EMA for {SIDE.lower()}. Nothing done.")
-    sys.exit(0)
+# Dec 30 (Titi): trend or chop, for the afternoon trades only (13:30 ET on), never the morning.
+# Trend against the trade = no entry. Trend with it, chop, or no data = she trades as before.
+if m0 >= 810:
+    day_dir, day_txt = ema_trend()
+    print("trend or chop:", {1: "TREND UP", -1: "TREND DOWN", 0: "CHOP"}.get(day_dir, "no data"), "|", day_txt)
+    if day_dir == -D:
+        say(f"Pearl: the day is trending against {SIDE.lower()} ({day_txt}). Nothing done.")
+        sys.exit(0)
 TREND = trend_day()
 c = pick(spy * ratio)
 if not c:
