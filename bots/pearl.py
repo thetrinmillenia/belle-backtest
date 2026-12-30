@@ -185,13 +185,18 @@ def ema(vals, n):
     return out
 
 
-def ema200_side():
-    """+1 when the last closed 5m SPY close is above its 200 EMA, -1 when below (Titi, Nov 2)."""
+def ema_side(n):
+    """+1 when the last closed 5m SPY close is above its n EMA, -1 when below. None without enough candles."""
     rows = rth5(7)
     if len(rows) < 200:
         return None
-    e = ema([r[3] for r in rows], 200)
+    e = ema([r[3] for r in rows], n)
     return 1 if rows[-1][3] > e[-1] else -1
+
+
+def ema200_side():
+    """The 200 EMA side: entry filter and exit (Titi, Nov 2)."""
+    return ema_side(200)
 
 
 def mss(g):
@@ -351,6 +356,11 @@ if SPY_STOP and ((D == 1 and spy <= SPY_STOP) or (D == -1 and spy >= SPY_STOP)):
 side200 = ema200_side()
 if side200 is not None and side200 != D:
     say(f"Pearl: SPY is on the wrong side of the 5m 200 EMA for {SIDE.lower()}. Nothing done.")
+    sys.exit(0)
+# Dec 30 (Titi): "pearl need a trend filter for sure". Before 13:30 ET she also needs the right side of the 5m 50 EMA
+side50 = ema_side(50) if m0 < 810 else None
+if side50 is not None and side50 != D:
+    say(f"Pearl: SPY is on the wrong side of the 5m 50 EMA for {SIDE.lower()}. Nothing done.")
     sys.exit(0)
 TREND = trend_day()
 c = pick(spy * ratio)
