@@ -1,188 +1,116 @@
-"""EXIT RULES TEST (Titi, Dec 15 2026). Replays Penny's real trades under the exit rules Titi set on Dec 15.
-No orders, no Discord. Reads results/exit_rules_inputs.csv, writes results/exit_rules_bt.md.
-
-WITH the trend (puts on a bearish D/4H/1H day, calls on a bullish one), first one wins:
-  * Belle's chart stop (SPY) touched -> sell
-  * ADR level reached (puts: today's high - ADR, calls: today's low + ADR, on SPY) -> sell
-  * +100% or more and no new high for 10 minutes -> sell (stall)
-  * past +200%: sell on a 20% drop from the best
-  * otherwise held to 15:59
-AGAINST the trend, first one wins:
-  * a 5m close back through the IRL (most recent 5m swing low for calls / swing high for puts before the entry) -> sell at the next open
-  * step table on the contract: +10% stop to breakeven, +20% stop +10%, +30% stop +20%, +40% stop +30%, +50% sell
-  * ADR level, chart stop
-Fills use the 1-minute option bar at that minute (close, or the stop price for stops). 1m option bars are free once the day is over.
-"""
-import csv
-import datetime as dt
-import os
-from zoneinfo import ZoneInfo
-
+"""1m Strat reversal entries at highs and lows, SPY (Titi, Dec 29). Read only: no orders, no Discord."""
+import datetime as dt, os, sys
+from collections import defaultdict
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import requests
-
-ET = ZoneInfo("America/New_York")
-DATA = "https://data.alpaca.markets"
-H = {"APCA-API-KEY-ID": os.environ["ALPACA_KEY_ID"].strip(), "APCA-API-SECRET-KEY": os.environ["ALPACA_SECRET_KEY"].strip()}
-EMERG = float(os.environ.get("EMERG", "0.30"))   # 0 = no emergency stop
-IN, OUT = "results/exit_rules_inputs.csv", "results/exit_rules_bt.md"
-
-
-def t_et(s):
-    return dt.datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(ET)
-
-
-def clean(b):
-    lo_b, hi_b = min(b["o"], b["c"]), max(b["o"], b["c"])
-    return (b["l"] if b["l"] >= lo_b * 0.5 else lo_b), (b["h"] if b["h"] <= hi_b * 2 else hi_b)
-
-
-def opt_bars(sym, day):
-    t0, t1 = dt.datetime.combine(day, dt.time(9, 30), ET), dt.datetime.combine(day, dt.time(16, 0), ET)
-    out, tok = [], None
-    while True:
-        p = {"symbols": sym, "timeframe": "1Min", "start": t0.isoformat(), "end": t1.isoformat(), "limit": 10000}
-        if tok:
-            p["page_token"] = tok
-        j = requests.get(f"{DATA}/v1beta1/options/bars", headers=H, timeout=30, params=p).json()
-        out += (j.get("bars") or {}).get(sym, [])
-        tok = j.get("next_page_token")
-        if not tok:
-            return out
-
-
-def spy_bars(start, end, tf):
-    out, tok = [], None
-    while True:
-        p = {"timeframe": tf, "feed": "iex", "start": start.isoformat(), "end": end.isoformat(), "limit": 10000}
-        if tok:
-            p["page_token"] = tok
-        j = requests.get(f"{DATA}/v2/stocks/SPY/bars", headers=H, timeout=30, params=p).json()
-        out += j.get("bars") or []
-        tok = j.get("next_page_token")
-        if not tok:
-            return [dict(b, T=t_et(b["t"])) for b in out]
+import gex_dash as G
+ET, H, DATA = G.ET, G.H, G.DATA
+END, TWO = dt.date(2026, 12, 29), dt.date(2026, 12, 15)
+cal = requests.get("https://paper-api.alpaca.markets/v2/calendar", headers=H, params={"start": "2026-06-25", "end": str(END)}, timeout=20).json()
+close = {dt.date.fromisoformat(c["date"]): int(c["close"][:2]) * 60 + int(c["close"][3:5]) for c in cal}
+days = sorted(close); bars, tok = [], None
+while True:
+    p = {"timeframe": "1Min", "start": f"{days[0]}T13:00:00Z", "end": f"{END}T21:30:00Z", "feed": "sip", "limit": 10000, "adjustment": "raw"}
+    if tok: p["page_token"] = tok
+    j = requests.get(f"{DATA}/v2/stocks/SPY/bars", headers=H, params=p, timeout=60).json()
+    bars += j.get("bars") or []; tok = j.get("next_page_token")
+    if not tok: break
+M = defaultdict(list)
+for b in bars:
+    t = dt.datetime.fromisoformat(b["t"].replace("Z", "+00:00")).astimezone(ET); m = t.hour * 60 + t.minute
+    if 570 <= m < close.get(t.date(), 0): M[t.date()].append({**{k: b[k] for k in "ohlc"}, "m": m})
+def agg(X, n):
+    o = {}
+    for b in X:
+        k = 570 + (b["m"] - 570) // n * n; a = o.get(k)
+        if a is None: o[k] = {**b, "m": k}
+        else: a["h"] = max(a["h"], b["h"]); a["l"] = min(a["l"], b["l"]); a["c"] = b["c"]
+    return [o[k] for k in sorted(o)]
+def typ(p, b):
+    u, d = b["h"] > p["h"], b["l"] < p["l"]
+    return "3" if u and d else "2u" if u else "2d" if d else "1"
+def res(X, i, e, s, T, look):   # 1m bars from i on
+    for b in X[i:]:
+        if b["m"] > X[i - 1]["m"] + look: break
+        f, a = (b["h"] - e, e - b["l"]) if s == 1 else (e - b["l"], b["h"] - e)
+        if a >= T: return -1
+        if f >= T: return 1
+    return 0
 
 
-def rth(b):
-    return dt.time(9, 30) <= b["T"].time() < dt.time(16, 0)
 
-
-def adr10(day):
-    bars = [b for b in spy_bars(dt.datetime.combine(day - dt.timedelta(days=21), dt.time(9, 30), ET),
-                                dt.datetime.combine(day, dt.time(9, 0), ET), "5Min") if rth(b)]
-    rng = {}
-    for b in bars:
-        d = b["T"].date()
-        h, l = rng.get(d, (b["h"], b["l"]))
-        rng[d] = (max(h, b["h"]), min(l, b["l"]))
-    last = [h - l for d, (h, l) in sorted(rng.items())][-10:]
-    return sum(last) / len(last)
-
-
-def irl(b5, entry_t, calls):
-    """most recent 5m swing low (calls) / swing high (puts) that closed before the entry"""
-    done = [b for b in b5 if b["T"] + dt.timedelta(minutes=5) <= entry_t]
-    for i in range(len(done) - 2, 0, -1):
-        if calls and done[i]["l"] < done[i - 1]["l"] and done[i]["l"] <= done[i + 1]["l"]:
-            return done[i]["l"]
-        if not calls and done[i]["h"] > done[i - 1]["h"] and done[i]["h"] >= done[i + 1]["h"]:
-            return done[i]["h"]
-    return None
-
-
-def run(tr, ob, s1, b5, adr):
-    """Dec 15 night (Titi): the live rules as built. EOD (13:30+): no stop, held to 15:59. Morning: chart stop on a 5m
-    close past Belle's stop, -70% emergency stop. With the trend: ADR level sells (only if the day had not used its ADR),
-    +100% that stalls 10 min sells, past +200% the stop locks +100% and the stall rule is off. Against: step table + IRL."""
-    calls = tr["side"] == "CALLS"
-    with_trend = (tr["trend"] == "bull") == calls
-    e = float(tr["entry"])
-    stop = float(tr["stop_spy"]) if tr["stop_spy"] else None
-    te = dt.datetime.combine(dt.date.fromisoformat(tr["date"]), dt.time.fromisoformat(tr["time_et"]), ET)
-    eod = te.time() >= dt.time(13, 30)
-    spy = {b["T"].replace(second=0): b for b in s1}
-    hi = max([b["h"] for b in s1 if rth(b) and b["T"] < te] or [0])
-    lo = min([b["l"] for b in s1 if rth(b) and b["T"] < te] or [1e9])
-    level = irl(b5, te, calls)
-    adr_on = (hi - lo) < adr
-    best, best_t, lock, irl_exit_at = e, te, None, None
-    for b in ob:
-        t = t_et(b["t"])
-        if t < te:
-            continue
-        l, h = clean(b)
-        if t.time() >= dt.time(15, 59):
-            return b["c"], t, "15:59 close"
-        if eod:
-            continue
-        s = spy.get(t.replace(second=0))
-        if EMERG and l <= EMERG * e:
-            return 0.30 * e, t, "-70% emergency"
-        if s:
-            hi, lo = max(hi, s["h"]), min(lo, s["l"])
-            if stop and t.minute % 5 == 4:
-                b5now = next((x for x in b5 if x["T"] <= t < x["T"] + dt.timedelta(minutes=5)), None)
-                if b5now and ((calls and b5now["c"] < stop) or (not calls and b5now["c"] > stop)):
-                    return b["c"], t, "chart stop (5m close)"
-            tgt = lo + adr if calls else hi - adr
-            if adr_on and with_trend and ((calls and s["h"] >= tgt) or (not calls and s["l"] <= tgt)):
-                return b["c"], t, "ADR level"
-        if irl_exit_at and t >= irl_exit_at:
-            return b["o"], t, "IRL close"
-        if h > best:
-            best, best_t = h, t
-        if with_trend:
-            if best >= 3 * e:
-                if l <= 2 * e:
-                    return 2 * e, t, "+100% lock after +200%"
-            elif best >= 2 * e and t - best_t >= dt.timedelta(minutes=10):
-                return b["c"], t, "+100% stall"
-        else:
-            if h >= 1.5 * e:
-                return 1.5 * e, t, "+50% step"
-            for step, keep in ((1.4, 1.3), (1.3, 1.2), (1.2, 1.1), (1.1, 1.0)):
-                if best >= step * e:
-                    lock = max(lock or 0, keep * e)
-                    break
-            if lock and l <= lock:
-                return lock, t, "step stop"
-            if level is not None and t.minute % 5 == 4:
-                b5now = next((x for x in b5 if x["T"] <= t < x["T"] + dt.timedelta(minutes=5)), None)
-                if b5now and ((calls and b5now["c"] < level) or (not calls and b5now["c"] > level)):
-                    irl_exit_at = b5now["T"] + dt.timedelta(minutes=5)
-    return (ob[-1]["c"] if ob else e), te, "no data"
-
-
-def main():
-    trades = list(csv.DictReader(open(IN)))
-    lines = ["# Exit rules test (Dec 15 rules)", "",
-             "| Date | Time | Contract | Side | Trend | Entry | Actual | New rules | Exit | Why | Held to 15:59 |",
-             "|---|---|---|---|---|---|---|---|---|---|---|"]
-    cache, tot_a, tot_n, tot_h = {}, 0.0, 0.0, 0.0
-    for tr in trades:
-        day = dt.date.fromisoformat(tr["date"])
-        if day not in cache:
-            t0, t1 = dt.datetime.combine(day, dt.time(9, 30), ET), dt.datetime.combine(day, dt.time(16, 0), ET)
-            cache[day] = (spy_bars(t0, t1, "1Min"), spy_bars(t0, t1, "5Min"), adr10(day))
-        s1, b5, adr = cache[day]
-        ob = opt_bars(tr["contract"], day)
-        e, q = float(tr["entry"]), int(tr["qty"])
-        px, t, why = run(tr, ob, s1, b5, adr)
-        close = next((x["c"] for x in reversed(ob) if t_et(x["t"]).time() <= dt.time(15, 59)), e)
-        pct, hold = 100 * (px - e) / e, 100 * (close - e) / e
-        a = float(tr["actual_pct"]) if tr["actual_pct"] else 0.0
-        tot_a += a * e * q
-        tot_n += pct * e * q
-        tot_h += hold * e * q
-        wt = "with" if (tr["trend"] == "bull") == (tr["side"] == "CALLS") else "against"
-        lines.append(f"| {tr['date']} | {tr['time_et']} | {tr['contract']} | {tr['side']} | {wt} | {e:.2f} | {a:+.0f}% | "
-                     f"**{pct:+.0f}%** | {t:%H:%M} | {why} | {hold:+.0f}% |")
-        print(lines[-1], flush=True)
-    lines += ["", f"ADR (SPY, 10 day): {adr:.2f}", "",
-              f"Dollar P/L over all trades: actual ${tot_a:,.0f} | new rules ${tot_n:,.0f} | held to 15:59 ${tot_h:,.0f}"]
-    open(OUT, "w").write("\n".join(lines) + "\n")
-    print(lines[-1])
-
-
-if __name__ == "__main__":
-    main()
+use = days[1:]; R = []
+def obs15(S):
+    out, hi, lo = [], None, None
+    for k in range(2, len(S)):
+        if k >= 4:
+            w = S[k - 4:k + 1]; m = w[2]
+            if all(m["h"] > x["h"] for x in w if x is not m): hi = m["h"]
+            if all(m["l"] < x["l"] for x in w if x is not m): lo = m["l"]
+        for s, lv in ((1, hi), (-1, lo)):
+            if lv is not None and (S[k]["c"] - lv) * s > 0:
+                j = next((q for q in range(k - 1, max(-1, k - 9), -1) if (S[q]["c"] - S[q]["o"]) * s < 0), None)
+                if j is not None: out.append((S[k]["m"] + 15, s, S[j]["o"], S[j]["l"] if s == 1 else S[j]["h"]))
+                if s == 1: hi = None
+                else: lo = None
+    return out
+NEAR = .15
+for d in use:
+    X, P = M[d], M[days[days.index(d) - 1]]
+    if not X or not P: continue
+    PH, PL = max(b["h"] for b in P), min(b["l"] for b in P); S = agg(X, 15); O = obs15(S)
+    ty = [None] + [typ(X[i - 1], X[i]) for i in range(1, len(X))]
+    runh, runl = [], []
+    for b in X:
+        runh.append(max(b["h"], runh[-1]) if runh else b["h"]); runl.append(min(b["l"], runl[-1]) if runl else b["l"])
+    hi = lo = None; tl = []
+    for k in range(len(S)):
+        if k >= 4:
+            w = S[k - 4:k + 1]; m = w[2]
+            if all(m["h"] > x["h"] for x in w if x is not m): hi = m["h"]
+            if all(m["l"] < x["l"] for x in w if x is not m): lo = m["l"]
+        if hi is not None and S[k]["c"] > hi: hi = None
+        if lo is not None and S[k]["c"] < lo: lo = None
+        tl.append((S[k]["m"] + 15, hi, lo))
+    o15 = {(b["m"] - 570) // 15: b["o"] for b in S}
+    last = {}
+    for i in range(3, len(X) - 1):
+        t, a, b = ty[i], ty[i - 1], ty[i - 2]; c = X[i]; p = X[i - 1]; s = 0; n = ""
+        if t in ("2u", "2d"):
+            s = 1 if t == "2u" else -1; opp = "2d" if s == 1 else "2u"
+            if a == "1" and b == opp: n = "2-1-2"
+            elif a == "1" and b == "3": n = "3-1-2"
+            elif a == opp and b == "3": n = "3-2-2"
+            elif a == opp and b == "1": n = "rev strat 1-2-2"
+            elif a == opp: n = "2-2 plain"
+            e = (p["h"] + .01) if s == 1 else (p["l"] - .01)
+        elif t == "3" and a == "1":
+            s = 1 if c["c"] > c["o"] else -1; n = "rev strat 1-3"; e = c["c"]
+        if not n: continue
+        g = X[max(0, i - 2):i + 1]; ex = min(x["l"] for x in g) if s == 1 else max(x["h"] for x in g)
+        w = next((x for x in reversed(tl) if x[0] <= c["m"]), (0, None, None)); L15 = w[2] if s == 1 else w[1]
+        at = lambda L: L is not None and (ex - L) * s <= NEAR and (e - L) * s > 0 and (L - ex) * s <= 1.0
+        loc = []
+        if i >= 15 and (ex <= runl[i] if s == 1 else ex >= runh[i]): loc.append("HOD/LOD")
+        if at(PL if s == 1 else PH): loc.append("PDH/PDL")
+        if at(L15): loc.append("15m swing")
+        ob = any(o[1] == s and o[0] <= c["m"] and (ex - o[2]) * s <= 0 and (ex - o[3]) * s >= 0 for o in O)
+        if loc: loc.append("ANY high/low")
+        if loc and ob: loc.append("high/low + 15m OB")
+        if ob: loc.append("15m OB")
+        if not loc: loc = ["nowhere"]
+        agree = (e - o15[(c["m"] - 570) // 15]) * s > 0
+        r5, r1 = res(X, i + 1, e, s, .5, 30), res(X, i + 1, e, s, 1.0, 60)
+        for q in loc:
+            f = (q, s); first = c["m"] - last.get(f, -99) > 10
+            if n != "2-2 plain" and first: last[f] = c["m"]
+            R.append((d, n, s, q, agree, first, r5, r1))
+pc = lambda x: f"{x.count(1)}/{x.count(1) + x.count(-1)}={100 * x.count(1) / max(1, x.count(1) + x.count(-1)):.0f}%"
+for nm, f in (("2 weeks", lambda d: d >= TWO), ("last 61", lambda d: d in use[-61:]), ("first 68", lambda d: d not in use[-61:]), ("129 days", lambda d: True)):
+    nd = len([d for d in use if f(d) and M[d]]); print(f"== 1m, {nm} ({nd})")
+    for q in ("nowhere", "HOD/LOD", "PDH/PDL", "15m swing", "15m OB", "ANY high/low", "high/low + 15m OB"):
+        for n in ("ALL", "2-1-2", "3-1-2", "3-2-2", "rev strat 1-2-2", "rev strat 1-3", "2-2 plain"):
+            if n != "ALL" and q != "ANY high/low": continue
+            x = [e for e in R if f(e[0]) and e[3] == q and (e[1] == n or (n == "ALL" and e[1] != "2-2 plain"))]
+            w = lambda y, k: pc([e[k] for e in y]); fr = [e for e in x if e[5]]; ag = [e for e in x if e[4]]
+            print(f"  {q:18s} {n:16s} n {len(x):5d} /day {len(x) / nd:5.1f} | $.50 {w(x, 6)} $1 {w(x, 7)} | green {w([e for e in x if e[2] == 1], 7)} red {w([e for e in x if e[2] == -1], 7)} | first in 10m /day {len(fr) / nd:.1f} {w(fr, 6)} {w(fr, 7)} | 15m color agrees n {len(ag)} {w(ag, 6)} {w(ag, 7)}")
