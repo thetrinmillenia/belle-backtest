@@ -8,9 +8,15 @@ G = {}
 for r in csv.DictReader(open("data/gex_snap.csv")):
     if r["sym"] == "SPY": G[r["day"]] = r
 END = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=20)).strftime("%Y-%m-%dT%H:%M:%SZ")
-j = requests.get("https://data.alpaca.markets/v2/stocks/SPY/bars", headers=H, params={"timeframe": "5Min", "feed": "sip", "start": "2026-12-09T00:00:00Z", "end": END, "limit": 10000}, timeout=60).json()
+bars, tok = [], None
+while True:
+    q = {"timeframe": "5Min", "feed": "sip", "start": "2026-12-09T00:00:00Z", "end": END, "limit": 10000}
+    if tok: q["page_token"] = tok
+    j = requests.get("https://data.alpaca.markets/v2/stocks/SPY/bars", headers=H, params=q, timeout=60).json()
+    bars += j.get("bars") or []; tok = j.get("next_page_token")
+    if not tok: break
 B = {}
-for b in j["bars"]:
+for b in bars:
     t = dt.datetime.fromisoformat(b["t"].replace("Z", "+00:00")).astimezone(ET); b["T"] = t
     if dt.time(9, 30) <= t.time() < dt.time(16): B.setdefault(t.date().isoformat(), []).append(b)
 print("HV,day,open,hvl,open_vs_hvl,touch_time,first_level,after30,regime")
