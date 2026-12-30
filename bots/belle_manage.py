@@ -665,7 +665,8 @@ def close5():
         st = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=30)).isoformat()
         bb = requests.get("https://data.alpaca.markets/v2/stocks/SPY/bars", headers=H, timeout=10,
                           params={"timeframe": "5Min", "start": st, "feed": "iex", "limit": 20}).json().get("bars") or []
-        done = [b for b in bb if dt.datetime.fromisoformat(b["t"].replace("Z", "+00:00")) + dt.timedelta(minutes=5) <= dt.datetime.now(dt.timezone.utc)]
+        # Dec 30 (Titi): only a fully closed candle, read 45 seconds after its close so the feed has finished filling it
+        done = [b for b in bb if dt.datetime.fromisoformat(b["t"].replace("Z", "+00:00")) + dt.timedelta(minutes=5, seconds=45) <= dt.datetime.now(dt.timezone.utc)]
         return (done[-1]["c"], done[-1]["t"]) if done else (None, None)
     except Exception:
         return None, None
@@ -880,6 +881,12 @@ def max_levels(direction):
 
 
 ENG_CHK, ENG_SEEN = 0.0, None
+ENG_PEND = None
+
+
+def ENG_PEND_SET(v):
+    global ENG_PEND
+    ENG_PEND = v
 
 
 def engulfs(a, b, direction):
@@ -913,14 +920,26 @@ def reversal_against():
         return ""
     ENG_CHK = time.time()
     try:
-        b = [x for x in _spy5(now() - dt.timedelta(minutes=30), dt.datetime.now(ET)) if x["T"] + dt.timedelta(minutes=5) <= dt.datetime.now(ET)]
+        # Dec 30 (Titi): "it didnt close like that, it went bullish for a second bc a new candle opened". Only a candle that
+        # closed at least 45 seconds ago counts (the feed can still be filling it right at the close), and the reversal must
+        # still be there on a second read 20+ seconds later before Max sells
+        b = [x for x in _spy5(now() - dt.timedelta(minutes=30), dt.datetime.now(ET)) if x["T"] + dt.timedelta(minutes=5, seconds=45) <= dt.datetime.now(ET)]
     except Exception as e:
         print("candle check failed", e)
         return ""
     if len(b) < 3 or b[-1]["t"] == ENG_SEEN or b[-1]["T"].timestamp() + 300 <= T_FILL:
         return ""
+    r = reversal(b[-3], b[-2], b[-1], DIR)
+    if not r:
+        ENG_SEEN = b[-1]["t"]
+        return ""
+    if ENG_PEND != b[-1]["t"]:
+        ENG_PEND_SET(b[-1]["t"])
+        print(f"{r} on the {b[-1]['T']:%H:%M} 5m candle (o {b[-1]['o']} h {b[-1]['h']} l {b[-1]['l']} c {b[-1]['c']}), checking it again before selling")
+        return ""
     ENG_SEEN = b[-1]["t"]
-    return reversal(b[-3], b[-2], b[-1], DIR)
+    print(f"{r} confirmed on the {b[-1]['T']:%H:%M} 5m candle (o {b[-1]['o']} h {b[-1]['h']} l {b[-1]['l']} c {b[-1]['c']})")
+    return r
 
 
 MAX_LV = [(v, k) for v, k in max_levels(DIR) if "wall" in k or "Gamma" in k] if MAX_EOD and SYM.startswith("SPY") else []
