@@ -40,6 +40,10 @@ jobs:
         env:
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      - name: Entry stats and win rate by week and month (Titi, Dec 30)
+        if: always()
+        continue-on-error: true   # a problem here never stops the rest
+        run: python bots/entry_stats.py
       - name: Daily review (Harper merged into Nora, Oct 27)
         run: python bots/harper.py
         env:
@@ -83,6 +87,7 @@ jobs:
           git add results/shadow_trades.csv || true
           git add results/shadow_scores.csv || true
           git add results/peaks.csv results/peaks_summary.md results/charts || true
+          git add results/entry_stats.csv results/entry_stats.md || true
           git add results/bot_health.csv || true
           git add results/eod_race.csv results/eod_race.md || true
           git add results/harper || true
