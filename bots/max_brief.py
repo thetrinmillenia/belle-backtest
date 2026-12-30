@@ -167,6 +167,43 @@ def eod_read(day, hm, up):
     return "Belle EOD: " + ("; ".join(out) if out else "nothing yet today")
 
 
+def strat_212(day, hm, up):
+    """Dec 29 (Titi): "help Max remember this and learn this, 2-1-2 especially". Strat 2-1-2 reversals on SPY 15m and 5m: a 2, then a 1 (inside bar =
+    indecision), then the break the other way. 129 days, SPY $1.50 (15m) or $1 (5m) your way before the same against: 15m red 35 of 49, 15m green 22 of 55,
+    5m about even. SPY's move, not the option's. Text only, no trade change."""
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    import requests
+    et = ZoneInfo("America/New_York")
+    h = {"APCA-API-KEY-ID": os.environ["ALPACA_KEY_ID"].strip(), "APCA-API-SECRET-KEY": os.environ["ALPACA_SECRET_KEY"].strip()}
+    t0, t1 = dt.datetime.combine(day, dt.time(9, 30), et), dt.datetime.combine(day, dt.time(int(hm[:2]), int(hm[3:5])), et)
+    m1 = requests.get("https://data.alpaca.markets/v2/stocks/SPY/bars", headers=h, timeout=5,
+                      params={"timeframe": "1Min", "start": t0.isoformat(), "end": t1.isoformat(), "feed": "iex", "limit": 1000}).json().get("bars") or []
+    rate = {(15, -1): "won 35 of 49", (15, 1): "won only 22 of 55, be careful", (5, -1): "about even", (5, 1): "about even"}
+    say = []
+    for tf in (15, 5):
+        B = {}
+        for x in m1:
+            k = int((dt.datetime.fromisoformat(x["t"].replace("Z", "+00:00")) - t0).total_seconds() // 60) // tf
+            a = B.get(k)
+            B[k] = [x["h"], x["l"]] if a is None else [max(a[0], x["h"]), min(a[1], x["l"])]
+        K = sorted(B)
+        ty = lambda i: (lambda a, b: "3" if b[0] > a[0] and b[1] < a[1] else "2u" if b[0] > a[0] else "2d" if b[1] < a[1] else "1")(B[K[i - 1]], B[K[i]])
+        at = lambda k: f"{t0 + dt.timedelta(minutes=k * tf):%H:%M}"
+        found = "none in the last 3 candles"
+        for i in range(len(K) - 1, max(2, len(K) - 4), -1):   # newest first, the building candle included
+            if ty(i - 1) != "1" or (ty(i - 2), ty(i)) not in (("2u", "2d"), ("2d", "2u")):
+                continue
+            s = 1 if ty(i) == "2u" else -1
+            found = f"{'GREEN (calls)' if s == 1 else 'RED (puts)'} at the {at(K[i])} candle, {'WITH' if (s == 1) == up else 'AGAINST'} this trade, {rate[(tf, s)]}"
+            break
+        else:
+            if len(K) > 2 and ty(len(K) - 1) == "1":
+                found = f"the {at(K[-1])} candle is a 1 (indecision), wait for the break: over {B[K[-2]][0]:.2f} or under {B[K[-2]][1]:.2f}"
+        say.append(f"{tf}m {found}")
+    return "2-1-2 reversal (SPY): " + " | ".join(say)
+
+
 def brief(sym, side, entry, day, hm):
     root = "SPX" if sym.startswith("SPXW") else "SPY"
     k, up, w = int(sym[-8:]) / 1000, sym[-9] == "C", slot(hm)
@@ -193,6 +230,10 @@ def brief(sym, side, entry, day, hm):
         L.append(hour_shift(day, hm, up))
     except Exception as e:
         L.append(f"1H / 4H shift: not available ({type(e).__name__})")
+    try:
+        L.append(strat_212(day, hm, up))
+    except Exception as e:
+        L.append(f"2-1-2 reversal: not available ({type(e).__name__})")
     try:
         L.append(four_hour(day, hm, up))
     except Exception as e:
