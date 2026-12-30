@@ -73,6 +73,53 @@ lines = [
 ]
 if lesson:
     lines.append(f"Lesson: {lesson}")
+
+
+# Dec 30 (Titi, approved): HARPER LOSS REVIEW, every trading day, so the losses are studied daily.
+# A loser = sold under the entry. Kind by entry time: EOD from 13:30 ET, Morning before 11:30 ET, else Lunch.
+# Why: "sold in the dip" when the contract later reached +100% (an exit problem), else "never worked" (an entry problem).
+def ct(t):
+    h, m = map(int, t.split(":"))
+    return f"{t} ET ({(h - 1) % 24:02d}:{m:02d} CT)"
+
+
+def kind(t):
+    m = int(t[:2]) * 60 + int(t[3:5])
+    return "EOD" if m >= 810 else ("Morning" if m < 690 else "Lunch")
+
+
+losers = sorted((r for r in bought if num(r["sold"]) < num(r["entry"])), key=lambda r: r["time_et"])
+if losers:
+    lost = sum((num(r["sold"]) - num(r["entry"])) * (num(r["qty"]) or 1) * 100 for r in losers)
+    kinds = {}
+    for r in losers:
+        kinds[kind(r["time_et"])] = kinds.get(kind(r["time_et"]), 0) + 1
+    rev = [f"**HARPER LOSS REVIEW** {d:%a %b} {d.day}",
+           f"{len(losers)} losers, -${abs(lost):,.0f}. " + ", ".join(f"{n} {k}" for k, n in kinds.items()) + "."]
+    dips = early_eod = early_am = 0
+    for r in losers[:10]:
+        e, sold, pk = num(r["entry"]), num(r["sold"]), num(r["peak_pct"]) or 0
+        usd = (sold - e) * (num(r["qty"]) or 1) * 100
+        pct = (sold / e - 1) * 100
+        if pk >= 100:
+            dips += 1
+            why = f"sold in the dip, it later reached +{pk:,.0f}%"
+        else:
+            if kind(r["time_et"]) == "EOD":
+                early_eod += 1
+            else:
+                early_am += 1
+            why = f"never worked, best +{pk:,.0f}%"
+        rev.append(f"• {ct(r['time_et'])} {contract(r['contract'])} -${abs(usd):,.0f} ({pct:,.0f}%): {kind(r['time_et'])}, {why}")
+    fix = []
+    if dips:
+        fix.append(f"Exit: {dips} loser(s) later hit +100%. Test a wider stop in the first 10 minutes.")
+    if early_eod:
+        fix.append(f"EOD entry: {early_eod} loser(s). Check the 14:00 new low/high rule and the order block before entry.")
+    if early_am:
+        fix.append(f"Morning/Lunch entry: {early_am} loser(s). Test the 5m EMA stack filter.")
+    rev.append("**Fix to test:** " + " ".join(fix))
+    lines.append("\n".join(rev))
 text = "\n\n".join(lines)
 print(text)
 if HOOK:
