@@ -425,3 +425,5 @@ A code check runs on every change, so a broken file shows a red X before the mar
 The 1H structure shift shows the turn first and the 4H confirms it. Treat a 1H shift as "get ready," not "enter."
 ES, 2.4 years: 176 of 177 4H shifts had the 1H shift first (median 8 hours earlier). Only 61% of 1H shifts became a 4H shift.
 Max's notes show it on every order (Penny, Belle, the EOD bots). Log only.
+
+**2-1-2 reversal (Strat):** a 2, then a 1 (inside bar = indecision), then the break the other way. Read on SPY 15m and 5m. Over 129 days the 15m red reversal won 35 of 49 and the 15m green 22 of 55. Max's notes show it on every trade. Log only.
