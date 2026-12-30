@@ -1494,8 +1494,8 @@ if (AM or MAX_EOD) and exitp is not None and _RE_OK and _RE_N < 2 and SPY_STOP:
                     break
             if _tag:
                 _root = "SPXW" if SYM.startswith("SPXW") else "SPY"
-                if _root == "SPY" and now().hour * 60 + now().minute >= 870:
-                    print("no SPY from 14:30 ET, no re-entry")
+                if _root == "SPY" and now().hour * 60 + now().minute >= 810:   # Dec 30 (Titi): EOD is SPX only (was from 14:30 ET)
+                    print("no SPY from 13:30 ET, no re-entry")
                     break
                 _late = now().hour * 60 + now().minute >= 810
                 _lo, _hi = (0.30, 0.60) if _root == "SPY" else ((0.70, 2.00) if _late else (0.70, 2.50))
