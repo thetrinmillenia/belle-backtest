@@ -158,7 +158,7 @@ export default async function handler(req, res) {
     if (!a) {
       if (body && body.content) await discord(body.content);
       // Nov 11 (Titi): the EOD READ proves Belle's alert is running today; mark it so the 15:05 ET Belle check stays quiet
-      if (body && /^EOD READ/.test(String(body.content || ''))) {
+      if (body && /^EOD READ/.test(String(body.content || '').replace(/\*/g, '').trim())) {   // Dec 30: Belle's message starts with bold stars, so strip them first (the mark was missed and the 15:05 check warned falsely)
         try { const t0 = et(); await fetch(`${TRADE}/v2/watchlists`, { method: 'POST', headers: H(), body: JSON.stringify({ name: `belle-seen-${t0.y}-${t0.m}-${t0.d}`, symbols: [] }) }); } catch (e) { }
       }
       // Dec 29 (Titi): "just for Max to keep in mind". Save the side of each EOD READ / 2 PM TRAP / BREAK for the day as an
@@ -203,7 +203,7 @@ export default async function handler(req, res) {
     try { const cj = await (await fetch(`${TRADE}/v2/calendar?start=${t.y}-${t.m}-${t.d}&end=${t.y}-${t.m}-${t.d}`, { headers: H() })).json(); if (Array.isArray(cj) && cj[0] && cj[0].close) { const [ch, cm] = cj[0].close.split(':').map(Number); closeMin = ch * 60 + cm; } } catch (e) { }
     if (closeMin < 960 && mins > closeMin - 30) return res.status(200).json({ ok: true, traded: false, why: 'half day: no alerts in the last 30 minutes or after the close' });
     // morning: SPY first; afternoon: SPX first. Penny buys both when the cash allows.
-    const order = mins < 760 ? ['SPY', 'SPXW'] : (mins >= 870 ? ['SPXW'] : ['SPXW', 'SPY']);   // Dec 15 night (Titi): from 14:30 ET SPX only (Dec 16, was 14:40)
+    const order = mins < 760 ? ['SPY', 'SPXW'] : (mins >= 810 ? ['SPXW'] : ['SPXW', 'SPY']);   // Dec 30 (Titi): all EOD (from 13:30 ET) is SPX only, no SPY (was from 14:30 ET)
     //   // Nov 25 (Titi): SPX is the main focus, always first in the afternoon. From 15:30 ET SPX only: Alpaca rejects new same-day SPY ("expires soon", 15:35 SPY 712P)
     const picked = {}, notes = [];
     if (mins >= 870) notes.push('No SPY from 14:30 ET');
