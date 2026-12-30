@@ -145,3 +145,6 @@ date,time_et,side,source,entry,exit,exit_time_et,reason,points,pl,best_points,he
 2026-12-28,11:45,CALLS,traded,7458.50,7466.00,12:10,opposite alert,7.5,36.0,12.0,0.0
 2026-12-28,12:10,PUTS,traded,7466.00,7475.00,13:30,opposite alert,-9.0,-46.5,2.25,9.75
 2026-12-28,13:30,CALLS,traded,7475.00,7479.75,15:55,15:55,4.75,22.25,10.5,5.5
+2026-12-29,10:10,PUTS,traded,7469.00,7458.25,11:20,opposite alert,10.75,52.25,14.0,0.25
+2026-12-29,11:20,CALLS,traded,7458.25,7458.75,11:30,opposite alert,0.5,1.0,2.5,1.0
+2026-12-29,11:30,PUTS,traded,7458.75,7454.25,15:55,15:55,4.5,21.0,20.75,3.75
