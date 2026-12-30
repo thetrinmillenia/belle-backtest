@@ -198,8 +198,11 @@ def strat_212(day, hm, up):
             found = f"{'GREEN (calls)' if s == 1 else 'RED (puts)'} at the {at(K[i])} candle, {'WITH' if (s == 1) == up else 'AGAINST'} this trade, {rate[(tf, s)]}"
             break
         else:
-            if len(K) > 2 and ty(len(K) - 1) == "1":
-                found = f"the {at(K[-1])} candle is a 1 (indecision), wait for the break: over {B[K[-2]][0]:.2f} or under {B[K[-2]][1]:.2f}"
+            j = len(K) - 1 if t0 + dt.timedelta(minutes=(K[-1] + 1) * tf) <= t1 else len(K) - 2 if K else -1   # the last CLOSED candle
+            if j >= 2 and ty(j) == "1" and ty(j - 1) in ("2u", "2d") and (j == len(K) - 1 or ty(j + 1) == "1"):
+                red = ty(j - 1) == "2u"
+                found = (f"the {at(K[j])} candle closed as a 1 (indecision), " +
+                         (f"under {B[K[j]][1]:.2f} is the RED reversal (puts)" if red else f"over {B[K[j]][0]:.2f} is the GREEN reversal (calls)"))
         say.append(f"{tf}m {found}")
     return "2-1-2 reversal (SPY): " + " | ".join(say)
 
