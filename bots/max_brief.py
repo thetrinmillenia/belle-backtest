@@ -275,32 +275,94 @@ def _toc_read(bars, pdh, pdl, hm):
     return T, C, say, lean
 
 
-def trend_or_chop(day, hm, up):
-    """Dec 30 (Titi): "is real data add to max". edgeful's NQ 2026 study (255 sessions): trend or chop by 10:30 ET, read in order:
-    09:30 open vs yesterday's range, 09:45 first 15m candle size, 10:00 VWAP, 10:30 the 60m IB break and its size. Run on SPY here
-    (1m IEX bars, so VWAP uses IEX volume). Text only, no trade change."""
+_SPY_DAY = {}
+
+
+def _spy_day(day, hm):
+    """SPY 1m bars today up to hm, and yesterday's regular-hours high and low (09:30 to 16:00 ET). Cached per run."""
     import datetime as dt
     from zoneinfo import ZoneInfo
     import requests
+    if (day, hm) in _SPY_DAY:
+        return _SPY_DAY[(day, hm)]
     et = ZoneInfo("America/New_York")
     h = {"APCA-API-KEY-ID": os.environ["ALPACA_KEY_ID"].strip(), "APCA-API-SECRET-KEY": os.environ["ALPACA_SECRET_KEY"].strip()}
+    url = "https://data.alpaca.markets/v2/stocks/SPY/bars"
     t0, t1 = dt.datetime.combine(day, dt.time(9, 30), et), dt.datetime.combine(day, dt.time(int(hm[:2]), int(hm[3:5])), et)
-    d = requests.get("https://data.alpaca.markets/v2/stocks/SPY/bars", headers=h, timeout=5,
-                     params={"timeframe": "1Day", "feed": "iex", "start": (t0 - dt.timedelta(days=10)).isoformat(), "end": t0.isoformat(), "limit": 20}).json().get("bars") or []
-    prev = [x for x in d if x["t"][:10] < str(day)]
+    d = requests.get(url, headers=h, timeout=5, params={"timeframe": "1Day", "feed": "iex", "start": (t0 - dt.timedelta(days=10)).isoformat(),
+                                                         "end": t0.isoformat(), "limit": 20}).json().get("bars") or []
+    prev = [x["t"][:10] for x in d if x["t"][:10] < str(day)]
     if not prev:
-        return "Trend or chop: no prior day"
-    pdh, pdl = prev[-1]["h"], prev[-1]["l"]
-    m1 = requests.get("https://data.alpaca.markets/v2/stocks/SPY/bars", headers=h, timeout=5,
-                      params={"timeframe": "1Min", "feed": "iex", "start": t0.isoformat(), "end": t1.isoformat(), "limit": 1000}).json().get("bars") or []
+        raise ValueError("no prior day")
+    p0 = dt.datetime.combine(dt.date.fromisoformat(prev[-1]), dt.time(9, 30), et)
+    pb = requests.get(url, headers=h, timeout=5, params={"timeframe": "1Min", "feed": "iex", "start": p0.isoformat(),
+                                                          "end": (p0 + dt.timedelta(hours=6, minutes=30)).isoformat(), "limit": 1000}).json().get("bars") or []
+    if not pb:
+        raise ValueError("no prior day bars")
+    pdh, pdl = max(x["h"] for x in pb), min(x["l"] for x in pb)
+    m1 = requests.get(url, headers=h, timeout=5, params={"timeframe": "1Min", "feed": "iex", "start": t0.isoformat(),
+                                                          "end": t1.isoformat(), "limit": 1000}).json().get("bars") or []
     bars = []
     for x in m1:
         t = dt.datetime.fromisoformat(x["t"].replace("Z", "+00:00")).astimezone(et)
         bars.append((t.hour * 60 + t.minute, x["o"], x["h"], x["l"], x["c"], x.get("v", 0)))
+    _SPY_DAY[(day, hm)] = (bars, pdh, pdl)
+    return _SPY_DAY[(day, hm)]
+
+
+def trend_or_chop(day, hm, up):
+    """Dec 30 (Titi): "is real data add to max". edgeful's NQ 2026 study (255 sessions): trend or chop by 10:30 ET, read in order:
+    09:30 open vs yesterday's range, 09:45 first 15m candle size, 10:00 VWAP, 10:30 the 60m IB break and its size. Run on SPY here
+    (1m IEX bars, so VWAP uses IEX volume). Text only, no trade change."""
+    bars, pdh, pdl = _spy_day(day, hm)
     T, C, say, lean = _toc_read(bars, pdh, pdl, hm)
     call = "TREND DAY lean" if T > C else ("CHOP DAY lean" if C > T else "no clear read")
     fit = "" if not lean else (" | WITH this trade" if (lean == 1) == up else " | AGAINST this trade")
     return f"Trend or chop (SPY, edgeful clues): {call} ({T} trend, {C} chop){fit}. " + " / ".join(say)
+
+
+def _three(bars, pdh, pdl, hm, up):
+    """The 3 clues that split Penny's December SPX trades (109 trades, Dec 9 to 28): returns (flags, notes)."""
+    now = int(hm[:2]) * 60 + int(hm[3:5])
+    B = [b for b in bars if 570 <= b[0] < now]
+    if not B:
+        return [], ["no candles yet"]
+    flags, say = [], []
+    op = B[0][1]
+    if (op > pdh and not up) or (op < pdl and up):
+        flags.append("gap")
+        say.append(f"GAP AGAINST: opened {'above yesterday high' if op > pdh else 'below yesterday low'} ({op:.2f}), this trade fights it (Dec: won 1 of 11, avg -74%)")
+    else:
+        say.append("gap ok")
+    pv = vol = 0.0
+    for b in B:
+        pv += (b[2] + b[3] + b[4]) / 3 * b[5]
+        vol += b[5]
+    vw, px = (pv / vol if vol else B[-1][4]), B[-1][4]
+    if (px > vw) != up:
+        flags.append("vwap")
+        say.append(f"VWAP AGAINST: SPY {px:.2f} is {'over' if px > vw else 'under'} VWAP {vw:.2f} (Dec: won 5 of 20, avg -35%)")
+    else:
+        say.append(f"VWAP ok ({'over' if px > vw else 'under'} {vw:.2f})")
+    if now >= 635:
+        ib = [b for b in B if b[0] < 630]
+        hi, lo = max(b[2] for b in ib), min(b[3] for b in ib)
+        aft = [b for b in B if b[0] >= 630]
+        if not any(b[2] > hi for b in aft) and not any(b[3] < lo for b in aft):
+            flags.append("ib")
+            say.append(f"INSIDE THE IB: no break of {lo:.2f} to {hi:.2f} since 10:30 (Dec: won 5 of 20, avg -13%)")
+        else:
+            say.append("IB broken")
+    return flags, say
+
+
+def edge_check(day, hm, up):
+    """Dec 30 (Titi): "something Max checks on the 3 clues we like". From edgeful's clues, the 3 that split our December SPX trades:
+    clear trades won 54% (avg +75%), flagged trades won 21% (avg -37%). Max checks and logs only: no trade change, nothing blocked."""
+    bars, pdh, pdl = _spy_day(day, hm)
+    flags, say = _three(bars, pdh, pdl, hm, up)
+    head = "CLEAR (Dec: 54% won, avg +75%)" if not flags else f"{len(flags)} FLAG{'S' if len(flags) > 1 else ''} (Dec flagged: 21% won, avg -37%)"
+    return f"Edge check (3 clues, SPY): {head}. " + " / ".join(say)
 
 
 def brief(sym, side, entry, day, hm):
@@ -329,6 +391,10 @@ def brief(sym, side, entry, day, hm):
         L.append(trend_or_chop(day, hm, up))
     except Exception as e:
         L.append(f"Trend or chop: not available ({type(e).__name__})")
+    try:   # Dec 30 (Titi): the 3 clues we like (gap, VWAP, inside the IB), Max checks only
+        L.append(edge_check(day, hm, up))
+    except Exception as e:
+        L.append(f"Edge check: not available ({type(e).__name__})")
     try:
         L.append(hour_shift(day, hm, up))
     except Exception as e:
