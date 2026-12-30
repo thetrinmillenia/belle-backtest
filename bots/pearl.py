@@ -2,7 +2,8 @@
 
 Rules (Titi, Dec 30 2026: "almost everything should match penny except for the small things we change"):
   - SPX only. 2 contracts of the same strike, Belle's strike like Penny, ask $0.70 to $2.00 (further out when it costs more).
-  - Sells 1 at TP1 (the first Belle target still ahead at the fill), the other one runs. TP posts on.
+  - Sells 1 at TP1, the other one runs. TP posts on. Morning TP1 to TP5 = fibs of the 09:30 to 10:00 ET swing, then the Belle
+    Levels (PDH, PDL, PWH, PWL, PW 50%). Afternoon = Belle's own targets. Targets already passed at the fill do not count.
   - Morning (10:00 to 11:30 ET): the runner holds until a 5m SPY candle closes past Belle's stop, or 15:59 ET.
     Against the daily trend: everything out at +100% (the parked +50% rule is still Titi's call).
   - Afternoon (13:30 ET on): no entry against a trend day. Chop sells at +100%. 13:30 to 13:59 entries sell at +100%.
@@ -61,16 +62,20 @@ CT = os.environ.get("CT", "").strip() == "1"   # the relay's own check, same as 
 
 
 def targets():
-    """Belle's targets from the relay, "spy/spx,spy/spx" in order: [(1, spy, spx), (2, spy, spx)]. A bad one is left out."""
+    """Belle's targets from the relay, "spy/spx,spy/spx" in order: [("TP1", spy, spx), ("TP2", spy, spx)]. A bad one is left out."""
     out = []
     for i, x in enumerate(os.environ.get("TARGETS", "").split(","), 1):
         try:
             a, b = (float(v) for v in x.split("/"))
             if a > 0 and b > 0:
-                out.append((i, a, b))
+                out.append((f"TP{i}", a, b))
         except ValueError:
             pass
     return out
+
+
+FIBS = (1.0, 1.272, 1.618, 2.0, 2.618)   # TP1 to TP5 (Titi, Dec 30), measured on the 09:30 to 10:00 ET swing
+FIB_LOCK = dt.time(10, 0)                 # the swing is final here, a new high or low later never moves it
 
 
 def say(text):
@@ -176,6 +181,49 @@ def spy_bars(tf, days):
         tok = j.get("next_page_token")
         if not tok:
             return out
+
+
+def yahoo_spx(interval, rng):
+    """SPX candles from Yahoo, oldest first: (time ET, high, low, close)."""
+    j = requests.get("https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC", params={"interval": interval, "range": rng},
+                     headers={"User-Agent": "Mozilla/5.0"}, timeout=15).json()["chart"]["result"][0]
+    q = j["indicators"]["quote"][0]
+    return [(dt.datetime.fromtimestamp(t, ET), h, lw, c) for t, h, lw, c in zip(j["timestamp"], q["high"], q["low"], q["close"]) if h and lw and c]
+
+
+def fib_plan(m5, daily, today, d):
+    """Morning targets in SPX points (Titi, Dec 30): the fibs of the 09:30 to 10:00 ET swing, then the Belle Levels past TP5
+    (yesterday's and last week's high, low and 50%). d = 1 calls, -1 puts. [] when the first 30 minutes are not complete."""
+    am = [b for b in m5 if b[0].date() == today and dt.time(9, 30) <= b[0].time() < FIB_LOCK]
+    if len(am) < 6:
+        return []
+    hi, lo = max(b[1] for b in am), min(b[2] for b in am)
+    start = lo if d == 1 else hi
+    out = [(f"TP{i}", start + d * (hi - lo) * f) for i, f in enumerate(FIBS, 1)]
+    past = [b for b in daily if b[0].date() < today]
+    monday = today - dt.timedelta(days=today.weekday())
+    week = [b for b in past if monday - dt.timedelta(days=7) <= b[0].date() < monday]
+    lv = []
+    if past:
+        lv += [("PDH", past[-1][1]), ("PDL", past[-1][2])]
+    if week:
+        h, lw = max(b[1] for b in week), min(b[2] for b in week)
+        lv += [("PWH", h), ("PWL", lw), ("PW 50%", (h + lw) / 2)]
+    return out + sorted((x for x in lv if (x[1] - out[-1][1]) * d > 0), key=lambda x: x[1] * d)
+
+
+def morning_targets():
+    """[(name, SPY, SPX)]. SPY from the SPX / SPY ratio of the same 5m candles today. Belle's own two targets when it can't be read."""
+    try:
+        m5 = yahoo_spx("5m", "1d")
+        plan = fib_plan(m5, yahoo_spx("1d", "1mo"), n0.date(), D)
+        spx = {b[0]: b[3] for b in m5}
+        both = [spx[r[0]] / r[3] for r in rth5(1) if r[0] in spx]
+        if plan and both and 9.5 < both[-1] < 10.5:
+            return [(n, round(v / both[-1], 2), round(v, 2)) for n, v in plan]
+    except Exception as e:
+        print("morning targets failed", type(e).__name__)
+    return targets()
 
 
 def rth5(days):
@@ -411,7 +459,7 @@ def chart_stop():
 
 # ---------- manage (Titi, Dec 30): sell 1 at TP1, the other one runs ----------
 s0 = spy_last() or spy
-TPS = [t for t in targets() if (t[1] - s0) * D > 0]   # only targets still ahead at the fill
+TPS = [t for t in (targets() if LATE else morning_targets()) if (t[1] - s0) * D > 0]   # only targets still ahead at the fill
 NAME = f"SPXW {c['k']}{CP}"
 print("targets ahead:", TPS, "| all out at +100%:", TAKE100, "| Belle's stop:", SPY_STOP)
 peak, reason, banked, chart_t = entry, None, [], 0.0
@@ -435,7 +483,7 @@ while reason is None:
         break
     if TPS and s_now and (s_now - TPS[0][1]) * D >= 0 and not (left > 1 and px and px < entry):   # the first contract is never sold at a loss on a target
         tp = TPS.pop(0)
-        nxt = f"TP{TPS[0][0]} {TPS[0][2]:.2f}" if TPS else ""
+        nxt = f"{TPS[0][0]} {TPS[0][2]:.2f}" if TPS else ""
         if left > 1:
             got = sell(1)
             if got is None:
@@ -443,10 +491,10 @@ while reason is None:
                 break
             banked.append(got)
             left -= 1
-            post(f"{NAME} \u00b7 TP{tp[0]} HIT {tp[2]:.2f}\n\nSold 1 of {bought} @ ${got:.2f} ({got / entry * 100 - 100:+.0f}%)"
+            post(f"{NAME} \u00b7 {tp[0]} HIT {tp[2]:.2f}\n\nSold 1 of {bought} @ ${got:.2f} ({got / entry * 100 - 100:+.0f}%)"
                  + (f"\n\nRunner holds for {nxt}" if nxt else ""))
         else:
-            post(f"{NAME} \u00b7 TP{tp[0]} HIT {tp[2]:.2f}\n\nRunner {(px or entry) / entry * 100 - 100:+.0f}%" + (f" \u00b7 next {nxt}" if nxt else ""))
+            post(f"{NAME} \u00b7 {tp[0]} HIT {tp[2]:.2f}\n\nRunner {(px or entry) / entry * 100 - 100:+.0f}%" + (f" \u00b7 next {nxt}" if nxt else ""))
         continue
     if not LATE:
         if px and px <= entry * SAFETY:
