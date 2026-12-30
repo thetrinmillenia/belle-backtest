@@ -6,7 +6,7 @@
   ELLA EOD  14:30 ET (Dec 16, Titi: "bots should start at 14:30", was 14:00): enters at the 14:30 open.
   EDEN EOD  15:00 ET: same rule one hour later, the 14:30 30m candle against the day's open, entry at the 15:00 open.
   ESME EOD  15:30 ET (Dec 29, Titi; was 15:50): Belle's 2 PM trap / break read, else the 2 PM candle's color. Old 15:50 algo below.
-  ELLA / EDEN (Dec 29, Titi): follow the 2 PM candle (green = calls, red = puts), not Belle's last alert.
+  ELLA 14:40 ET (after the 14:35 candle closes) and EDEN 15:00 (Dec 29, Titi): follow the 2 PM candle (green = calls, red = puts), not Belle's last alert.
   (old) ESME 15:50 ET: the 15:50 algo. Direction = NQ's first 5m candle of the day (QQQ 09:30 bar, green = calls).
             Entry at the 15:45 candle close (15:49:30 ET), held to the close (Penny's late rule: -50% stop, out 15:59).
 
@@ -335,7 +335,7 @@ def run(B, nm):
             why = f"Price in the {pdtxt}: {'calls' if d == 1 else 'puts'} at the {hm(m_entry)} open"
         trade(bot, d, why, sig, [b for b in B if b["m"] < m_entry], m_entry)
 
-    hour_rule("ella", 840, 870, "14:00")   # Dec 16 (Titi): EOD starts at 14:30 (was the 14:00 open)
+    hour_rule("ella", 840, 880, "14:00")   # Dec 29 (Titi): entry after the 14:35 candle closes (14:40 ET). Dec 16: was 14:30
     hour_rule("eden", 870, 900, "14:30")
     # Dec 29 (Titi): Esme at 15:30 ET (was 15:50). Belle's 2 PM trap / break read from 15:00 to 15:30:
     # 2 PM high taken and closed back under = puts, close under the 2 PM low = puts, 2 PM low taken and closed back over = calls,
@@ -345,16 +345,26 @@ def run(B, nm):
         pre = [b for b in B if b["m"] < 930]
         d0, o2, h2, l2, c2 = two_pm(pre, 900)
         d, why = 0, ""
-        if h2 is not None:
+        # Belle's own 2 PM TRAP / BREAK message (SPX), saved by the relay as eodread-...-T / -B (both are puts sides)
+        try:
+            wl = requests.get(f"{TRADE}/v2/watchlists", headers=H, timeout=10).json()
+            hits = sorted(w["name"] for w in wl if str(w.get("name", "")).startswith(f"eodread-{day}-")
+                          and w["name"].split("-")[-1] in ("T", "B") and w["name"].split("-")[4] < "1530")
+            if hits:
+                p_ = hits[0].split("-")
+                d = 1 if p_[5] == "C" else -1
+                why = f"Belle's {'2 PM high TRAP' if p_[6] == 'T' else '2 PM low BREAK'} at {p_[4][:2]}:{p_[4][2:]} ET: {'calls' if d == 1 else 'puts'} at 15:30"
+        except Exception as e:
+            print("eod read lookup failed", e)
+        # no message saved: the same two signals on SPY, the first one wins
+        if not d and h2 is not None:
             for b in [b for b in pre if 900 <= b["m"] < 930]:
                 if b["h"] > h2 and b["c"] < h2:
                     d, why = -1, f"2 PM high trap at {hm(b['m'] + 5)} (took {h2:.2f}, closed back under): puts at 15:30"
-                elif b["c"] < l2:
+                    break
+                if b["c"] < l2:
                     d, why = -1, f"2 PM low break at {hm(b['m'] + 5)} (closed under {l2:.2f}): puts at 15:30"
-                elif b["l"] < l2 and b["c"] > l2:
-                    d, why = 1, f"2 PM low trap at {hm(b['m'] + 5)} (took {l2:.2f}, closed back over): calls at 15:30"
-                elif b["c"] > h2:
-                    d, why = 1, f"2 PM high break at {hm(b['m'] + 5)} (closed over {h2:.2f}): calls at 15:30"
+                    break
         if not d:
             d = d0 or premium_discount(pre, swing=False)[0]
             why = f"No 2 PM trap or break: 2 PM candle {'green' if d == 1 else 'red'}, {'calls' if d == 1 else 'puts'} at 15:30"
@@ -407,7 +417,7 @@ if REPLAY:
     for nm in range(815, 960, 5):
         Bn = [b for b in allb if b["m"] + 5 <= nm]
         run_evie(Bn)
-        if nm in (870, 900, 930):
+        if nm in (880, 900, 930):
             run(Bn, nm)
     print("replay done")
     sys.exit(0)
@@ -423,7 +433,7 @@ while True:
             run_evie([b for b in spy_bars(day) if b["m"] + 5 <= nm])
         except Exception as e:
             print("evie scan failed", e)
-    if not (sec >= 870 * 60 and "ella" not in done) and not (sec >= 900 * 60 and "eden" not in done) \
+    if not (sec >= 880 * 60 and "ella" not in done) and not (sec >= 900 * 60 and "eden" not in done) \
             and not (sec >= 930 * 60 and "esme" not in done):
         time.sleep(5)
         continue
