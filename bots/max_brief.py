@@ -207,6 +207,102 @@ def strat_212(day, hm, up):
     return "2-1-2 reversal (SPY): " + " | ".join(say)
 
 
+def _toc_read(bars, pdh, pdl, hm):
+    """The 5 clues from bars of the day: list of (minute_of_day_et, o, h, l, c, v). Returns (trend, chop, notes, lean): lean 1 calls, -1 puts, 0 none."""
+    now = int(hm[:2]) * 60 + int(hm[3:5])
+    B = [b for b in bars if 570 <= b[0] < now]
+    if not B:
+        return 0, 0, ["no candles yet"], 0
+    T = C = 0
+    say, lean = [], 0
+    op = B[0][1]
+    if op > pdh or op < pdl:   # clue 1, 09:30
+        T += 1
+        say.append(f"09:30 opened {'above yesterday high' if op > pdh else 'below yesterday low'}: TREND (other side held 105 of 118)")
+    else:
+        C += 1
+        say.append("09:30 opened inside yesterday's range: CHOP lean (one side only 101 of 137)")
+    f15 = [b for b in B if b[0] < 585]
+    if now >= 585 and f15:   # clue 2, 09:45
+        o, c = f15[0][1], f15[-1][4]
+        size = abs(c - o) / o * 100
+        lean = 1 if c > o else -1
+        if size >= 0.2:
+            T += 1
+            say.append(f"09:45 first 15m candle {size:.2f}% {'green' if c > o else 'red'}: TREND (closed its way 107 of 137)")
+        else:
+            C += 1
+            say.append(f"09:45 first 15m candle {size:.2f}%: CHOP (under 0.2%, direction flips, both IB sides 26 of 118)")
+    if now >= 600:   # clue 3, 10:00 VWAP (IEX volume)
+        pv = vol = 0.0
+        vw10, side10, back = None, None, False
+        for b in B:
+            pv += (b[2] + b[3] + b[4]) / 3 * b[5]
+            vol += b[5]
+            vw = pv / vol if vol else b[4]
+            if b[0] < 600:   # the last candle before 10:00 sets the 10:00 side
+                vw10, side10 = vw, b[4] > vw
+            elif b[3] <= vw <= b[2]:
+                back = True
+        if vw10 is not None:
+            if back:
+                C += 1
+                say.append("10:00 VWAP: came back to VWAP after 10:00 (the normal day, 94 to 97%)")
+            else:
+                T += 1
+                say.append(f"10:00 {'above' if side10 else 'below'} VWAP and has NOT come back: TREND footprint (all 12 that never came back were one-sided)")
+    if now >= 630:   # clues 4 and 5, the 60m IB
+        ib = [b for b in B if b[0] < 630]
+        hi, lo = max(b[2] for b in ib), min(b[3] for b in ib)
+        after = [b for b in B if b[0] >= 630]
+        up_b, dn_b = any(b[2] > hi for b in after), any(b[3] < lo for b in after)
+        if up_b and dn_b:
+            C += 1
+            say.append("60m IB: BOTH sides broke = CHOP day (34 of 238)")
+        elif up_b or dn_b:
+            T += 1
+            lean = 1 if up_b else -1
+            say.append(f"60m IB: broke the {'high' if up_b else 'low'} only, the {'low' if up_b else 'high'} held so far: TREND (85.7%)")
+        else:
+            say.append(f"60m IB {lo:.2f} to {hi:.2f}: no break yet")
+        size = (hi - lo) / ((hi + lo) / 2) * 100
+        if size >= 0.6:
+            T += 1
+            say.append(f"IB size {size:.2f}%: TREND (0.6%+, both sides broke only 20 of 205)")
+        else:
+            C += 1
+            say.append(f"IB size {size:.2f}%: CHOP lean (under 0.6%, both sides broke 14 of 50)")
+    return T, C, say, lean
+
+
+def trend_or_chop(day, hm, up):
+    """Dec 30 (Titi): "is real data add to max". edgeful's NQ 2026 study (255 sessions): trend or chop by 10:30 ET, read in order:
+    09:30 open vs yesterday's range, 09:45 first 15m candle size, 10:00 VWAP, 10:30 the 60m IB break and its size. Run on SPY here
+    (1m IEX bars, so VWAP uses IEX volume). Text only, no trade change."""
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    import requests
+    et = ZoneInfo("America/New_York")
+    h = {"APCA-API-KEY-ID": os.environ["ALPACA_KEY_ID"].strip(), "APCA-API-SECRET-KEY": os.environ["ALPACA_SECRET_KEY"].strip()}
+    t0, t1 = dt.datetime.combine(day, dt.time(9, 30), et), dt.datetime.combine(day, dt.time(int(hm[:2]), int(hm[3:5])), et)
+    d = requests.get("https://data.alpaca.markets/v2/stocks/SPY/bars", headers=h, timeout=5,
+                     params={"timeframe": "1Day", "feed": "iex", "start": (t0 - dt.timedelta(days=10)).isoformat(), "end": t0.isoformat(), "limit": 20}).json().get("bars") or []
+    prev = [x for x in d if x["t"][:10] < str(day)]
+    if not prev:
+        return "Trend or chop: no prior day"
+    pdh, pdl = prev[-1]["h"], prev[-1]["l"]
+    m1 = requests.get("https://data.alpaca.markets/v2/stocks/SPY/bars", headers=h, timeout=5,
+                      params={"timeframe": "1Min", "feed": "iex", "start": t0.isoformat(), "end": t1.isoformat(), "limit": 1000}).json().get("bars") or []
+    bars = []
+    for x in m1:
+        t = dt.datetime.fromisoformat(x["t"].replace("Z", "+00:00")).astimezone(et)
+        bars.append((t.hour * 60 + t.minute, x["o"], x["h"], x["l"], x["c"], x.get("v", 0)))
+    T, C, say, lean = _toc_read(bars, pdh, pdl, hm)
+    call = "TREND DAY lean" if T > C else ("CHOP DAY lean" if C > T else "no clear read")
+    fit = "" if not lean else (" | WITH this trade" if (lean == 1) == up else " | AGAINST this trade")
+    return f"Trend or chop (SPY, edgeful clues): {call} ({T} trend, {C} chop){fit}. " + " / ".join(say)
+
+
 def brief(sym, side, entry, day, hm):
     root = "SPX" if sym.startswith("SPXW") else "SPY"
     k, up, w = int(sym[-8:]) / 1000, sym[-9] == "C", slot(hm)
@@ -229,6 +325,10 @@ def brief(sym, side, entry, day, hm):
             L.append(eod_read(day, hm, up))
         except Exception as e:
             L.append(f"Belle EOD: not available ({type(e).__name__})")
+    try:   # Dec 30 (Titi): edgeful trend or chop by 10:30 ET, on every trade (log only)
+        L.append(trend_or_chop(day, hm, up))
+    except Exception as e:
+        L.append(f"Trend or chop: not available ({type(e).__name__})")
     try:
         L.append(hour_shift(day, hm, up))
     except Exception as e:
