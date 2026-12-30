@@ -1,4 +1,9 @@
 Date,Who,Ticker,Bias,Setup,Tags,P/L,Lesson,Note
+2026-12-30,Penny,SPX,Bullish,,Window 1,-175.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPX 7410C x1, first entry 10:17 ET, 2.35 to 0.60 (-74%)."
+2026-12-30,Penny,SPY,Bullish,,Window 1,-60.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPY 737C x3, first entry 10:23 ET, 0.44 to 0.24 (-45%)."
+2026-12-30,Penny,SPX,Bearish,,Window 1,-135.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPX 7310P x3, first entry 10:45 ET, 1.37 to 0.92 (-33%)."
+2026-12-30,Penny,SPX,Bearish,,Window 2,-135.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPX 7285P x1, first entry 14:40 ET, 2.00 to 0.65 (-68%)."
+2026-12-30,Penny,SPX,Bearish,,Window 2,-20.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPX 7295P x1, first entry 14:50 ET, 1.65 to 1.45 (-12%)."
 2026-12-29,Penny,SPX,Bearish,,Window 1,-25.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPX 7375P x2, first entry 10:25 ET, 1.65 to 1.52 (-8%)."
 2026-12-29,Penny,SPY,Bullish,,Window 1,-30.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPY 737C x3, first entry 11:20 ET, 0.51 to 0.41 (-20%)."
 2026-12-29,Penny,SPX,Bullish,,Window 1,-110.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPX 7415C x1, first entry 11:20 ET, 1.65 to 0.55 (-67%)."
