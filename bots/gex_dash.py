@@ -258,16 +258,16 @@ if __name__ == "__main__":
                 w.writerow(lv)
         post(txt)
         sys.exit(0)
-    if len(sys.argv) > 1 and sys.argv[1] == "--post":   # daily: log, wait for 09:30 ET, post SPY
+    if len(sys.argv) > 1 and sys.argv[1] == "--post":   # daily before the open: log the levels only. The 09:30 ET post is off (Titi, Dec 29), the 10:00 ET read (--live) posts
         day = dt.datetime.now(ET).date()
         if dt.datetime.now(ET).time() < dt.time(8, 20):
             print("too early, the next start takes it")
             sys.exit(0)
         if os.path.exists(LOG) and any(x.startswith(f"{day},SPY,") for x in open(LOG)):
-            print("already logged and posted today")
+            print("already logged today")
             sys.exit(0)
         if not sessions(day, 1)[1]:   # Dec 28 (Titi): no read on market holidays
-            print("market closed today, not posted")
+            print("market closed today, not logged")
             sys.exit(0)
         lv = levels("SPY", day)
         print(lv)
@@ -277,22 +277,7 @@ if __name__ == "__main__":
             if new:
                 w.writeheader()
             w.writerow(lv)
-        try:
-            from penny_common import spx_ratio
-            ratio = spx_ratio(day)
-        except Exception:
-            ratio = 10.03
-        txt = post_text(lv, ratio)
-        print(txt)
-        if lv["contracts"] == 0:
-            print("no option data, not posted")
-            sys.exit(0)
-        while dt.datetime.now(ET).time() < dt.time(9, 30):
-            time.sleep(5)
-        if dt.datetime.now(ET).time() <= dt.time(10, 30):
-            post(txt)
-        else:
-            print("after 10:30 ET, not posted")
+        print("levels logged, no 09:30 ET post (Titi, Dec 29: keep only the 10:00 ET read)")
         sys.exit(0)
 
     day = dt.date.fromisoformat(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1] else dt.datetime.now(ET).date()
