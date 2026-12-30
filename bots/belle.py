@@ -40,14 +40,62 @@ def both(t):
     return f"{f12(t.astimezone(ET))} ET ({f12(t.astimezone(CT))} CT)"
 
 
-def bars(sym, interval="5m", period="5d"):
+def _yf(sym, interval, period, how):
     import yfinance as yf
-    df = yf.download(sym, period=period, interval=interval, prepost=True, progress=False, auto_adjust=False)
+    if how == "download":
+        df = yf.download(sym, period=period, interval=interval, prepost=True, progress=False, auto_adjust=False)
+    else:
+        df = yf.Ticker(sym).history(period=period, interval=interval, prepost=True, auto_adjust=False)
     if isinstance(df.columns, pd.MultiIndex):
         df.columns = df.columns.get_level_values(0)
     df = df.rename(columns=str.lower)[["open", "high", "low", "close"]].dropna()
     df.index = pd.to_datetime(df.index, utc=True).tz_convert(ET)
     return df
+
+
+def bars(sym, interval="5m", period="5d"):
+    """Dec 30 (Titi): Yahoo sent nothing for ES and NQ once. Try a second Yahoo method, then a wider pull, before giving up."""
+    import time
+    tries = [(period, "download"), (period, "history")] + ([("5d", "history")] if period == "1d" else [])
+    for i, (per, how) in enumerate(tries):
+        try:
+            df = _yf(sym, interval, per, how)
+            if len(df):
+                return df
+        except Exception as e:
+            print("yahoo", sym, per, how, "failed", e)
+        time.sleep(3)
+    return _yf(sym, interval, period, "download")
+
+
+def alpaca_spx_1m(day):
+    """Dec 30 (Titi): backup when Yahoo is down. SPY 1m bars from Alpaca, times 10, as the SPX stand-in."""
+    k, sec = os.environ.get("ALPACA_KEY_ID", "").strip(), os.environ.get("ALPACA_SECRET_KEY", "").strip()
+    if not k or not sec:
+        return pd.DataFrame()
+    r = requests.get("https://data.alpaca.markets/v2/stocks/SPY/bars",
+                     params={"timeframe": "1Min", "feed": "iex", "limit": 10000,
+                             "start": f"{day}T13:00:00Z", "end": f"{day + dt.timedelta(days=1)}T01:00:00Z"},
+                     headers={"APCA-API-KEY-ID": k, "APCA-API-SECRET-KEY": sec}, timeout=20).json()
+    b = r.get("bars") or []
+    if not b:
+        return pd.DataFrame()
+    df = pd.DataFrame(b).rename(columns={"o": "open", "h": "high", "l": "low", "c": "close"})
+    df.index = pd.to_datetime(df["t"], utc=True).dt.tz_convert(ET)
+    return df[["open", "high", "low", "close"]] * 10
+
+
+def market_open(day):
+    """True when Alpaca's calendar lists the day as a trading day. Unknown (no keys or error) counts as open."""
+    k, sec = os.environ.get("ALPACA_KEY_ID", "").strip(), os.environ.get("ALPACA_SECRET_KEY", "").strip()
+    if not k or not sec:
+        return day.weekday() < 5
+    try:
+        c = requests.get("https://paper-api.alpaca.markets/v2/calendar", params={"start": str(day), "end": str(day)},
+                         headers={"APCA-API-KEY-ID": k, "APCA-API-SECRET-KEY": sec}, timeout=15).json()
+        return bool(c) and c[0].get("date") == str(day)
+    except Exception:
+        return day.weekday() < 5
 
 
 def rth(df, day):
@@ -656,14 +704,27 @@ def afternoon(now):
 def eod(now):
     parts = [f"**BELLE END OF DAY RECAP** {now.strftime('%A %b %d')}"]
     d = now.date()
+    is_open = market_open(d)
+    spx_backup_used = False
     for name, sym in SYMS.items():
         try:
             df = bars(sym, "1m", "1d")
             r = rth(df, d)
             if len(r) == 0:
-                parts.append(f"**{name}**: no session today"); continue
-            os.makedirs(ARCHIVE, exist_ok=True)
-            df[df.index.date == d].to_csv(f"{ARCHIVE}/{name}_{d}_1m.csv")
+                if not is_open:
+                    parts.append(f"**{name}**: no session today"); continue
+                # Dec 30 (Titi): an empty answer on a trading day is a Yahoo failure, not a closed market
+                if spx_backup_used:
+                    parts.append(f"**{name}**: price data did not load (Yahoo)."); continue
+                df = alpaca_spx_1m(d)
+                r = rth(df, d) if len(df) else df
+                if len(r) == 0:
+                    parts.append(f"**{name}**: price data did not load (Yahoo)."); continue
+                parts.append(f"**{name}**: price data did not load (Yahoo). Using SPY x10 for SPX below.")
+                spx_backup_used, name = True, "SPX"
+            if name in SYMS:   # the SPY x10 backup is not saved as an ES, NQ or SPX file
+                os.makedirs(ARCHIVE, exist_ok=True)
+                df[df.index.date == d].to_csv(f"{ARCHIVE}/{name}_{d}_1m.csv")
             o, h, l, c = candle(r)
             w1, w2 = between(df, d, dt.time(13, 30), dt.time(14, 40)), between(df, d, dt.time(15, 30), dt.time(15, 56))
             r23, ph, pre = between(df, d, dt.time(14, 0), dt.time(15, 0)), between(df, d, dt.time(15, 0), dt.time(16, 0)), between(df, d, dt.time(9, 30), dt.time(15, 0))
@@ -684,7 +745,8 @@ def eod(now):
                                      w2_down=w2.open.iloc[0] - w2.low.min() if len(w2) else np.nan,
                                      ph_break=",".join(brk))])
             log = f"{ARCHIVE}/../daily_log.csv"
-            row.to_csv(log, mode="a", header=not os.path.exists(log), index=False)
+            if name in SYMS:
+                row.to_csv(log, mode="a", header=not os.path.exists(log), index=False)
         except Exception as e:
             parts.append(f"**{name}**: data not available ({type(e).__name__})")
     # free SPX 1m archive from Yahoo (^GSPC), next to the ES and NQ files (Titi, Oct 14)
