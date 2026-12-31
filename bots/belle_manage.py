@@ -550,6 +550,9 @@ _FM, _NM = first_eod_min(), MIN_IN
 if _FM is not None and _NM >= 810 and abs(_NM - _FM) <= 3:   # Dec 11 (Titi): "a 30m hold at the first alert EOD" (Dec 11 13:30 puts were stopped at 15 min, then ran +270%)
     HOLD_SECS = max(HOLD_SECS, min(1800, (955 - _NM) * 60))
     print(f"first EOD alert: held {HOLD_SECS // 60} min")
+if " ELLA EOD" in LABEL.upper():   # Dec 31 (Titi): "14:40 should have at least a 30 m hold"
+    HOLD_SECS = max(HOLD_SECS, 1800)
+    print(f"Ella: held {HOLD_SECS // 60} min")
 WIN1 = MIN_IN <= 750
 # Nov 10 (Titi): EOD entries from 15:30 ET (the 15:30 and 15:50 entries). -50% stop, no +100% cap, no trims or trails,
 # take +500%, otherwise out at 15:59 ET. Nov 9 7555P: 15:30 entry 0.67, dipped -40%, peaked +646% at 15:59.
