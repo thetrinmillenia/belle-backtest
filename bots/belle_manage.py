@@ -796,6 +796,53 @@ LOTTO_1000 = SYM.startswith("SPXW") and " ESME EOD" in LABEL   # Dec 17 (Titi): 
 TAKE = Take(entry, 9999 if LOTTO_1000 else LAST10, SYM.startswith("SPXW") and (AM or LATE) and not MAX_1330 and not LOTTO_1000)   # Esme: only the 1,000%+ sale, or 15:59
 
 
+# Dec 30 (Titi): "IRL instead but we need to hold the first two trade of the day for at least two hours". SPX mornings, paper only.
+# The fast drop (and the ADR level) sells only once a closed 5m SPY candle is through the IRL (the newest 5m swing low for calls, high
+# for puts). The first two SPX buys of the day, calls or puts, sell nothing for two hours except the +1,000% rule, then the same IRL exit.
+IRL_EXIT = SPX15 and AM
+HOLD2, HOLD2_S, HOLD2_CHART_STOP = False, 7200, False   # HOLD2_CHART_STOP = True: a 5m close past Belle's stop can sell in the two hours
+
+
+def first_two(orders, sym, filled):
+    """True when fewer than two filled SPXW buys came before this one today. filled = this fill's time (epoch seconds)."""
+    ts = sorted(dt.datetime.fromisoformat(x["filled_at"][:19] + "+00:00").timestamp() for x in orders
+                if x.get("side") == "buy" and str(x.get("symbol", "")).startswith("SPXW") and x.get("filled_at") and float(x.get("filled_qty") or 0) > 0)
+    return sum(t < filled - 1 for t in ts) < 2
+
+
+def irl_through(bars, direction):
+    """True when the last closed 5m candle closed through the newest IRL. bars = closed 5m candles of the day."""
+    for i in range(len(bars) - 2, 0, -1):
+        a, b, c = bars[i - 1], bars[i], bars[i + 1]
+        if direction == 1 and b["l"] < a["l"] and b["l"] <= c["l"]:
+            return bars[-1]["c"] < b["l"]
+        if direction == -1 and b["h"] > a["h"] and b["h"] >= c["h"]:
+            return bars[-1]["c"] > b["h"]
+    return False
+
+
+def irl_now():
+    """irl_through on today's candles, each closed 45+ seconds ago. A failed check does not sell."""
+    try:
+        t = dt.datetime.now(ET)
+        b = _spy5(dt.datetime.combine(t.date(), dt.time(9, 30), ET), t)
+        return irl_through([x for x in b if x["T"] + dt.timedelta(minutes=5, seconds=45) <= t], DIR)
+    except Exception as e:
+        print("IRL check failed", type(e).__name__)
+        return False
+
+
+if IRL_EXIT:
+    try:
+        _d1 = dt.datetime.combine(now().date(), dt.time(9, 25), ET).astimezone(dt.timezone.utc).isoformat()
+        _bo = requests.get(f"{TRADE}/v2/orders", headers=H, timeout=15, params={"status": "all", "after": _d1, "direction": "asc", "limit": 500}).json()
+        HOLD2 = isinstance(_bo, list) and first_two(_bo, SYM, T_FILL)
+    except Exception as e:
+        print("first two check failed", type(e).__name__)
+    print("IRL EXIT: a fast drop sells only after a 5m close through the IRL" + (". One of the first two SPX trades: nothing sells for two hours, except +1,000%" if HOLD2 else ""))
+IRL_SAID = -1
+
+
 TURN_ON = SYM.startswith("SPXW") and 840 <= MIN_IN < 945   # SPX bought 14:00 to 15:44 ET. Not the last entry of the day (Titi, Dec 17): no stop on that one
 TURN_SEEN = -1
 
@@ -1057,6 +1104,13 @@ while True:
             said.update(f"p{_k}" for _k in PROGRESS_MS if _k <= max(_ph))
             trade_post(SYM, progress_text(SYM, SIDE, bid, (bid / entry - 1) * 100))
     _tk = TAKE.step(n.hour * 60 + n.minute, bid, time.time() - T_FILL < 300) if bid else ""   # Dec 17 (Titi): the 100% pullback rule, see Take
+    if _tk and IRL_EXIT and _tk != "+1,000% taken":   # Dec 30 (Titi): the IRL has to break first, and the first two trades are held two hours
+        _in2 = HOLD2 and time.time() - T_FILL < HOLD2_S
+        if _in2 or not irl_now():
+            if n.minute != IRL_SAID:
+                IRL_SAID = n.minute
+                print(f"MAX holds: {_tk} at {bid}, best {TAKE.best}, " + ("inside the two hours" if _in2 else "the IRL has not broken"))
+            _tk = ""
     if _tk:
         try:
             _b2 = opt_bid()   # one bad quote never sells: ask again
@@ -1082,7 +1136,7 @@ while True:
         c5, t5 = close5()
         if c5 is not None and t5 != AM_LAST5 and not _h15:
             AM_LAST5 = t5
-            if (c5 - SPY_STOP) * DIR <= 0 and not SPX15:   # Dec 16 (Titi): SPX has no loss stop, see below
+            if (c5 - SPY_STOP) * DIR <= 0 and (not SPX15 or (HOLD2_CHART_STOP and HOLD2 and time.time() - T_FILL < HOLD2_S)):   # Dec 16 (Titi): SPX has no loss stop, see below
                 print(f"5m close {c5} past Belle's stop {SPY_STOP} ({t5})")
                 reason = "chart stop (5m close)"
                 break
@@ -1117,7 +1171,7 @@ while True:
                         _t = trim_text(SYM, QTY - left, QTY, px, left)
                         draft(_t)
                         trade_post(SYM, _t)
-        elif AM_WITH:
+        elif AM_WITH or HOLD2:   # Dec 30: one of the first two SPX trades against the trend is held too, no +50% sale or +20% lock
             # Dec 15 night (Titi): 0DTE, hold to the close until the chart stop breaks.
             # Dec 17 (Titi): the "+100% stalls for 10 minutes" sale is off for SPX ("i think this is messing it up"); Take protects the gains.
             if not SPX15 and entry * 2.0 <= AM_BEST < entry * 3.0 and time.time() - AM_BEST_T >= 600:
