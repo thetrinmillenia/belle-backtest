@@ -1,4 +1,8 @@
 Date,Who,Ticker,Bias,Setup,Tags,P/L,Lesson,Note
+2026-12-31,Penny,SPX,Bullish,,Window 1,-75.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPX 7335C x1, first entry 10:30 ET, 2.00 to 1.25 (-38%)."
+2026-12-31,Penny,SPY,Bullish,,Window 1,-36.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPY 729C x3, first entry 10:30 ET, 0.38 to 0.26 (-32%)."
+2026-12-31,Penny,SPX,Bearish,,Window 2,-90.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPX 7215P x1, first entry 14:40 ET, 1.85 to 0.95 (-49%)."
+2026-12-31,Penny,SPX,Bullish,,Window 3 EOD,-35.0,EOD loss: puts are favored EOD. Check the EOD STALL CHECK and the PDC side before calls.,"Alpaca fill. SPX 7280C x1, first entry 15:00 ET, 1.80 to 1.45 (-19%)."
 2026-12-30,Penny,SPX,Bullish,,Window 1,-175.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPX 7410C x1, first entry 10:17 ET, 2.35 to 0.60 (-74%)."
 2026-12-30,Penny,SPY,Bullish,,Window 1,-60.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPY 737C x3, first entry 10:23 ET, 0.44 to 0.24 (-45%)."
 2026-12-30,Penny,SPX,Bearish,,Window 1,-135.0,Note what the higher timeframe said before entry.,"Alpaca fill. SPX 7310P x3, first entry 10:45 ET, 1.37 to 0.92 (-33%)."

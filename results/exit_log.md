@@ -2,33 +2,29 @@
 
 Log only. No order and no exit uses it. 1 contract each.
 
-## SPX morning trades since 2026-12-16: 47 with-trend first entries
+## SPX morning trades since 2026-12-16: 52 with-trend first entries
 
 | Exit | Won | Total $ | Without its best day |
 |---|---|---|---|
-| What Max really did | 22 | +1,338 | +188 |
-| Max's old rule | 22 | +1,656 | -4 |
-| IRL + first two held 2h | 20 | +9,962 | +32 |
-| Same, Belle's stop can sell | 20 | +10,373 | +343 |
-| Fast drop needs an IRL break | 20 | +9,782 | -148 |
-| No fast drop on red news, VIX under 17 | 20 | +8,061 | -4 |
-| 4H time left | 21 | +6,779 | +1,399 |
-| 50 EMA respected | 13 | +6,362 | +1,932 |
-| No early sale | 11 | +9,166 | +1,101 |
+| What Max really did | 26 | +1,533 | +383 |
+| Max's old rule | 25 | +1,658 | -2 |
+| IRL + first two held 2h | 21 | +9,654 | -276 |
+| Same, Belle's stop can sell | 21 | +10,142 | +112 |
+| Fast drop needs an IRL break | 21 | +9,474 | -456 |
+| No fast drop on red news, VIX under 17 | 23 | +8,063 | -2 |
+| 4H time left | 25 | +7,039 | +1,659 |
+| 50 EMA respected | 13 | +5,503 | +1,073 |
+| No early sale | 11 | +8,253 | +188 |
 
-## Last day logged: 2026-12-30
+## Last day logged: 2026-12-31
 
 | Time ET | Contract | Kind | Paid | Really | Max's old rule | IRL + first two held 2h | Same, Belle's stop can sell | Fast drop needs an IRL break | No fast drop on red news, VIX under 17 | 4H time left | 50 EMA respected | No early sale |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 10:05 | 7360P | with trend | 1.9 | +420 | +440 (10:39 fast drop) | +1890 (12:44 +1000%) | +1890 (12:44 +1000%) | +1890 (12:44 +1000%) | +1890 (12:44 +1000%) | +1890 (12:44 +1000%) | +440 (10:39 fast drop) | +1890 (12:44 +1000%) |
-| 10:15 | 7410C | with trend | 2.35 | -175 | -230 (15:59 15:59) | -230 (15:59 15:59) | -130 (10:30 chart stop) | -230 (15:59 15:59) | -230 (15:59 15:59) | -130 (10:30 chart stop) | -230 (15:59 15:59) | -230 (15:59 15:59) |
-| 10:30 | 7355P | with trend | 1.7 | +510 | +350 (10:39 fast drop) | +2550 (12:53 +1000%) | +2550 (12:53 +1000%) | +2550 (12:53 +1000%) | +2550 (12:53 +1000%) | +2550 (12:53 +1000%) | +350 (10:39 fast drop) | +2550 (12:53 +1000%) |
-| 10:45 | 7310P | with trend | 1.8 | -70 | +85 (12:54 fast drop) | +480 (14:45 fast drop) | +480 (14:45 fast drop) | +480 (14:45 fast drop) | -175 (15:59 15:59) | +85 (12:54 gave back) | -170 (15:50 fast drop) | -175 (15:59 15:59) |
-| 11:15 | 7320P | with trend | 2.0 | +10 | +260 (12:54 fast drop) | +1040 (14:45 fast drop) | +1040 (14:45 fast drop) | +1040 (14:45 fast drop) | -170 (15:59 15:59) | +260 (12:54 gave back) | -160 (15:50 fast drop) | -170 (15:59 15:59) |
-| 11:40 | 7315P | with trend | 1.4 | +15 | +200 (12:54 fast drop) | +1360 (14:37 +1000%) | +1360 (14:37 +1000%) | +1360 (14:37 +1000%) | +1360 (14:37 +1000%) | +200 (12:54 gave back) | +1360 (14:37 +1000%) | +1360 (14:37 +1000%) |
-| 12:05 | 7310P | with trend | 1.1 | +10 | +155 (12:54 fast drop) | +1030 (14:37 +1000%) | +1030 (14:37 +1000%) | +1030 (14:37 +1000%) | +1030 (14:37 +1000%) | +155 (12:54 gave back) | +1030 (14:37 +1000%) | +1030 (14:37 +1000%) |
-| 12:20 | 7330P | re-entry | 2.25 | +575 | +552 (12:54 fast drop) | +2193 (14:27 +1000%) | +2193 (14:27 +1000%) | +2193 (14:27 +1000%) | +2193 (14:27 +1000%) | +315 (13:01 gave back) | +2193 (14:27 +1000%) | +2193 (14:27 +1000%) |
-| 12:30 | 7325P | with trend | 1.9 | +430 | +400 (12:54 fast drop) | +1810 (14:27 +1000%) | +1810 (14:27 +1000%) | +1810 (14:27 +1000%) | +1810 (14:27 +1000%) | +370 (12:55 gave back) | +1810 (14:27 +1000%) | +1810 (14:27 +1000%) |
+| 10:30 | 7335C | with trend | 2.0 | -75 | -197 (15:59 15:59) | -197 (15:59 15:59) | -120 (10:40 chart stop) | -197 (15:59 15:59) | -197 (15:59 15:59) | -120 (10:40 chart stop) | -197 (15:59 15:59) | -197 (15:59 15:59) |
+| 10:30 | 7205P | with trend | 1.85 | +205 | +205 (11:31 fast drop) | +100 (13:00 fast drop) | +100 (13:00 fast drop) | +100 (13:00 fast drop) | +205 (11:31 fast drop) | +85 (12:01 gave back) | -155 (14:55 fast drop) | -182 (15:59 15:59) |
+| 10:50 | 7190P | with trend | 1.75 | +50 | +50 (11:31 fast drop) | -30 (13:00 fast drop) | -30 (13:00 fast drop) | -30 (13:00 fast drop) | +50 (11:31 fast drop) | +70 (12:47 gave back) | -158 (14:55 fast drop) | -171 (15:59 15:59) |
+| 11:45 | 7190P | with trend | 1.85 | +5 | -181 (15:59 15:59) | -181 (15:59 15:59) | -181 (15:59 15:59) | -181 (15:59 15:59) | -181 (15:59 15:59) | +100 (12:46 gave back) | -181 (15:59 15:59) | -181 (15:59 15:59) |
+| 12:10 | 7195P | with trend | 1.85 | +10 | +125 (12:47 fast drop) | +0 (13:00 fast drop) | +0 (13:00 fast drop) | +0 (13:00 fast drop) | +125 (12:47 fast drop) | +125 (12:47 gave back) | -168 (14:55 fast drop) | -182 (15:58 last price) |
 
 ## Late day signals
 

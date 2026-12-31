@@ -31,3 +31,4 @@ date,set,side,locked,start,end,t1,t1_time,t1_wick,t1_back_min,t1_result,t2,t2_ti
 2026-12-28,1,PUTS,09:30,7404.06,7391.86,7388.57,09:36,9.5,19,bounced,7384.30,09:41,5.2,9,bounced,7379.66,09:45,0.6,5,bounced,Symmetrical Price
 2026-12-29,1,PUTS,09:30,7418.03,7405.27,7401.82,10:14,0.6,6,ran,7397.36,10:54,ran,,ran,7392.51,12:02,4.0,18,ran,Symmetrical Price
 2026-12-30,1,PUTS,09:30,7400.37,7389.56,7386.64,10:28,ran,,ran,7382.86,10:30,ran,,ran,7378.75,10:31,ran,,ran,Symmetrical Price
+2026-12-31,1,PUTS,09:30,7322.60,7299.25,7292.95,09:36,12.6,24,ran,7284.77,09:42,4.5,8,bounced,7275.90,10:32,ran,,ran,Symmetrical Price

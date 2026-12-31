@@ -1,6 +1,6 @@
 # Entry stats: Penny (paper account)
 
-Through 2026-12-30. Before fees. Rebuilt after every close.
+Through 2026-12-31. Before fees. Rebuilt after every close.
 
 - **Reached +50% / +100%** and **typical best** are about the ENTRY: the best price after the buy, sold or not. Nobody sells there every time.
 - **Win rate, average win, average loss and net** are what the trades really made.
@@ -12,7 +12,7 @@ Through 2026-12-30. Before fees. Rebuilt after every close.
 
 | Week of | Trades | Reached +50% | Reached +100% | Typical best | Win rate | Avg win | Avg loss | Net |
 |---|---|---|---|---|---|---|---|---|
-| Dec 28 (3 days) | 55 | 73% | 60% | +191% | 56% | +$170 | -$93 | +$3,033 |
+| Dec 28 (4 days) | 68 | 72% | 62% | +172% | 57% | +$150 | -$89 | +$3,255 |
 | Dec 21 (4 days) | 56 | 62% | 55% | +114% | 38% | +$171 | -$110 | -$255 |
 | Dec 14 (5 days) | 83 | 73% | 58% | +174% | 39% | +$189 | -$72 | +$2,576 |
 | Dec 7 (5 days) | 74 | 70% | 61% | +186% | 42% | +$160 | -$78 | +$1,635 |
@@ -28,6 +28,6 @@ Through 2026-12-30. Before fees. Rebuilt after every close.
 
 | Month | Trades | Reached +50% | Reached +100% | Typical best | Win rate | Avg win | Avg loss | Net |
 |---|---|---|---|---|---|---|---|---|
-| Dec 2026 (21 days) | 335 | 70% | 56% | +126% | 39% | +$170 | -$81 | +$5,677 |
+| Dec 2026 (22 days) | 348 | 70% | 56% | +127% | 40% | +$164 | -$81 | +$5,899 |
 | Nov 2026 (19 days) | 244 | 58% | 42% | +64% | 31% | +$180 | -$73 | +$1,475 |
 | Oct 2026 (5 days) | 29 | 55% | 52% | +197% | 52% | +$127 | -$73 | +$881 |

@@ -79,3 +79,4 @@ date,time_et,signal,side,spx,points_to_fair,contract,paid,best,best_time,sell_at
 2026-12-29,,none,,,,,,,,,,
 2026-12-30,15:00,"big drop, buy 15:00",CALLS,7315.18,74.4,SPXW261230C07330000,1.5,10,15:50,150,-100,-100
 2026-12-30,15:30,"big drop, buy 15:30",CALLS,7322.13,67.4,SPXW261230C07335000,1.15,6,15:50,115,-105,-105
+2026-12-31,,none,,,,,,,,,,
