@@ -2,7 +2,7 @@
 on the same days, and against waiting for a retest (9:30 ET open, ORB edge, 5m IRL) after her alert. Reuses pearl_one_trade_bt.py."""
 import csv
 src = open("tools/pearl_one_trade_bt.py").read()
-exec(src[:src.index("\nT = []")]); exec(src[src.index("def leg("):src.index("STRUCT =")]); exec(src[src.index("def peak("):src.index('for kind in ("hold"')])
+exec(src[:src.index("\nT = []")]); exec(src[src.index("def leg("):src.index('for kind in ("hold"')])
 AL = {}
 for r in csv.DictReader(open("results/peaks.csv")):
     m = int(r["time_et"][:2]) * 60 + int(r["time_et"][3:]); d = dt.date.fromisoformat(r["date"])
@@ -74,6 +74,54 @@ both = [d for d in days if d in BEL and d in ORB]
 print("==", len(days), "days; Belle trades", len(BEL), "ORB trades", len(ORB), "both", len(both), "same side", sum(BEL[d]["D"] == ORB[d]["D"] for d in both))
 show("BELLE all", list(BEL.values())); show("BELLE on ORB days", [BEL[d] for d in both]); show("ORB on same days", [ORB[d] for d in both])
 show("BELLE same side as ORB", [BEL[d] for d in both if BEL[d]["D"] == ORB[d]["D"]]); show("BELLE against ORB", [BEL[d] for d in both if BEL[d]["D"] != ORB[d]["D"]])
+# ---- Belle's 1st, 2nd and 3rd morning trades (10:00 to 11:59 ET). SPY and SPX rows of one alert are one trade; Max's re-entries are left out.
+lab = defaultdict(list)
+for r in csv.DictReader(open("data/penny_targets_all.csv")):
+    z = dt.datetime.fromisoformat(r["created"].replace("Z", "+00:00")).astimezone(ET); lab[(z.date(), r["symbol"])].append((z.hour * 60 + z.minute, r["label"]))
+G = defaultdict(list)
+for r in csv.DictReader(open("results/peaks.csv")):
+    d = dt.date.fromisoformat(r["date"]); m = int(r["time_et"][:2]) * 60 + int(r["time_et"][3:]); D = 1 if r["side"] == "CALLS" else -1
+    L = " ".join(l for z, l in lab.get((d, r["contract"]), []) if abs(z - m) <= 6)
+    if not 600 <= m < 720 or "RE" in L.split() or d not in days: continue
+    g = next((g for g in G[d] if g["D"] == D and abs(g["m"] - m) <= 3), None)
+    if not g: g = dict(m=m, D=D, k=None, orb=False); G[d].append(g)
+    g["m"] = min(g["m"], m); g["orb"] |= "ORB" in L
+    if r["contract"].startswith("SPXW"): g["k"] = int(r["contract"][-8:]) // 1000 if float(r["entry"]) <= 5 else None
+for d in G:
+    G[d].sort(key=lambda g: g["m"])
+    for g in G[d]: g["t"] = trade(d, g["m"], g["D"], g["k"])
+def ex(t, stop, plan, tp=10.0):
+    """Same rules as leg(), also gives the minute she is out."""
+    b = t["legs"]["main"]; e = b[0][2] + .05; pl = leg(t, "main", stop, plan, tp)
+    for lim in range(t["m"] + 1, 961):
+        u = dict(t); u["legs"] = {"main": [q for q in b if q[1] < lim]}
+        if u["legs"]["main"] and abs(leg(u, "main", stop, plan, tp) - pl) < .01 and (lim == 960 or stop and pl <= -.4 * e * 100 or pl >= e * tp * 100 - .01 or plan == "noon" and lim > max(720, t["m"] + 30)): return pl, lim
+    return pl, 960
+def combo(tag, pick, one=False):
+    for stop in (.5, None):
+        for lb, plan, tp in (("noon", "noon", 10.0), ("close", "close", 10.0), ("4h", "4h", 10.0), ("2h", "2h", 10.0), ("+100%", "close", 1.0), ("+200%", "close", 2.0)):
+            pl, wk, n = {}, defaultdict(float), 0
+            for d in G:
+                free, v = 0, []
+                for t in pick(d):
+                    if one and t["m"] < free: continue
+                    if one: x, free = ex(t, stop, plan, tp)
+                    else: x = leg(t, "main", stop, plan, tp)
+                    v.append(x)
+                if v: pl[d] = sum(v); n += len(v); wk[d.isocalendar()[:2]] += sum(v)
+            p = sorted(pl.values())
+            if p: print(f"R {tag} | {'-50% stop' if stop else 'no stop'} | {lb}: days {len(p)} trades {n} total {sum(p):+.0f} without best 3 days {sum(p[:-3]):+.0f} | win days {sum(x > 0 for x in p)} | worst day {p[0]:+.0f}, under -200: {sum(x < -200 for x in p)} | losing weeks {sum(w < 0 for w in wk.values())} of {len(wk)}")
+nth = lambda n: (lambda d: [g["t"] for g in G[d][n - 1:n] if g["t"]])
+print("== Belle morning trades per day", sorted(len(G[d]) for d in days), "| days with a 3rd", sum(len(G[d]) >= 3 for d in days), "of", len(days))
+for d in days: print("Z", d, " ".join(f"[{g['m']//60}:{g['m']%60:02d} {'C' if g['D']>0 else 'P'}{' ORB' if g['orb'] else ''} {('%d %.2f best %+.0f%%%s' % (g['t']['k'], g['t']['legs']['main'][0][2], peak(g['t'],'main')[0]*100, ' FELL' if fell(g['t']) else '')) if g['t'] else 'none'}]" for g in G[d][:4]))
+full = {d for d in days if len(G[d]) >= 3 and all(g["t"] for g in G[d][:3])}
+for lbl, ok in (("all days", set(days)), ("same days", full)):
+    for n in (1, 2, 3):
+        A = [t for d in days if d in ok for t in nth(n)(d)]; 
+        print("==", lbl, "trade", n, "bought", len(A), "ORB", sum(G[d][n-1]["orb"] for d in days if d in ok and len(G[d]) >= n)); show(f"BELLE #{n} {lbl}", A)
+    combo(f"ALL THREE {lbl}", lambda d: [g["t"] for g in G[d][:3] if g["t"] and d in ok]); combo(f"FIRST TWO {lbl}", lambda d: [g["t"] for g in G[d][:2] if g["t"] and d in ok])
+combo("COPY BELLE all morning, one at a time", lambda d: [g["t"] for g in G[d] if g["t"]], one=True)
+combo("ALL THREE, one at a time", lambda d: [g["t"] for g in G[d][:3] if g["t"]], one=True)
 for name in ("9:30 open", "ORB edge", "5m IRL"):
     for mode in ("held", "touch"):
         for last in (660, 720):
