@@ -6,6 +6,7 @@ const JOBS = {
   eodbots: { wf: 'eod-bots.yml', inputs: {} },   // Dec 10 (Titi): Ella 14:30, Eden 15:00, Esme 15:50 (GitHub's own timer never fired)
   gex: { wf: 'gex-dash.yml', inputs: {} },   // Dec 15: GitHub's own clock is unreliable, the gamma read must be in before 09:30 ET
   gex10: { wf: 'gex-dash.yml', inputs: { live: '1' } },   // Dec 17 (Titi): new GEX levels and post 30 minutes after the open (10:00 ET)
+  targets: { wf: 'tp-watch.yml', inputs: {} },   // Dec 31 (Titi): the locked TP1 to TP5 and their hits, to Pearl's chat
   stall: { wf: 'belle-stall.yml', inputs: {} },
   eod: { wf: 'belle-eod.yml', inputs: { force: '0' } },
   nora: { wf: 'nora.yml', inputs: { force: '0' } },

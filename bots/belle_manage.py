@@ -31,7 +31,9 @@ from zoneinfo import ZoneInfo
 import requests
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from penny_common import w1_loss_streak, sweep_setup, trade_post, exit_text, progress_text, contract_name, trim_text, PROGRESS_MS  # noqa: E402  range day guard (Oct 29)
+import es_data  # noqa: E402  Dec 31: ES candles that always load
+import tp_levels  # noqa: E402  Dec 31 (Titi): the locked TP1 to TP5 and the big trend
+from penny_common import w1_loss_streak, sweep_setup, trade_post, exit_text, progress_text, contract_name, trim_text, PROGRESS_MS, spx_ratio as _spx_ratio  # noqa: E402  range day guard (Oct 29)
 
 ET = ZoneInfo("America/New_York")
 TRADE = "https://paper-api.alpaca.markets"  # PAPER endpoint only
@@ -116,7 +118,8 @@ def opposite_alert_since(t0):
     for o in r if isinstance(r, list) else []:
         cid = o.get("client_order_id") or ""
         sym = o.get("symbol") or ""
-        if cid.startswith("penny-") and len(sym) > 9 and sym[-9] in "CP" and sym[-9] != my_cp:
+        # Dec 31: buys only. A stop order moved on an older trade of the other side is not a flip
+        if o.get("side") == "buy" and cid.startswith("penny-") and len(sym) > 9 and sym[-9] in "CP" and sym[-9] != my_cp:
             return True
     return False
 
@@ -291,8 +294,7 @@ def trend_day(direction):
 def ema200_side():
     """+1 when the last closed 5m ES close is above its 200 EMA, -1 when below. ES like Titi's chart (Nov 3), SPY as the fallback."""
     try:
-        r = requests.get("https://query1.finance.yahoo.com/v8/finance/chart/ES=F", params={"interval": "5m", "range": "5d"},
-                         headers={"User-Agent": "Mozilla/5.0"}, timeout=15).json()["chart"]["result"][0]
+        r = es_data.chart("ES=F", "5m", "5d")
         now_s = time.time()
         vals = [c for t, c in zip(r["timestamp"], r["indicators"]["quote"][0]["close"]) if c is not None and t + 300 <= now_s]
         if len(vals) < 200:
@@ -537,7 +539,7 @@ def wait_fill(oid, secs=600, last=True):
 # Dec 31 (Titi): "make sure alpaca stop missing the first trade of the day and if the strike price is missed look at the same strike
 # or one more ITM". Belle's buys only (not ORB, the EOD bots or re-entries). Not filled in 30 seconds: the same strike again at the
 # price now, then one strike closer to the money. The old order must be confirmed canceled with nothing bought before a new one goes in,
-# so there are never two positions. Same price limits as the relay's: SPX $2.50 (before 12:30 ET) or $2.00, SPY $1.00 a contract.
+# so there are never two positions. Same price limits as the relay's: SPX $2.80 (before 13:30 ET, Titi Dec 31) or $2.00, SPY $1.00 a contract.
 RETRY_SECS = 30
 
 
@@ -569,7 +571,7 @@ def retry_price(sym, old=0.0):
     spx, m = sym.startswith("SPXW"), now().hour * 60 + now().minute
     n = 20 if spx else 100
     lim = round((math.ceil(max(float(ask), old) * n - 1e-6) + 1) / n, 2)
-    return lim if lim <= ((2.50 if m <= 750 else 2.00) if spx else 1.00) else None
+    return lim if lim <= ((2.80 if m < 810 else 2.00) if spx else 1.00) else None
 
 
 def open_syms():
@@ -851,6 +853,7 @@ if AM:
     _adr_lv = (AM_LO + AM_ADR if DIR == 1 else AM_HI - AM_ADR) if AM_ADR and AM_HI else None
     print(f"MORNING RULES | {'with' if AM_WITH else 'against'} the trend | chart stop SPY {SPY_STOP} (5m close) | "
           f"ADR {AM_ADR and round(AM_ADR, 2)} level {_adr_lv and round(_adr_lv, 2)} {'on' if AM_ADR_ON else 'off (ADR already used)'} | IRL {AM_IRL}")
+TGT_BOT0 = next((b for b in ("ELLA", "EDEN", "ESME") if f" {b} EOD" in LABEL), "")
 AM_BEST, AM_BEST_T, AM_LAST5 = 0.0, time.time(), None
 # Dec 16 (Titi): "hold morning trades today for 15m, our stops arent big enough today, too volatile". Today only: for 15 minutes
 # after the fill no chart stop, no IRL exit and no step stop on a morning trade. Profit sales and the -70% emergency stop stay.
@@ -860,7 +863,7 @@ AM_HOLD = AM and now().date() == dt.date(2026, 12, 16)
 # trade sells nothing in its first 5 minutes, winner or loser. Only the -70% emergency stop can end it sooner.
 AM_HOLD_S = 900 if AM_HOLD else 300
 if AM:
-    print(f"MORNING HOLD: no stops for {AM_HOLD_S // 60} minutes after the fill, except -70%; nothing sells in the first 5")
+    print(f"MORNING HOLD: no chart stop for {AM_HOLD_S // 60} minutes after the fill, only the option stop; nothing else sells in the first 5")
 
 # MAX at EOD (Titi, Dec 15 night). Entries from 13:30 ET, paper only. Still no stop.
 #   SPY, 3 contracts: sell 1 at +50%, 1 at +100%; the runner sells at the next gamma wall or flip, or on a 5m engulfing candle
@@ -881,13 +884,17 @@ class Take:
     Last 10 minutes, SPX and SPY: on once it was up +100% in those minutes.
     SPX at the ADR level (Titi, Dec 17: "teach max"): the level no longer sells by itself. From there the room is tight: once up +50%,
     sold when the gain is 50% under its best. 24 SPX trades on 10 days hit the level: +172% this way vs +162% selling right there.
-    1,000%+, SPX and SPY: same rule, also sold the moment it slips back under +1,000%, and at +3,000%."""
+    1,000%+, SPX and SPY: same rule, also sold the moment it slips back under +1,000%, and at +3,000%.
+    Dec 31 (Titi): "just removed pull back stop thingy that took us out this AM". pull=False (SPX bought before 13:30 ET): no pullback
+    sale and no ADR tightening until the last 10 minutes of the day. The +1,000% sale stays. 111 with-trend SPX mornings: +$25,635
+    without the pullback rule, +$6,814 with it."""
 
-    def __init__(self, entry, last10, spx):
+    def __init__(self, entry, last10, spx, pull=True):
         self.e, self.t, self.spx = entry, last10, spx
         self.best = self.lb = 0.0
         self.prev, self.min = None, 0
         self.adr = False   # SPX: True once SPY reached the ADR level
+        self.pull = pull
 
     def step(self, minute, bid, early=False):
         """"" or the reason to sell. early = the first 5 minutes of the trade (only 1,000%+ sells there)."""
@@ -898,9 +905,9 @@ class Take:
         hit = ""
         back = e * 3.0 if self.spx and was >= e * 6.0 else e
         if self.prev and minute != self.min:
-            if self.spx and was >= e * 2.5 and self.prev <= was - back:
+            if self.pull and self.spx and was >= e * 2.5 and self.prev <= was - back:
                 hit = "fast drop off the high"
-            if self.adr and was >= e * 1.5 and self.prev <= was - e * 0.5:
+            if self.pull and self.adr and was >= e * 1.5 and self.prev <= was - e * 0.5:
                 hit = "ADR level"
             if self.lb >= e * 2.0 and self.prev <= self.lb - (e * 3.0 if self.spx and self.lb >= e * 6.0 else e):
                 hit = "fast drop off the high"
@@ -916,54 +923,55 @@ try:   # Dec 17 (Titi): Max's 1,000% goal with the morning read, Belle's reports
 except Exception as _e:
     print("max brief failed", _e)
 LOTTO_1000 = SYM.startswith("SPXW") and " ESME EOD" in LABEL   # Dec 17 (Titi): "no stop, just take 1000+% every time. Be comfy losing it, it's a lotto"
-TAKE = Take(entry, 9999 if LOTTO_1000 else LAST10, SYM.startswith("SPXW") and (AM or LATE) and not MAX_1330 and not LOTTO_1000)   # Esme: only the 1,000%+ sale, or 15:59
+TAKE = Take(entry, 9999 if LOTTO_1000 else LAST10, SYM.startswith("SPXW") and (AM or LATE) and not MAX_1330 and not LOTTO_1000, pull=not (AM and SPX15))   # Esme: only the 1,000%+ sale, or 15:59
 
 
-# Dec 30 (Titi): "IRL instead but we need to hold the first two trade of the day for at least two hours". SPX mornings, paper only.
-# The fast drop (and the ADR level) sells only once a closed 5m SPY candle is through the IRL (the newest 5m swing low for calls, high
-# for puts). The first two SPX buys of the day, calls or puts, sell nothing for two hours except the +1,000% rule, then the same IRL exit.
-IRL_EXIT = SPX15 and AM
-HOLD2, HOLD2_S, HOLD2_CHART_STOP = False, 7200, False   # HOLD2_CHART_STOP = True: a 5m close past Belle's stop can sell in the two hours
-
-
-def first_two(orders, sym, filled):
-    """True when fewer than two filled SPXW buys came before this one today. filled = this fill's time (epoch seconds)."""
-    ts = sorted(dt.datetime.fromisoformat(x["filled_at"][:19] + "+00:00").timestamp() for x in orders
-                if x.get("side") == "buy" and str(x.get("symbol", "")).startswith("SPXW") and x.get("filled_at") and float(x.get("filled_qty") or 0) > 0)
-    return sum(t < filled - 1 for t in ts) < 2
-
-
-def irl_through(bars, direction):
-    """True when the last closed 5m candle closed through the newest IRL. bars = closed 5m candles of the day."""
-    for i in range(len(bars) - 2, 0, -1):
-        a, b, c = bars[i - 1], bars[i], bars[i + 1]
-        if direction == 1 and b["l"] < a["l"] and b["l"] <= c["l"]:
-            return bars[-1]["c"] < b["l"]
-        if direction == -1 and b["h"] > a["h"] and b["h"] >= c["h"]:
-            return bars[-1]["c"] > b["h"]
-    return False
-
-
-def irl_now():
-    """irl_through on today's candles, each closed 45+ seconds ago. A failed check does not sell."""
+# ---------- Dec 31 (Titi, approved): locked targets, the big trend and the two hour hold ----------
+# SPX bought before 13:30 ET. The trend = the last 1H close against the last major ES 4H high / low (tp_levels.py), read at the fill.
+#   WITH it: held two hours. In that time only Belle's chart stop (5m close), the -60% option stop or Belle flipping sides sells
+#   (and the +1,000% sale). At two hours: sold if TP2 was already hit, else held and sold at TP2. Out by 15:59.
+#   AGAINST it: still taken. Sells at +50%, or at +20% if it fades first. Same stops.
+# Replaces the Dec 30 IRL exit and "first two trades" hold: every with-trend SPX morning trade has the hold now.
+# Ella and Eden: sell at TP1 against the trend, at TP2 with it. No option stop, out by 15:59. Their other rules stay.
+# SPY keeps its own exits (1 at +50%, 1 at +100%, the runner), only its emergency stop with the trend is -60% now (was -70%).
+HOLD2_S = 7200
+TP_EOD = LATE and SPX15 and TGT_BOT0 in ("ELLA", "EDEN")
+TP_DIR, TP_ES, TPS, TP_N, TP_R, TP_EXT = 0, None, [], 2, None, None
+_at = dt.datetime.fromtimestamp(T_FILL, ET)
+if SPX15 and (AM or TP_EOD):
+    TP_DIR, TP_ES = tp_levels.trend_now(_at)
+    _plan = tp_levels.locked(_at.date(), tp_levels.kind_for(MIN_IN))
+    if not TP_DIR and _plan:
+        TP_DIR = _plan["trend"]
+    if AM and TP_DIR:
+        AM_WITH = TP_DIR == DIR
     try:
-        t = dt.datetime.now(ET)
-        b = _spy5(dt.datetime.combine(t.date(), dt.time(9, 30), ET), t)
-        return irl_through([x for x in b if x["T"] + dt.timedelta(minutes=5, seconds=45) <= t], DIR)
+        _b5 = _spy5(dt.datetime.combine(_at.date(), dt.time(9, 30), ET), dt.datetime.now(ET))
+        TP_R = tp_levels.spx_per_spy({b["T"]: b["c"] for b in _b5}) or _spx_ratio(_at.date())
+        _pre = [b for b in _b5 if b["T"] + dt.timedelta(minutes=5) <= _at]
+        _px = (_pre[-1]["c"] if _pre else spy_price()) * TP_R
+        TPS = tp_levels.ahead(_plan, DIR, _px)
+        if RESUME:   # what price did since the fill, so a target hit before a restart still counts
+            _aft = [b for b in _b5 if b["T"] >= _at]
+            if _aft:
+                TP_EXT = max(b["h"] for b in _aft) if DIR == 1 else min(b["l"] for b in _aft)
     except Exception as e:
-        print("IRL check failed", type(e).__name__)
-        return False
+        print("targets failed", type(e).__name__, e)
+    TP_N = 2 if (AM or TP_DIR == DIR) else 1
+    if TP_EOD and not TPS and SPY_T1 and TP_R:   # no locked set: Ella's and Eden's own two targets
+        TPS = [{"tp": i, "spx": round(v * TP_R, 2), "type": "from the entry"} for i, v in ((1, SPY_T1), (2, SPY_T2)) if v]
+    print(f"BIG TREND: {({1: 'BULLISH', -1: 'BEARISH'}).get(TP_DIR, 'not known')} (ES {TP_ES}) | this trade is {'WITH' if TP_DIR == DIR else 'AGAINST'} it"
+          f" | targets ahead: {', '.join('TP%s %.2f %s' % (x['tp'], x['spx'], x['type']) for x in TPS) or 'none'}")
+TP_SELL = TPS[TP_N - 1] if len(TPS) >= TP_N else None   # not enough targets ahead: nothing sells at a target
+FLIP_CHK, HOLD_SAID = 0.0, False
 
 
-if IRL_EXIT:
-    try:
-        _d1 = dt.datetime.combine(now().date(), dt.time(9, 25), ET).astimezone(dt.timezone.utc).isoformat()
-        _bo = requests.get(f"{TRADE}/v2/orders", headers=H, timeout=15, params={"status": "all", "after": _d1, "direction": "asc", "limit": 500}).json()
-        HOLD2 = isinstance(_bo, list) and first_two(_bo, SYM, T_FILL)
-    except Exception as e:
-        print("first two check failed", type(e).__name__)
-    print("IRL EXIT: a fast drop sells only after a 5m close through the IRL" + (". One of the first two SPX trades: nothing sells for two hours, except +1,000%" if HOLD2 else ""))
-IRL_SAID = -1
+def tp_hit(spy):
+    """True once price reached the target this trade sells at (any time since the fill)."""
+    global TP_EXT
+    if spy:
+        TP_EXT = spy if TP_EXT is None else (max(TP_EXT, spy) if DIR == 1 else min(TP_EXT, spy))
+    return bool(TP_SELL and TP_R and TP_EXT and (TP_EXT * TP_R - TP_SELL["spx"]) * DIR >= 0)
 
 
 TURN_ON = SYM.startswith("SPXW") and 840 <= MIN_IN < 945   # SPX bought 14:00 to 15:44 ET. Not the last entry of the day (Titi, Dec 17): no stop on that one
@@ -1227,13 +1235,6 @@ while True:
             said.update(f"p{_k}" for _k in PROGRESS_MS if _k <= max(_ph))
             trade_post(SYM, progress_text(SYM, SIDE, bid, (bid / entry - 1) * 100))
     _tk = TAKE.step(n.hour * 60 + n.minute, bid, time.time() - T_FILL < 300) if bid else ""   # Dec 17 (Titi): the 100% pullback rule, see Take
-    if _tk and IRL_EXIT and _tk != "+1,000% taken":   # Dec 30 (Titi): the IRL has to break first, and the first two trades are held two hours
-        _in2 = HOLD2 and time.time() - T_FILL < HOLD2_S
-        if _in2 or not irl_now():
-            if n.minute != IRL_SAID:
-                IRL_SAID = n.minute
-                print(f"MAX holds: {_tk} at {bid}, best {TAKE.best}, " + ("inside the two hours" if _in2 else "the IRL has not broken"))
-            _tk = ""
     if _tk:
         try:
             _b2 = opt_bid()   # one bad quote never sells: ask again
@@ -1259,7 +1260,7 @@ while True:
         c5, t5 = close5()
         if c5 is not None and t5 != AM_LAST5 and not _h15:
             AM_LAST5 = t5
-            if (c5 - SPY_STOP) * DIR <= 0 and (not SPX15 or (HOLD2_CHART_STOP and HOLD2 and time.time() - T_FILL < HOLD2_S)):   # Dec 16 (Titi): SPX has no loss stop, see below
+            if (c5 - SPY_STOP) * DIR <= 0:   # Dec 31 (Titi): SPX mornings have the chart stop again (off since Dec 16)
                 print(f"5m close {c5} past Belle's stop {SPY_STOP} ({t5})")
                 reason = "chart stop (5m close)"
                 break
@@ -1267,19 +1268,13 @@ while True:
                 print(f"5m close {c5} back through the IRL {AM_IRL} ({t5})")
                 reason = "IRL (5m close)"
                 break
-        if AM_WITH and not _h5 and not _spy3 and AM_ADR_ON and spy and ((DIR == 1 and spy >= AM_LO + AM_ADR) or (DIR == -1 and spy <= AM_HI - AM_ADR)):
-            # Dec 17 (Titi, "teach max"): SPX keeps running past the ADR level with a tight 50% pullback (see Take), was: sold right there
-            if not SPX15:
-                reason = "ADR level"
-                break
-            if not TAKE.adr:
-                TAKE.adr = True
-                print(f"MAX: SPY reached the ADR level at {spy}, contract {bid}. Not selling, 50% pullback from here")
+        if AM_WITH and not SPX15 and not _h5 and not _spy3 and AM_ADR_ON and spy and ((DIR == 1 and spy >= AM_LO + AM_ADR) or (DIR == -1 and spy <= AM_HI - AM_ADR)):
+            reason = "ADR level"
+            break
         if bid and bid > AM_BEST:
             AM_BEST, AM_BEST_T = bid, time.time()
-        # Dec 16 (Titi): "we dont need this for spx, like the -51% stop. we size small so we only lose 100ish 200ish dollars":
-        # morning SPX has no loss stop at all (no chart stop, no IRL, no -70%), the risk is the price of the contract. SPY keeps its stops.
-        st = 0.0 if SPX15 else entry * 0.30   # -70% emergency stop (SPY)
+        # Dec 31 (Titi, approved): morning option stop -60%, SPX too (Dec 16 to 30 SPX had none). SPY against the trend keeps -70%.
+        st = entry * (0.40 if SPX15 or AM_WITH else 0.30)
         if _spy3:
             # Dec 15 night (Titi): "always keep this" — SPY sells 1 at +50% and 1 at +100%; the runner's stop is as long as
             # possible: only Belle's chart stop (5m close), the -70% emergency stop or 15:59
@@ -1294,10 +1289,23 @@ while True:
                         _t = trim_text(SYM, QTY - left, QTY, px, left)
                         draft(_t)
                         trade_post(SYM, _t)
-        elif AM_WITH or HOLD2:   # Dec 30: one of the first two SPX trades against the trend is held too, no +50% sale or +20% lock
+        elif SPX15 and AM_WITH:   # Dec 31 (Titi): the two hour hold, then TP2
+            _hit, _two = tp_hit(spy), time.time() - T_FILL >= HOLD2_S
+            if _hit and _two:
+                reason = f"TP{TP_SELL['tp']} hit"
+                break
+            if _hit and not HOLD_SAID:
+                HOLD_SAID = True
+                print(f"MAX: TP{TP_SELL['tp']} {TP_SELL['spx']} hit inside the two hours at {bid}. Holding, sells at two hours")
+            if time.time() - FLIP_CHK > 30:
+                FLIP_CHK = time.time()
+                if opposite_alert_since(FILL_AT):
+                    reason = "flip"
+                    break
+        elif AM_WITH:
             # Dec 15 night (Titi): 0DTE, hold to the close until the chart stop breaks.
             # Dec 17 (Titi): the "+100% stalls for 10 minutes" sale is off for SPX ("i think this is messing it up"); Take protects the gains.
-            if not SPX15 and entry * 2.0 <= AM_BEST < entry * 3.0 and time.time() - AM_BEST_T >= 600:
+            if entry * 2.0 <= AM_BEST < entry * 3.0 and time.time() - AM_BEST_T >= 600:
                 reason = "+100% stall (10 min, no new high)"
                 break
         else:
@@ -1325,6 +1333,9 @@ while True:
         # Dec 17 (Titi): 1,000%+ is taken above, OTM or ITM (was: only while OTM, Dec 15)
         if MAX_1330 and SYM.startswith("SPXW") and bid >= entry * 2.0:
             reason = "+100% taken"
+            break
+        if TP_EOD and tp_hit(spy):   # Dec 31 (Titi): Ella and Eden sell at TP1 against the trend, TP2 with it
+            reason = f"TP{TP_SELL['tp']} hit"
             break
         if SYM.startswith("SPY") and QTY >= 2:
             # Dec 15 night (Titi): "sell one at 50, sell one at 100, hold runner and sell when gamma wall hit after we
@@ -1578,7 +1589,8 @@ else:
             pass
     _sp = f"SPY {SPY_STOP:.2f}" if SPY_STOP else "Belle's stop"
     if reason == "EXIT":
-        _w = ("the -70% emergency stop" if STOP_PX and STOP_PX <= entry * 0.31 else
+        _w = ("the option stop" if AM and STOP_PX and STOP_PX <= entry * 0.45 else   # Dec 31 (Titi): students are told -50%, the bots' number is not posted
+              "the -70% emergency stop" if STOP_PX and STOP_PX <= entry * 0.31 else
               "came back to the entry after +100% (breakeven rule)" if STOP_PX and abs(STOP_PX - entry) <= 0.05 else
               f"dropped from its best, trail stop at ${STOP_PX:.2f}" if STOP_PX and STOP_PX > entry else
               f"the {round((1 - (STOP_PX or entry * 0.5) / entry) * 100)}% stop")
@@ -1678,7 +1690,7 @@ if (AM or MAX_EOD) and exitp is not None and _RE_OK and _RE_N < 2 and SPY_STOP:
                     print("no SPY from 13:30 ET, no re-entry")
                     break
                 _late = now().hour * 60 + now().minute >= 810
-                _lo, _hi = (0.30, 0.60) if _root == "SPY" else ((0.70, 2.00) if _late else (0.70, 2.50))
+                _lo, _hi = (0.30, 0.60) if _root == "SPY" else ((0.70, 2.00) if _late else (0.70, 2.80))   # Dec 31 (Titi): $280 before 13:30 ET
                 _px = _b["c"] * SPX_R if _root == "SPXW" else _b["c"]
                 # Dec 15 night (Titi): "same contracts same pricing": the same contract again, same quantity, while its
                 # price is in Penny's band; otherwise Penny's strike rule inside the same band
@@ -1700,7 +1712,7 @@ if (AM or MAX_EOD) and exitp is not None and _RE_OK and _RE_N < 2 and SPY_STOP:
                     _base = _re.sub(r" RE\d", "", LABEL).replace(" CT", "")
                     _lab = f"{_base.split(' ')[0]} {_c['k']:g}{SYM[-9]}" + (" ORB" if " ORB" in _base else "") + f" RE{_RE_N + 1}" + (" CT" if CT else "")
                     _why = f"Re-entry {_RE_N + 1}: 5m tag of the {_tag} EMA, Belle's stop SPY {SPY_STOP:.2f} not hit"
-                    trade_post(_c["sym"], reentry_text(_c["sym"], SYM, _lim, T_IN, (exitp / entry - 1) * 100, DIR, SPY_STOP, (SPY_T1, SPY_T2, SPY_T3), _b["c"], SPX_R, CT, _late))
+                    trade_post(_c["sym"], reentry_text(_c["sym"], SYM, _lim, T_IN, (exitp / entry - 1) * 100, DIR, SPY_STOP, (SPY_T1, SPY_T2, SPY_T3), _b["c"], SPX_R, (not AM_WITH) if AM and SPX15 else CT, _late))
                     _dispatch("re", _oid, _c["sym"], _lab, SIDE_W, SPY_STOP, SPY_T1 or 0.0, _why,
                               SPY_T2 if SPY_T3 else None, SPY_T3 if SPY_T3 else None)
                     print("re-entry bought:", _lab, _lim)

@@ -1,11 +1,11 @@
-"""BELLE REPORT CARD (Titi, Dec 14 2026, approved). One short post to #belle-reports after the close.
+"""BELLE REPORT CARD (Titi, Dec 14 2026; new layout Dec 31, approved). Posts to #belle-reports after the close.
 
-Runs in Nora's job right after Peaks (results/peaks.csv has every contract of the day, bought or skipped).
-Replaces the 16:05 ET end of day recap. No orders.
-  Alerts / Right: each alert time counts once; right = one of its contracts reached +100% (Nov 3 rule).
-  Penny: trades, wins and P/L from what Penny/Sage actually sold.
-  Best: the contract that ran the furthest. Left on the table: peak value minus what was sold.
-  Skipped: alerts Penny did not buy. Lesson: the newest trading lesson logged today, if any.
+Runs in Nora's job right after Peaks (results/peaks.csv has every contract of the day, bought or skipped). No orders.
+  MORNING = bought before 12:00 ET. EOD = bought from 14:00 ET. 12:00 to 13:59 is one Midday line.
+  Won = the contract ran to +100% or more. Grades by how far it ran: +100% win, +200% A, +500% A+, +1,000% A++.
+  OVERALL: best contract, left on the table, skipped alerts.
+Titi: other people see this channel, so no profit for a session or the day is posted, and no lesson line. The dollars stay in
+results/peaks.csv and in Harper's review. HARPER LOSS REVIEW shows percentages only.
 """
 import csv
 import datetime as dt
@@ -43,63 +43,78 @@ if not rows:
 alerts = {}
 for r in rows:
     alerts.setdefault(r["time_et"], []).append(r)
-right = sum(1 for rs in alerts.values() if any((num(x["peak_pct"]) or 0) >= 100 for x in rs))
 skipped = sum(1 for rs in alerts.values() if all(x["source"].startswith("skipped") for x in rs))
 
-bought = [r for r in rows if not r["source"].startswith("skipped") and num(r["sold"]) is not None]
-pl = sum((num(r["sold"]) - num(r["entry"])) * (num(r["qty"]) or 1) * 100 for r in bought)
-wins = sum(1 for r in bought if num(r["sold"]) > num(r["entry"]))
+bought = sorted((r for r in rows if not r["source"].startswith("skipped") and num(r["entry"])), key=lambda r: r["time_et"])
 left = sum(num(r["left_on_table"]) or 0 for r in bought)
 best = max(rows, key=lambda r: num(r["peak_pct"]) or -999)
-
-lesson = ""   # the first trading lesson logged today (its short title), not process notes
-try:
-    for r in csv.DictReader(open("results/lessons_library.csv")):
-        if r.get("date") == day and not (r.get("rule") or "").startswith(("Process", "Done")) \
-                and not any(w in (r.get("setup") or "") for w in ("Discord", "Chart =")):
-            lesson = (r.get("setup") or "").strip()
-            break
-except FileNotFoundError:
-    pass
-
 d = dt.date.fromisoformat(day)
-lines = [
-    f"**BELLE REPORT CARD · {d:%a %b} {d.day}**",
-    f"Alerts: {len(alerts)}  |  Right (hit +100%): {right}",
-    f"Penny: {len(bought)} trades  |  {wins} wins  |  {'+' if pl >= 0 else '-'}${abs(pl):,.0f}",
-    f"Best: {contract(best['contract'])} +{num(best['peak_pct']) or 0:,.0f}%",
-    f"Left on the table: ${left:,.0f}",
-    f"Skipped: {skipped}",
-]
-if lesson:
-    lines.append(f"Lesson: {lesson}")
 
 
-# Dec 30 (Titi, approved): HARPER LOSS REVIEW, every trading day, so the losses are studied daily.
-# A loser = sold under the entry. Kind by entry time: EOD from 13:30 ET, Morning before 11:30 ET, else Lunch.
-# Why: "sold in the dip" when the contract later reached +100% (an exit problem), else "never worked" (an entry problem).
+def ran(r):
+    return num(r["peak_pct"]) or 0
+
+
+def grade(p):
+    return "A++" if p >= 1000 else "A+" if p >= 500 else "A" if p >= 200 else "win" if p >= 100 else "no win"
+
+
+def pc(v):
+    return f"{v:+,.0f}%"
+
+
+def trade_lines(r):
+    """The contract, then what was paid, what it sold for and how far it really ran."""
+    e, sold = num(r["entry"]), num(r["sold"])
+    out = f"${sold:.2f} ({pc((sold / e - 1) * 100)})" if sold is not None else "not sold by the bot"
+    return (f"**{contract(r['contract'])}** {ct(r['time_et'])}: {grade(ran(r))}\n"
+            f"In ${e:.2f} | Sold {out} | Ran to ${num(r['peak']) or e:.2f} ({pc(ran(r))})")
+
+
+def session(name, rs, every):
+    if not rs:
+        return f"**{name}**\n\nNo trades"
+    n = lambda p: sum(ran(r) >= p for r in rs)
+    out = [f"**{name}**", f"Trades: {len(rs)}\nWon (ran +100%): {n(100)}",
+           f"+100%: {n(100)}\n+200%: {n(200)}\n+500%: {n(500)}\n+1,000%: {n(1000)}"]
+    out += [trade_lines(r) for r in rs] if every else ["Best trade:\n" + trade_lines(max(rs, key=ran))]
+    return "\n\n".join(out)
+
+
 def ct(t):
     h, m = map(int, t.split(":"))
     return f"{t} ET ({(h - 1) % 24:02d}:{m:02d} CT)"
 
 
+mid = [r for r in bought if "12:00" <= r["time_et"] < "14:00"]
+lines = [f"**BELLE REPORT CARD · {d:%a %b} {d.day}**", session("MORNING", [r for r in bought if r["time_et"] < "12:00"], False)]
+if mid:
+    top = max(mid, key=ran)
+    lines.append(f"**MIDDAY** {len(mid)} trades, {sum(ran(r) >= 100 for r in mid)} won, best {contract(top['contract'])} {pc(ran(top))}")
+lines += [session("EOD", [r for r in bought if r["time_et"] >= "14:00"], True),
+          f"**OVERALL**\n\nBest: {contract(best['contract'])} {pc(ran(best))}\nLeft on the table: ${left:,.0f}\nSkipped: {skipped}"]
+card = "\n\n\n".join(lines)
+
+
+# Dec 30 (Titi, approved): HARPER LOSS REVIEW, every trading day, so the losses are studied daily.
+# A loser = sold under the entry. Kind by entry time: EOD from 13:30 ET, Morning before 11:30 ET, else Lunch.
+# Why: "sold in the dip" when the contract later reached +100% (an exit problem), else "never worked" (an entry problem).
 def kind(t):
     m = int(t[:2]) * 60 + int(t[3:5])
     return "EOD" if m >= 810 else ("Morning" if m < 690 else "Lunch")
 
 
-losers = sorted((r for r in bought if num(r["sold"]) < num(r["entry"])), key=lambda r: r["time_et"])
+losers = [r for r in bought if num(r["sold"]) is not None and num(r["sold"]) < num(r["entry"])]
+review = ""
 if losers:
-    lost = sum((num(r["sold"]) - num(r["entry"])) * (num(r["qty"]) or 1) * 100 for r in losers)
     kinds = {}
     for r in losers:
         kinds[kind(r["time_et"])] = kinds.get(kind(r["time_et"]), 0) + 1
     rev = [f"**HARPER LOSS REVIEW** {d:%a %b} {d.day}",
-           f"{len(losers)} losers, -${abs(lost):,.0f}. " + ", ".join(f"{n} {k}" for k, n in kinds.items()) + "."]
+           f"{len(losers)} losers. " + ", ".join(f"{n} {k}" for k, n in kinds.items()) + "."]
     dips = early_eod = early_am = 0
     for r in losers[:10]:
         e, sold, pk = num(r["entry"]), num(r["sold"]), num(r["peak_pct"]) or 0
-        usd = (sold - e) * (num(r["qty"]) or 1) * 100
         pct = (sold / e - 1) * 100
         if pk >= 100:
             dips += 1
@@ -110,7 +125,7 @@ if losers:
             else:
                 early_am += 1
             why = f"never worked, best +{pk:,.0f}%"
-        rev.append(f"• {ct(r['time_et'])} {contract(r['contract'])} -${abs(usd):,.0f} ({pct:,.0f}%): {kind(r['time_et'])}, {why}")
+        rev.append(f"• {ct(r['time_et'])} {contract(r['contract'])} {pct:,.0f}%: {kind(r['time_et'])}, {why}")
     fix = []
     if dips:
         fix.append(f"Exit: {dips} loser(s) later hit +100%. Test a wider stop in the first 10 minutes.")
@@ -119,8 +134,10 @@ if losers:
     if early_am:
         fix.append(f"Morning/Lunch entry: {early_am} loser(s). Test the 5m EMA stack filter.")
     rev.append("**Fix to test:** " + " ".join(fix))
-    lines.append("\n".join(rev))
-text = "\n\n".join(lines)
-print(text)
-if HOOK:
-    requests.post(HOOK, json={"content": text[:1900]}, timeout=15)
+    review = "\n".join(rev)
+for text in (card, review):
+    print(text + "\n")
+    while HOOK and text:   # a long day goes out in two posts, cut at an empty line
+        n = len(text) if len(text) <= 1900 else (text.rfind("\n\n", 0, 1900) if text.rfind("\n\n", 0, 1900) > 0 else 1900)
+        requests.post(HOOK, json={"content": text[:n]}, timeout=15)
+        text = text[n:].lstrip("\n")

@@ -17,7 +17,7 @@ import time
 from penny_common import (DRY, REPLAY, already_traded, buy, ct, dispatch, hm, market_day, now, pdc_spy,
                           pick, spx_ratio, spy_bars, tick, trade_post)
 
-SPX_MIN, SPX_MAX = 0.70, 2.50   # Nov 5 (Titi): SPX is never skipped. Was 1.50: the 10:30 ET puts jumped from over $2.50 to under $1.50 one strike apart
+SPX_MIN, SPX_MAX = 0.70, 2.80   # Dec 31 (Titi): $280 max before 13:30 ET, was $250 # Nov 5 (Titi): SPX is never skipped. Was 1.50: the 10:30 ET puts jumped from over $2.50 to under $1.50 one strike apart
 SPY_MAX = 0.60
 SPY_MIN = 0.30   # Dec 29 (Titi): SPY $0.30 to $0.60 (was $0.19) # Nov 11 (Titi): SPY no cheaper than $0.19
 SPY_QTY = 3

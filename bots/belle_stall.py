@@ -21,7 +21,7 @@ from penny_common import (LOTTO, entry_text, DRY, REPLAY, already_traded, buy, c
 STALL_RANGE = 15.0   # SPX points over the last 60 minutes (12 x 5m). Oct 29 backtest: 15 pts 5 of 5 (+49.7), 10 pts 2 of 2 (+22.9)
 TAP = 3.0            # EQH / EQL tolerance, SPX points
 NEAR = 5.0           # stall must sit within 5 points of the day high / low
-SPX_MIN, SPX_MAX = 1.50, 2.50   # SPX premium: cheap far out contracts lost 6 of 7 (Oct 16 to 21)
+SPX_MIN, SPX_MAX = 1.50, 2.00   # Dec 31 (Titi): "anything after lunch is 200$" (this bot only buys from 14:30 ET), was $250 # SPX premium: cheap far out contracts lost 6 of 7 (Oct 16 to 21)
 SPY_MAX = 0.60
 SPY_QTY = 3
 

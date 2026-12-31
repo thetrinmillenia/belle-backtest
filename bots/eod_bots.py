@@ -6,6 +6,8 @@
   ELLA EOD  14:30 ET (Dec 16, Titi: "bots should start at 14:30", was 14:00): enters at the 14:30 open.
   EDEN EOD  15:00 ET: same rule one hour later, the 14:30 30m candle against the day's open, entry at the 15:00 open.
   ESME EOD  15:30 ET (Dec 29, Titi; was 15:50): Belle's 2 PM trap / break read, else the 2 PM candle's color. Old 15:50 algo below.
+  Dec 31 (Titi): Ella and Eden use the locked targets (bots/tp_levels.py, set at 14:30 ET): sold at TP1 against the big trend, TP2 with
+            it, else 15:59 (Max does the selling). The EOD READ is posted at 14:35 ET.
   ELLA 14:40 ET (after the 14:35 candle closes) and EDEN 15:00 (Dec 29, Titi): follow the 2 PM candle (green = calls, red = puts), not Belle's last alert.
   (old) ESME 15:50 ET: the 15:50 algo. Direction = NQ's first 5m candle of the day (QQQ 09:30 bar, green = calls).
             Entry at the 15:45 candle close (15:49:30 ET), held to the close (Penny's late rule: -50% stop, out 15:59).
@@ -26,6 +28,8 @@ import time
 
 import requests
 
+import es_data   # Dec 31: ES candles that always load
+import tp_levels   # Dec 31 (Titi): the locked TP1 to TP5
 from eod_setups import last_sweep, premium_discount, scan
 
 from eod_race import standings
@@ -105,8 +109,7 @@ def es_vs_daily_open(m_close):
     """ES futures: the 30m candle close (5m bar ending at m_close) against the ES daily open (18:00 ET the evening
     before, the daily candle open on Titi's chart). Returns (dir, close, open) or None."""
     try:
-        r = requests.get("https://query1.finance.yahoo.com/v8/finance/chart/ES%3DF", params={"interval": "5m", "range": "5d"},
-                         headers={"User-Agent": "Mozilla/5.0"}, timeout=15).json()["chart"]["result"][0]
+        r = es_data.chart("ES=F", "5m", "5d")
         q = r["indicators"]["quote"][0]
         bars = {}
         for i, ts in enumerate(r["timestamp"]):
@@ -256,8 +259,7 @@ def ema_trend():
     1 / -1 when the 14 stayed on one side of the 50 for 90%+ of the candles, 15% or fewer closed back through the 50,
     and the gap is at least 1 ATR; else 0. Penny's EOD contracts Oct 20 to Dec 15: with such a trend 16 of 20 reached +100%."""
     try:
-        r = requests.get("https://query1.finance.yahoo.com/v8/finance/chart/ES%3DF", params={"interval": "5m", "range": "5d"},
-                         headers={"User-Agent": "Mozilla/5.0"}, timeout=15).json()["chart"]["result"][0]
+        r = es_data.chart("ES=F", "5m", "5d")
         q = r["indicators"]["quote"][0]
         e14 = e50 = None
         rng, today = [], []
@@ -335,6 +337,75 @@ def lod_hod_rule(B, upto):
     return d, (T or None), why
 
 
+def locked_targets(d, px):
+    """[(SPY price, name)] from the set locked at 14:30 ET, the ones still ahead of price. None when there is no set (the old targets are used)."""
+    plan = tp_levels.locked(day, "E2", dt.datetime.combine(day, dt.time(14, 40), ET) if REPLAY else None, save=not (REPLAY or DRY))
+    return [(x["spx"] / ratio, x["type"]) for x in tp_levels.ahead(plan, d, px * ratio)] or None
+
+
+def spx_today(B):
+    """Today's 5m candles in SPX points: the real index when Yahoo has the newest candle, else SPY scaled with the newest candle both have."""
+    try:
+        S = {t.hour * 60 + t.minute: (o, h, lo, c) for t, o, h, lo, c in es_data.candles("^GSPC", "5m", "1d") if t.date() == day}
+        if B[-1]["m"] in S:
+            return [dict(m=m, o=S[m][0], h=S[m][1], l=S[m][2], c=S[m][3]) for m in sorted(S) if m <= B[-1]["m"]]
+        r = next((S[b["m"]][3] / b["c"] for b in reversed(B) if b["m"] in S), ratio)
+    except Exception as e:
+        print("SPX candles failed", type(e).__name__)
+        r = ratio
+    return [dict(b, o=b["o"] * r, h=b["h"] * r, l=b["l"] * r, c=b["c"] * r) for b in B]
+
+
+def spx_pdc():
+    try:
+        return [c for t, _, _, _, c in es_data.candles("^GSPC", "1d", "1mo") if t.date() < day][-1]
+    except Exception as e:
+        print("SPX PDC failed", type(e).__name__)
+        d = _daily_spy(day)
+        return d[-1]["c"] * ratio if d else None
+
+
+def read_text(S, d, pdc, plan):
+    """Dec 31 (Titi, approved layout): the EOD READ, posted at 14:35 ET before Ella."""
+    two = [b for b in S if 840 <= b["m"] < 900]
+    px, w = S[-1]["c"], {1: ("BULLISH", "🟢"), -1: ("BEARISH", "🔴")}
+    rows = [f"**EOD READ: {'CALLS' if d == 1 else 'PUTS'}** {w[d][1]}", f"SPX {px:.2f}"]
+    if pdc:
+        rows.append(f"{'Above' if px >= pdc else 'Below'} PDC {pdc:.2f} ({px - pdc:+.1f} pts)")
+    rows.append(f"2 PM candle: {w[d][0]} {w[d][1]}\nHigh: {max(b['h'] for b in two):.2f}\nLow: {min(b['l'] for b in two):.2f}")
+    if plan and plan.get("trend"):
+        rows.append("Big trend: {} {}".format(*w[plan["trend"]]))
+    rows += [f"TP{x['tp']}: {x['spx']:.2f} ({x['type']})" for x in tp_levels.ahead(plan, d, px)]
+    return "\n\n".join(rows)
+
+
+def eod_read(B):
+    """Posts the EOD READ once and marks the day, so the relay does not post Belle's 15:00 read on top of it."""
+    d = two_pm(B, 900)[0]
+    if not d or B[-1]["m"] < 860:
+        print("eod read: the 2 PM candle is not there")
+        return
+    name = f"eodpost-{day}"
+    wl = []
+    if not (REPLAY or DRY):
+        wl = requests.get(f"{TRADE}/v2/watchlists", headers=H, timeout=10).json()
+        wl = wl if isinstance(wl, list) else []
+        if any(w.get("name") == name for w in wl):
+            print("eod read: already posted")
+            return
+    plan = tp_levels.locked(day, "E2", dt.datetime.combine(day, dt.time(14, 35), ET) if REPLAY else None, save=not (REPLAY or DRY))
+    text = read_text(spx_today(B), d, spx_pdc(), plan)
+    print(text)
+    hook = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()   # the reports channel, where Belle's read was
+    if REPLAY or DRY or not hook:
+        return
+    if requests.post(hook, json={"content": text[:1900]}, timeout=10).status_code < 300:
+        for w in wl:
+            if str(w.get("name", "")).startswith("eodpost-"):
+                requests.delete(f"{TRADE}/v2/watchlists/{w['id']}", headers=H, timeout=10)
+        requests.post(f"{TRADE}/v2/watchlists", headers=H, timeout=10, json={"name": name, "symbols": []})
+
+
 def run(B, nm):
     if len(B) < 2:
         return
@@ -364,6 +435,7 @@ def run(B, nm):
             dl, Tl, wl = lod_hod_rule(pre, m_entry)
             if dl:
                 d, T, why = dl, Tl, f"{wl} at the {hm(m_entry)} open"
+        T = locked_targets(d, pre[-1]["c"]) or T   # Dec 31 (Titi, approved): the locked targets. The direction rule above is unchanged
         trade(bot, d, why, sig, [b for b in B if b["m"] < m_entry], m_entry, T=T)
 
     hour_rule("ella", 840, 880, "14:00")   # Dec 29 (Titi): entry after the 14:35 candle closes (14:40 ET). Dec 16: was 14:30
@@ -457,16 +529,27 @@ if REPLAY:
     for nm in range(815, 960, 5):
         Bn = [b for b in allb if b["m"] + 5 <= nm]
         run_evie(Bn)
+        if nm == 875:
+            eod_read(Bn)
         if nm in (880, 900, 930):
             run(Bn, nm)
     print("replay done")
     sys.exit(0)
 
+READ_TRY = 0
 while True:
     n = now()
     nm = n.hour * 60 + n.minute
     if nm >= 956:
         break
+    if READ_TRY < 3 and 875 <= nm < 895 and (n.second >= 5 or nm > 875):   # Dec 31 (Titi): the EOD READ at 14:35 ET, before Ella
+        READ_TRY += 1
+        try:
+            eod_read([b for b in spy_bars(day) if b["m"] + 5 <= nm])
+            READ_TRY = 3
+        except Exception as e:
+            print("eod read failed", type(e).__name__, e)
+            time.sleep(10)
     sec = nm * 60 + n.second
     if 815 <= nm <= 955 and n.second >= 5 and nm % 5 == 0 and evie["seen"] != nm - 5:
         try:

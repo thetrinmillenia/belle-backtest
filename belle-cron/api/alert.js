@@ -11,7 +11,7 @@ const MIN_COST = 100; // Titi, Nov 20: SPX $100 to $250 all day (was $70). Her N
 const SPY_MAX = 60; // Titi, Oct 19: SPY not much higher than $0.60 per contract
 const SPY_MIN = 30; // Dec 29 (Titi): every SPY contract $0.30 to $0.60, about $150 to $200 for three (was $0.19) // Titi, Nov 11: SPY no cheaper than $0.19 (the $0.11 761C was too far out to make money)
 const TARGET_COST = 100; // Titi, Oct 16: loves premiums around $100
-const MAX_COST = 200;   // Dec 11 (Titi): SPX too expensive, cap $200 (was $250)
+const MAX_COST = 280;   // Dec 31 (Titi): "rise the cost to around 250 to 280 as a max for Penny", before 13:30 ET only. After lunch stays $200 (EOD_MAX) // Dec 11 (Titi): SPX too expensive, cap $200 (was $250)
 // // Titi, Oct 17: anything over $250 is too much
 const EOD_MAX = 200, EOD_MIN = 70;   // Dec 29 (Titi): EOD SPX allowed down to $70 (was $100)   // Dec 11 (Titi): EOD SPX cap $200 (was $250)
 //   // Dec 9 (Titi): EOD SPX back to $250 (was $170 for part of Dec 9). Morning $250 too. // Titi, Nov 20: EOD cap $250 (was $170). Nov 20 the $170 cap skipped every SPX put from 13:30 ET; her own $240 put went +1,048%
@@ -156,7 +156,19 @@ export default async function handler(req, res) {
     if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = { content: body }; } }
     const a = readAlert(body);
     if (!a) {
-      if (body && body.content) await discord(body.content);
+      // Dec 31 (Titi, approved): the EOD bots post the EOD READ at 14:35 ET with the locked targets, so Belle's own 15:00 read is not
+      // posted again. It is still saved below for Esme and the 15:05 check. If the bots' read did not go out today, Belle's is posted.
+      // The 2 PM trap and break messages always post.
+      const txt = String((body && body.content) || '').replace(/\*/g, '').trim();
+      let replaced = false;
+      if (/^EOD READ/.test(txt) && !/TRAP|BREAK/i.test(txt)) {
+        try {
+          const t0 = et();
+          const wl0 = await (await fetch(`${TRADE}/v2/watchlists`, { headers: H() })).json();
+          replaced = (Array.isArray(wl0) ? wl0 : []).some(w => w.name === `eodpost-${t0.y}-${t0.m}-${t0.d}`);
+        } catch (e) { replaced = false; }
+      }
+      if (body && body.content && !replaced) await discord(body.content);
       // Nov 11 (Titi): the EOD READ proves Belle's alert is running today; mark it so the 15:05 ET Belle check stays quiet
       if (body && /^EOD READ/.test(String(body.content || '').replace(/\*/g, '').trim())) {   // Dec 30: Belle's message starts with bold stars, so strip them first (the mark was missed and the 15:05 check warned falsely)
         try { const t0 = et(); await fetch(`${TRADE}/v2/watchlists`, { method: 'POST', headers: H(), body: JSON.stringify({ name: `belle-seen-${t0.y}-${t0.m}-${t0.d}`, symbols: [] }) }); } catch (e) { }
@@ -448,7 +460,7 @@ export default async function handler(req, res) {
         const belleK = Number(root === 'SPY' ? a.spyStrike : a.spxStrike);
         const startK = belleK > 0 && Math.abs(belleK - price) <= (root === 'SPY' ? 10 : 100) ? belleK : ruleStrike(root, cp, price, mins);
         // Dec 9 (Titi): just buy Belle's strike to see if it works. A cheap Belle strike is bought as is (no move closer to the money).
-        let c = await pick(root, cp, price, ymd, startK, maxCost, startK === belleK && root !== 'SPY' ? 0 : minCost, mins >= 810 ? (root === 'SPY' ? 100 : EOD_MAX) : (mins <= 750 ? (root === 'SPY' ? 100 : 250) : 0), held, mins <= 750 ? (root === 'SPY' ? SPY_MIN : 70) : minCost);   // Dec 16 (Titi): a morning trade is not skipped for price either: nothing inside the band -> the closest contract, SPX $70 to $250, SPY $0.19 to $1.00
+        let c = await pick(root, cp, price, ymd, startK, maxCost, startK === belleK && root !== 'SPY' ? 0 : minCost, mins >= 810 ? (root === 'SPY' ? 100 : EOD_MAX) : (mins <= 750 ? (root === 'SPY' ? 100 : MAX_COST) : 0), held, mins <= 750 ? (root === 'SPY' ? SPY_MIN : 70) : minCost);   // Dec 16 (Titi): a morning trade is not skipped for price either: nothing inside the band -> the closest contract, SPX $70 to $250, SPY $0.19 to $1.00
         if (!c) { shadowAdd(root, 'no contract under the price cap'); notes.push(root === 'SPY' ? 'SPY skipped, nothing between $0.30 and $0.60 within 60 strikes' : `SPX skipped, nothing between ${minCost} and ${maxCost} within 60 strikes`); continue; }
         if (c.outside) notes.push(`${label}: nothing between $${minCost} and $${maxCost}, so Penny took the closest at $${Math.round(c.cost * qty)}`);
         else if (c.moved < 0) notes.push(`${label}: Belle's ${c.chart ? c.chart.strike : ''}${cp} was under $${minCost}, so Penny went ${-c.moved} strike${c.moved < -1 ? 's' : ''} closer to the money`);

@@ -56,6 +56,15 @@ def _yf(sym, interval, period, how):
 def bars(sym, interval="5m", period="5d"):
     """Dec 30 (Titi): Yahoo sent nothing for ES and NQ once. Try a second Yahoo method, then a wider pull, before giving up."""
     import time
+    if sym.endswith("=F"):   # Dec 31: Yahoo sends no futures candles for 5 days or less, es_data asks for more and cuts it down
+        try:
+            import es_data
+            df = pd.DataFrame(es_data.candles(sym, interval, period), columns=["t", "open", "high", "low", "close"]).set_index("t")
+            df.index = pd.to_datetime(df.index, utc=True).tz_convert(ET)
+            if len(df):
+                return df
+        except Exception as e:
+            print("es_data", sym, interval, period, "failed", e)
     tries = [(period, "download"), (period, "history")] + ([("5d", "history")] if period == "1d" else [])
     for i, (per, how) in enumerate(tries):
         try:
@@ -654,6 +663,22 @@ def release(now):
     return "\n\n".join(parts)
 
 
+def target_block(now):
+    """Dec 31 (Titi): the afternoon setup shows the 4H targets for the big trend's side. They are locked at 13:30 ET, this is the early look."""
+    try:
+        import tp_levels
+        es, basis = tp_levels.load(now)
+        p = tp_levels.build(es, basis, now.date(), "E1", at=now)
+        d = p["trend"]
+        rows = [f"TP{x['tp']}: {x['spx']:.2f} ({x['type']})" for x in p["up" if d == 1 else "down"]]
+        if d and rows:
+            return "\n\n".join([f"**Targets:** big trend {'BULLISH 🟢' if d == 1 else 'BEARISH 🔴'}"] + rows)
+    except Exception as e:
+        print("targets failed", type(e).__name__, e)
+    return ("**Targets:** W1 about 12 pts doubles a 10 to 40 OTM contract (typically 25 to 30 min). "
+            "W2 about 8 pts doubles a 10 to 30 OTM contract (about 5 min).")
+
+
 def afternoon(now):
     parts = [f"**BELLE AFTERNOON SETUP** {now.strftime('%A %b %d')} | {both(now)}"]
     for name, sym in SYMS.items():
@@ -695,8 +720,7 @@ def afternoon(now):
         print("expected move failed", e)
     parts.append(f"**Range left today:** a {now.strftime('%A')} averages about {ATR.get(now.weekday(), 80)} SPX pts. "
                  "Mark the 2 PM to 3 PM range at 3 PM: power hour breaks it 88% of days.")
-    parts.append("**Targets:** W1 about 12 pts doubles a 10 to 40 OTM contract (typically 25 to 30 min). "
-                 "W2 about 8 pts doubles a 10 to 30 OTM contract (about 5 min).")
+    parts.append(target_block(now))
     parts.append(FOOT)
     return "\n\n".join(parts)
 

@@ -31,9 +31,9 @@ def four_hour(day, hm, up):
     """Dec 17 (Titi): "something for Max to DEF know is the 4H profiles". ES 4H candles from the 18:00 ET open, closed ones only. Text only."""
     import datetime as dt
     from zoneinfo import ZoneInfo
-    import requests
+    import es_data
     et = ZoneInfo("America/New_York")
-    r = requests.get("https://query1.finance.yahoo.com/v8/finance/chart/ES%3DF", params={"interval": "1h", "range": "5d"}, headers={"User-Agent": "Mozilla/5.0"}, timeout=5).json()["chart"]["result"][0]
+    r = es_data.chart("ES=F", "1h", "5d")
     q, C = r["indicators"]["quote"][0], {}
     for ts, o, h, l, c in zip(r["timestamp"], q["open"], q["high"], q["low"], q["close"]):
         if None in (o, h, l, c):
@@ -121,9 +121,9 @@ def hour_shift(day, hm, up):
     (median 8 hours earlier), but only 61% of 1H shifts became a 4H shift. Text only, no trade change."""
     import datetime as dt
     from zoneinfo import ZoneInfo
-    import requests
+    import es_data
     et = ZoneInfo("America/New_York")
-    r = requests.get("https://query1.finance.yahoo.com/v8/finance/chart/ES%3DF", params={"interval": "1h", "range": "1mo"}, headers={"User-Agent": "Mozilla/5.0"}, timeout=5).json()["chart"]["result"][0]
+    r = es_data.chart("ES=F", "1h", "1mo")
     q = r["indicators"]["quote"][0]
     now_ = dt.datetime.combine(day, dt.time(int(hm[:2]), int(hm[3:5])), et)
     H, C = [], {}

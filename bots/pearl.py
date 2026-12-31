@@ -2,14 +2,14 @@
 
 Rules (Titi, Dec 30 2026: "almost everything should match penny except for the small things we change"):
   - SPX only. 2 contracts of the same strike, Belle's strike like Penny, ask $0.70 to $2.00 (further out when it costs more).
-  - Sells 1 at TP1, the other one runs. TP posts on. Morning TP1 to TP5 = fibs of the 09:30 to 10:00 ET swing, then the Belle
-    Levels (PDH, PDL, PWH, PWL, PW 50%). Afternoon = Belle's own targets. Targets already passed at the fill do not count.
-  - Morning (10:00 to 11:30 ET): the runner holds until a 5m SPY candle closes past Belle's stop, or 15:59 ET.
-    Against the daily trend: everything out at +100% (the parked +50% rule is still Titi's call).
-  - Afternoon (13:30 ET on): no entry against a trend day. Chop sells at +100%. 13:30 to 13:59 entries sell at +100%.
-    Trend from 14:00 ET holds to 15:59. No stop.
-  - Real money limits Penny does not have: one trade at a time, one morning trade a day, 1 loss and done, no new entries after
-    +$1,000, a -40% stop on morning trades, and entries only on the right side of the 5m 200 EMA.
+  - Dec 31 (Titi, approved): the targets are the locked TP1 to TP5 (bots/tp_levels.py), the same set Penny and the EOD bots use.
+  - Morning (10:00 to 11:30 ET) WITH the big trend: the first contract sells at TP2. The second is held two hours: then it sells if
+    TP2 was already hit, else at TP2. Until then only Belle's chart stop (5m close), the -60% option stop or Belle flipping sides sells.
+    AGAINST it: both out at +50%, or at +20% if it fades first. Same stops.
+  - Afternoon (13:30 ET on): both out at TP1 against the big trend, at TP2 with it, else 15:59. No option stop. Kept from Dec 30: no
+    entry against a trend day, chop and 13:30 to 13:59 entries sell at +100%.
+  - Real money limits Penny does not have: one trade at a time, one morning trade a day, 1 loss and done, -$250 on the day, no new
+    entries after +$1,000, and entries only on the right side of the 5m 200 EMA.
   - Everything out at 15:59 ET no matter what.
 Safety:
   - OFF unless the repo variable PEARL_ON is exactly "true".
@@ -17,7 +17,7 @@ Safety:
   - A signal older than 3 minutes is ignored (no stale entries).
   - She only buys options, so the most one trade can lose is what she paid (never more than $400).
   - DRY=1: reads prices and prints what she would do, places no orders (works before the live keys exist).
-  - Discord: only the approved messages (entry, TP hits, out, done for the day) go to the Pearl channel
+  - Discord: only the approved messages (entry, sold, out, done for the day; bots/tp_watch.py posts the targets and TP hits) go to the Pearl channel
     (secret PEARL_WEBHOOK_URL, Titi adds it herself). Everything else stays in the GitHub log.
 """
 import datetime as dt
@@ -29,17 +29,20 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+import tp_levels
+
 ET = ZoneInfo("America/New_York")
 LIVE = "https://api.alpaca.markets"        # LIVE trading endpoint. Pearl only.
 DATA = "https://data.alpaca.markets"
-QTY = 2                           # Dec 30 (Titi): 2 of the same SPX strike, sell 1 at TP1, hold the other longer
+QTY = 2                           # Dec 30 (Titi): 2 of the same SPX strike, sell 1 at TP2 (Dec 31), hold the other longer
 MAX_ASK, MIN_ASK = 2.00, 0.70     # Dec 30 (Titi): cap $2.00 so she buys the same strike as Penny (was $1.50)
-MAX_DAY_LOSS = 60.0               # Nov 2: done for the day at -$60
+MAX_DAY_LOSS = 250.0              # Dec 31 (Titi): done for the day at -$250 (was -$60)
 DAY_GOAL = 1000.0                 # Nov 2: no new entries once +$1,000 for the day; an open trade keeps running
 LAST_ENTRY = 15 * 60 + 50
 EXIT_MIN = 15 * 60 + 59
 WINDOWS = {"W1": (10 * 60, 11 * 60 + 30), "STALL": (14 * 60, LAST_ENTRY), "EOD": (13 * 60 + 30, 15 * 60 + 55)}   # Nov 2: EOD from 13:30 ET like Penny
-SAFETY = 0.60                     # Nov 2: safety stop -40% of premium, morning trades only
+SAFETY = 0.40                     # Dec 31 (Titi): option stop -60%, morning trades only (was -40%). Her chat shows -50%
+HOLD = 7200                       # Dec 31 (Titi): with the big trend the second contract is held two hours
 
 DRY = os.environ.get("DRY", "").strip() == "1"
 KEY = os.environ.get("PEARL_KEY_ID", "").strip()
@@ -72,10 +75,6 @@ def targets():
         except ValueError:
             pass
     return out
-
-
-FIBS = (1.0, 1.272, 1.618, 2.0, 2.618)   # TP1 to TP5 (Titi, Dec 30), measured on the 09:30 to 10:00 ET swing
-FIB_LOCK = dt.time(10, 0)                 # the swing is final here, a new high or low later never moves it
 
 
 def say(text):
@@ -183,47 +182,49 @@ def spy_bars(tf, days):
             return out
 
 
-def yahoo_spx(interval, rng):
-    """SPX candles from Yahoo, oldest first: (time ET, high, low, close)."""
-    j = requests.get("https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC", params={"interval": interval, "range": rng},
-                     headers={"User-Agent": "Mozilla/5.0"}, timeout=15).json()["chart"]["result"][0]
-    q = j["indicators"]["quote"][0]
-    return [(dt.datetime.fromtimestamp(t, ET), h, lw, c) for t, h, lw, c in zip(j["timestamp"], q["high"], q["low"], q["close"]) if h and lw and c]
+def locked_plan(at, r):
+    """[(name, SPY, SPX)] still ahead of price from the locked set, and the big trend (1, -1 or 0). Belle's own targets when it can't be read."""
+    m = at.hour * 60 + at.minute
+    plan = tp_levels.locked(at.date(), tp_levels.kind_for(m), save=not DRY)
+    big = tp_levels.trend_now(at)[0] or (plan or {}).get("trend", 0)
+    px = spy_last()
+    out = [(f"TP{x['tp']}", round(x["spx"] / r, 2), x["spx"]) for x in tp_levels.ahead(plan, D, px * r)] if px else []
+    return out or [t for t in targets() if px and (t[1] - px) * D > 0], big
 
 
-def fib_plan(m5, daily, today, d):
-    """Morning targets in SPX points (Titi, Dec 30): the fibs of the 09:30 to 10:00 ET swing, then the Belle Levels past TP5
-    (yesterday's and last week's high, low and 50%). d = 1 calls, -1 puts. [] when the first 30 minutes are not complete."""
-    am = [b for b in m5 if b[0].date() == today and dt.time(9, 30) <= b[0].time() < FIB_LOCK]
-    if len(am) < 6:
-        return []
-    hi, lo = max(b[1] for b in am), min(b[2] for b in am)
-    start = lo if d == 1 else hi
-    out = [(f"TP{i}", start + d * (hi - lo) * f) for i, f in enumerate(FIBS, 1)]
-    past = [b for b in daily if b[0].date() < today]
-    monday = today - dt.timedelta(days=today.weekday())
-    week = [b for b in past if monday - dt.timedelta(days=7) <= b[0].date() < monday]
-    lv = []
-    if past:
-        lv += [("PDH", past[-1][1]), ("PDL", past[-1][2])]
-    if week:
-        h, lw = max(b[1] for b in week), min(b[2] for b in week)
-        lv += [("PWH", h), ("PWL", lw), ("PW 50%", (h + lw) / 2)]
-    return out + sorted((x for x in lv if (x[1] - out[-1][1]) * d > 0), key=lambda x: x[1] * d)
-
-
-def morning_targets():
-    """[(name, SPY, SPX)]. SPY from the SPX / SPY ratio of the same 5m candles today. Belle's own two targets when it can't be read."""
+def live_ratio():
+    """SPX / SPY right now from the newest 5m candle both have today, else the prior day's closes."""
     try:
-        m5 = yahoo_spx("5m", "1d")
-        plan = fib_plan(m5, yahoo_spx("1d", "1mo"), n0.date(), D)
-        spx = {b[0]: b[3] for b in m5}
-        both = [spx[r[0]] / r[3] for r in rth5(1) if r[0] in spx]
-        if plan and both and 9.5 < both[-1] < 10.5:
-            return [(n, round(v / both[-1], 2), round(v, 2)) for n, v in plan]
+        r = tp_levels.spx_per_spy({b[0]: b[3] for b in rth5(1)})
+        if r:
+            return r
     except Exception as e:
-        print("morning targets failed", type(e).__name__)
-    return targets()
+        print("live ratio failed", type(e).__name__)
+    return spx_ratio()
+
+
+def flipped(since):
+    """True when Penny's manager was started for the other side after the fill (every Belle, ORB and EOD bot buy starts one). Read only."""
+    try:
+        t = os.environ.get("GH_TOKEN", "").strip()
+        r = requests.get("https://api.github.com/repos/thetrinmillenia/belle-backtest/actions/workflows/belle-manage.yml/runs", timeout=15,
+                         headers={"Accept": "application/vnd.github+json", **({"Authorization": f"Bearer {t}"} if t else {})},
+                         params={"per_page": 30, "created": f">={since.astimezone(dt.timezone.utc):%Y-%m-%dT%H:%M:%SZ}"}).json()
+        other = "PUTS" if D == 1 else "CALLS"
+        return any(str(x.get("display_title", "")).endswith(other) for x in r.get("workflow_runs") or [])
+    except Exception as e:
+        print("flip check failed", type(e).__name__)
+        return False
+
+
+def entry_post(side, at, k, price, stop_spx, tps):
+    """Dec 31 (Titi, approved layout "yes to 2"). The option stop shown is -50%."""
+    rows = [f"**PEARL {side}** {'🟢' if side == 'CALLS' else '🔴'} {at:%H:%M} ET ({ct(at)} CT)\nSPX {k}{side[0]} at **${price:.2f}**"]
+    half = f"option at **${int(price * 50 + 0.5 + 1e-9) / 100:.2f}**"
+    rows.append(f"🛑 SPX {'below' if side == 'CALLS' else 'above'} {stop_spx:.2f} or {half}" if stop_spx else f"🛑 {half[0].upper()}{half[1:]}")
+    if tps:
+        rows.append("\n".join(f"🎯 {t[0]}: {t[2]:.2f}" for t in tps[:2]))
+    return "\n\n".join(rows)
 
 
 def rth5(days):
@@ -307,7 +308,7 @@ def tick(p):
     return round(-(-p // 0.05) * 0.05, 2) if p < 3 else round(-(-p // 0.10) * 0.10, 2)
 
 
-# ---------- today's record (1 loss and done, -$150 day limit, one trade at a time) ----------
+# ---------- today's record (1 loss and done, -$250 day limit, one trade at a time) ----------
 if LIVE:
     start = dt.datetime.combine(n0.date(), dt.time(0, 0), ET).isoformat()
     orders = requests.get(f"{LIVE}/v2/orders", headers=H, timeout=15,
@@ -320,7 +321,7 @@ if LIVE:
     if any(len(p.get("symbol", "")) > 15 for p in (pos if isinstance(pos, list) else [])):
         say("Pearl: already holding an option. One trade at a time.")
         sys.exit(0)
-    # A trade ends when nothing is left: selling 1 at TP1 and the runner later is one trade, one win or loss
+    # A trade ends when nothing is left: selling 1 at TP2 and the runner later is one trade, one win or loss
     lots, day_pl, losses, trade = defaultdict(list), 0.0, 0, 0.0
     for o in sorted((o for o in orders if float(o.get("filled_qty") or 0) > 0), key=lambda o: o.get("filled_at") or o["created_at"]):
         q, p = int(float(o["filled_qty"])), float(o["filled_avg_price"])
@@ -352,7 +353,7 @@ else:
     cash = 10_000.0
 
 # ---------- entry ----------
-ratio = spx_ratio()
+ratio = live_ratio()
 spy = spy_last()
 if not spy:
     say("Pearl: no SPY price. Nothing done.")
@@ -386,6 +387,8 @@ plan = (f"Pearl {SOURCE} {SIDE}: {QTY} SPX {c['k']}{CP} limit {lim:.2f} (${lim *
         f"Stop SPY {SPY_STOP}. Targets {targets()}. {'Against' if CT else 'With'} the trend. Why: {WHY}")
 if DRY:
     say("[DRY, no order] " + plan)
+    t_, big_ = locked_plan(n0, ratio)
+    say(f"[DRY] big trend {big_}, targets ahead {t_}\n\n" + entry_post(SIDE, n0, c["k"], lim, SPY_STOP * ratio if SPY_STOP else None, t_))
     sys.exit(0)
 say(plan)
 o = requests.post(f"{LIVE}/v2/orders", headers=H, timeout=15,
@@ -424,10 +427,11 @@ entry, bought = float(x["filled_avg_price"]), left
 say(f"Pearl: filled {bought} SPX {c['k']}{CP} at {entry:.2f} (${entry * 100 * bought:.0f})")
 K = f"SPX {c['k']}{CP}"
 LATE = m0 >= 810
-TAKE100 = (CHOP or m0 < 840) if LATE else CT   # everything out at +100%: afternoon chop, 13:30 to 13:59 entries, mornings against the trend
+TAKE100 = LATE and (CHOP or m0 < 840)   # everything out at +100%: afternoon chop and 13:30 to 13:59 entries
 nf = now()
-post(f"**PEARL {SIDE}  {nf:%H:%M} ET ({ct(nf)} CT)**\n\nBought {bought} {K} at {entry:.2f} (${entry * 100 * bought:.0f})\n\n"
-     f"{'Choppy day: selling at +100%' if TAKE100 else 'Trend day: holding'}\n\nWhy:  {WHY}")
+TPS, BIG = locked_plan(nf, ratio)
+WITH = BIG == D if BIG else not CT
+post(entry_post(SIDE, nf, c["k"], entry, SPY_STOP * ratio if SPY_STOP else None, TPS))
 
 
 def sell(q):
@@ -457,12 +461,12 @@ def chart_stop():
         return False
 
 
-# ---------- manage (Titi, Dec 30): sell 1 at TP1, the other one runs ----------
-s0 = spy_last() or spy
-TPS = [t for t in (targets() if LATE else morning_targets()) if (t[1] - s0) * D > 0]   # only targets still ahead at the fill
+# ---------- manage (Titi, Dec 31, see the rules at the top) ----------
 NAME = f"SPXW {c['k']}{CP}"
-print("targets ahead:", TPS, "| all out at +100%:", TAKE100, "| Belle's stop:", SPY_STOP)
-peak, reason, banked, chart_t = entry, None, [], 0.0
+TPN = 2 if WITH or not LATE else 1
+GOAL = TPS[TPN - 1] if len(TPS) >= TPN else None   # not enough targets ahead: nothing sells at a target
+print("targets ahead:", TPS, "| with the big trend:", WITH, "| sells at:", GOAL, "| all out at +100%:", TAKE100, "| Belle's stop:", SPY_STOP)
+peak, reason, banked, chart_t, flip_t, hit, armed, t_in = entry, None, [], 0.0, time.time(), False, False, time.time()
 while reason is None:
     try:
         b, a = quote(c["sym"])
@@ -481,21 +485,12 @@ while reason is None:
     if TAKE100 and px and px >= entry * 2.0:
         reason = "+100%"
         break
-    if TPS and s_now and (s_now - TPS[0][1]) * D >= 0 and not (left > 1 and px and px < entry):   # the first contract is never sold at a loss on a target
-        tp = TPS.pop(0)
-        nxt = f"{TPS[0][0]} {TPS[0][2]:.2f}" if TPS else ""
-        if left > 1:
-            got = sell(1)
-            if got is None:
-                reason = "sale not confirmed"
-                break
-            banked.append(got)
-            left -= 1
-            post(f"{NAME} \u00b7 {tp[0]} HIT {tp[2]:.2f}\n\nSold 1 of {bought} @ ${got:.2f} ({got / entry * 100 - 100:+.0f}%)"
-                 + (f"\n\nRunner holds for {nxt}" if nxt else ""))
-        else:
-            post(f"{NAME} \u00b7 {tp[0]} HIT {tp[2]:.2f}\n\nRunner {(px or entry) / entry * 100 - 100:+.0f}%" + (f" \u00b7 next {nxt}" if nxt else ""))
-        continue
+    if GOAL and s_now and (s_now - GOAL[1]) * D >= 0:
+        hit = True
+    held = time.time() - t_in >= HOLD
+    if LATE and hit:
+        reason = f"{GOAL[0]} hit"
+        break
     if not LATE:
         if px and px <= entry * SAFETY:
             reason = "stop"
@@ -504,6 +499,32 @@ while reason is None:
             chart_t = time.time()
             if chart_stop():
                 reason = "chart stop"
+                break
+        if WITH:
+            if time.time() - flip_t >= 60:
+                flip_t = time.time()
+                if flipped(nf):
+                    reason = "Belle flipped sides"
+                    break
+            if hit and held:   # two hours are over: the rest goes
+                reason = f"{GOAL[0]} hit"
+                break
+            if hit and left > 1 and not banked and not (px and px < entry):   # the first contract is never sold at a loss on a target
+                got = sell(1)
+                if got is None:
+                    reason = "sale not confirmed"
+                    break
+                banked.append(got)
+                left -= 1
+                post(f"{NAME} \u00b7 {GOAL[0]} HIT {GOAL[2]:.2f}\n\nSold 1 of {bought} @ ${got:.2f} ({got / entry * 100 - 100:+.0f}%)")
+                continue
+        elif px and time.time() - t_in >= 300:   # against the big trend: quick exit, nothing in the first 5 minutes (same as Max)
+            if px >= entry * 1.5:
+                reason = "+50%"
+                break
+            armed = armed or px >= entry * 1.25
+            if armed and px <= entry * 1.2:
+                reason = "+20% lock"
                 break
     time.sleep(2)
 

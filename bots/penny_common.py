@@ -275,9 +275,8 @@ def sweep_setup(day, d, spy_now=None):
                 if f >= day and exp is None:
                     exp = (y, mo)
         sym = f"ES{'HMUZ'[(exp[1] // 3) - 1]}{exp[0] % 100:02d}.CME"
-        j = requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}", timeout=15,
-                         params={"interval": "5m", "range": "5d", "includePrePost": "true"},
-                         headers={"User-Agent": "Mozilla/5.0"}).json()["chart"]["result"][0]
+        import es_data   # Dec 31: Yahoo sends no futures candles for 5 days or less, es_data asks for more
+        j = es_data.chart(sym, "5m", "5d")
         q = j["indicators"]["quote"][0]
         B = [(dt.datetime.fromtimestamp(t, ET), h, l, c) for t, h, l, c in zip(j["timestamp"], q["high"], q["low"], q["close"]) if h and l and c]
         prev = max(b[0].date() for b in B if b[0].date() < day and dt.time(9, 30) <= b[0].time() < dt.time(16, 0))
