@@ -83,17 +83,15 @@ def run(tr, edge, stop=.6, onclose=False, bad=None):
 
 
 
-def y5(sym):
-    j = requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}", params={"interval": "5m", "range": "60d"}, headers={"User-Agent": "Mozilla/5.0"}, timeout=30).json()["chart"]["result"][0]
+def y5(f):
     out, e = {}, None
-    for t, c in zip(j["timestamp"], j["indicators"]["quote"][0]["close"]):
-        if c is None: continue
-        t = dt.datetime.fromtimestamp(t, ET)
-        if sym != "ES=F" and not dt.time(9, 30) <= t.time() < dt.time(16, 0): continue
+    for r in csv.DictReader(open(f)):
+        t, c = dt.datetime.fromisoformat(r["Datetime"]).astimezone(ET), float(r["Close"])
+        if "GSPC" in f and not dt.time(9, 30) <= t.time() < dt.time(16, 0): continue
         e = c if e is None else c * 2 / 14 + e * 12 / 14
         out[t + dt.timedelta(minutes=5)] = (c, e)          # keyed by the candle's close time
     return out
-ES, SX = y5("ES=F"), y5("%5EGSPC")
+ES, SX = y5("data/ESF.csv"), y5("data/GSPC.csv")
 def wrong(D, d):
     a = {t for t, (c, e) in ES.items() if t.date() == d and (c - e) * D < 0}
     b = {t for t, (c, e) in SX.items() if t.date() == d and (c - e) * D < 0}
