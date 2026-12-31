@@ -385,7 +385,7 @@ export default async function handler(req, res) {
       // and the cheap rule strike is kept (Nov 5: VIX1D 12.08, the 7515P at $0.90 went +6,022%).
       let lowVix = false, vix1d = null;
       try {
-        const vj = await (await fetch('https://query1.finance.yahoo.com/v8/finance/chart/%5EVIX1D?interval=5m&range=1d', { headers: { 'User-Agent': 'Mozilla/5.0' } })).json();
+        const vj = await (await fetch('https://query1.finance.yahoo.com/v8/finance/chart/%5EVIX1D?interval=5m&range=1d', { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(3000) })).json();   // Dec 31 (Titi): 3 s limit. Yahoo hung at 10:05 ET and Penny never bought; no answer -> no low VIX check, Penny buys
         const m = vj.chart.result[0].meta; vix1d = Number(m.previousClose || m.chartPreviousClose);   // yesterday's close, fixed for the whole day
         lowVix = vix1d > 0 && vix1d < 14;
       } catch (e) { lowVix = false; }
