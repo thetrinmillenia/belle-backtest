@@ -287,7 +287,7 @@ if stage >= 2 and want == stage
 float yearOpen = request.security(syminfo.tickerid, "12M", open, lookahead = barmerge.lookahead_on)
 var array<line>  lines  = array.new<line>()
 var array<label> labels = array.new<label>()
-var table tb = table.new(position.top_center, 1, 1)
+var table tb = table.new(position.top_right, 1, 1)
 if barstate.islast
     for x in lines
         line.delete(x)
@@ -295,7 +295,7 @@ if barstate.islast
         label.delete(x)
     lines.clear()
     labels.clear()
-    int right = time + 12 * timeframe.in_seconds() * 1000
+    int right = time + 8 * timeframe.in_seconds() * 1000
     bool known = isES or isSPX or isSPY
     if known and okTf and stage > 0 and trend != 0
         color c = trend == 1 ? upC : dnC
@@ -307,10 +307,10 @@ if barstate.islast
                 bool done = hit.get(i) == 1
                 lines.push(line.new(t0, v.get(i), right, v.get(i), xloc.bar_time, color = done ? color.new(c, 55) : c, style = stage == 1 ? line.style_dashed : line.style_solid, width = 2))
                 string txt = "TP" + str.tostring(i + 1) + "  " + str.tostring(v.get(i), "#.00") + (showType ? "  " + kindName(k.get(i)) : "") + (done ? "  ✓" : "")
-                labels.push(label.new(right, v.get(i), txt, xloc.bar_time, style = label.style_label_left, color = color.new(c, 100), textcolor = c, size = size.normal))
+                labels.push(label.new(right, v.get(i), txt, xloc.bar_time, style = label.style_label_lower_right, color = color.new(c, 100), textcolor = c, size = size.normal))
         table.cell(tb, 0, 0, (trend == 1 ? "BULLISH above ES " : "BEARISH below ES ") + str.tostring(trendLev, "#.##") + (stage == 1 ? "  (early look, locks 10:00)" : stage >= 3 ? "  EOD" : ""), text_color = color.white, bgcolor = c, text_size = size.normal)
     else
         table.cell(tb, 0, 0, not known ? "Belle Targets: SPX, SPY or ES only" : not okTf ? "Belle Targets: use 30m or lower" : trend == 1 ? "BULLISH" : trend == -1 ? "BEARISH" : "No trend yet", text_color = color.white, bgcolor = trend == 1 ? upC : trend == -1 ? dnC : color.gray, text_size = size.normal)
     if showYear and not na(yearOpen)
         lines.push(line.new(time - 60 * timeframe.in_seconds() * 1000, yearOpen, right, yearOpen, xloc.bar_time, extend = extend.both, color = yearC, style = line.style_dotted, width = 2))
-        labels.push(label.new(right, yearOpen, "Yearly open  " + str.tostring(yearOpen, "#.00"), xloc.bar_time, style = label.style_label_left, color = color.new(yearC, 100), textcolor = yearC, size = size.normal))
+        labels.push(label.new(right, yearOpen, "Yearly open  " + str.tostring(yearOpen, "#.00"), xloc.bar_time, style = label.style_label_lower_right, color = color.new(yearC, 100), textcolor = yearC, size = size.normal))
