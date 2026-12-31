@@ -62,16 +62,16 @@ for i, d in enumerate(alld):
     if p not in v1 or p not in v3: continue
     for kind, (m, D) in signals(d).items():
         px = S[d].get(m, S[d].get(m - 1))[0]; ratio = spx[p] / S[p][959][3] if 959 in S[p] else 10.04; at_ = px * ratio
-        off = 35 if m < 720 else 10          # Belle's and Penny's strike rule by time of day, then one strike at a time to fit $0.70 to $2.50
+        off = 35 if m < 720 else 10          # Belle's and Penny's strike rule by time of day, then one strike at a time to fit $0.70 to $2.00
         base = int(round((at_ + D * off) / 5)) * 5; ks = [base + D * 5 * j for j in range(-10, 21)]
         occ = lambda k: f"SPXW{d:%y%m%d}{'C' if D > 0 else 'P'}{k * 1000:08d}"
         q = fetch("/v1beta1/options/bars", [occ(k) for k in ks], at(d, m), at(d, m + 4))
         pr = {k: q[occ(k)][0][2] + .05 for k in ks if q.get(occ(k))}
-        main = next((k for k in ks[10:] if pr.get(k, 9) <= 2.5), None)
-        if main is None or pr[main] < .7: main = next((k for k in reversed(ks[:11]) if .7 <= pr.get(k, 0) <= 2.5), None)
+        main = next((k for k in ks[10:] if pr.get(k, 9) <= 2.0), None)
+        if main is None or pr[main] < .7: main = next((k for k in reversed(ks[:11]) if .7 <= pr.get(k, 0) <= 2.0), None)
         if main is None: continue
         near, far = main - 5 * D, main + 5 * D
-        mate = near if pr.get(near, 9) <= 2.5 else far
+        mate = near if pr.get(near, 9) <= 2.0 else far
         c1 = next((k for k in ks[:-1] if k in pr and k + 5 * D in pr and pr[k] + pr[k + 5 * D] <= 2.5), None)
         names = {"main": main, "mate": mate, **({"p1": c1, "p2": c1 + 5 * D} if c1 else {})}
         o = fetch("/v1beta1/options/bars", sorted({occ(k) for k in names.values()}), at(d, m), at(d, 960))
