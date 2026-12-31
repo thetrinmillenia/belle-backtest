@@ -11,7 +11,7 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install requests
-      - run: N=250 python tools/pearl_one_trade_bt.py
+      - run: N=8 python tools/pearl_one_trade_bt.py
         env:
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}

@@ -62,16 +62,21 @@ for i, d in enumerate(alld):
     if p not in v1 or p not in v3: continue
     for kind, (m, D) in signals(d).items():
         px = S[d].get(m, S[d].get(m - 1))[0]; ratio = spx[p] / S[p][959][3] if 959 in S[p] else 10.04; at_ = px * ratio
-        ks = [int(round(at_ / 5)) * 5 + D * 5 * j for j in range(-1, 24)]
+        off = 35 if m < 720 else 10          # Belle's and Penny's strike rule by time of day, then one strike at a time to fit $0.70 to $2.50
+        base = int(round((at_ + D * off) / 5)) * 5; ks = [base + D * 5 * j for j in range(-10, 21)]
         occ = lambda k: f"SPXW{d:%y%m%d}{'C' if D > 0 else 'P'}{k * 1000:08d}"
         q = fetch("/v1beta1/options/bars", [occ(k) for k in ks], at(d, m), at(d, m + 4))
-        pr = {k: q[occ(k)][0][2] for k in ks if q.get(occ(k))}
-        main = next((k for k in ks if .65 <= pr.get(k, 0) <= 1.95), None)
+        pr = {k: q[occ(k)][0][2] + .05 for k in ks if q.get(occ(k))}
+        main = next((k for k in ks[10:] if pr.get(k, 9) <= 2.5), None)
+        if main is None or pr[main] < .7: main = next((k for k in reversed(ks[:11]) if .7 <= pr.get(k, 0) <= 2.5), None)
         if main is None: continue
         near, far = main - 5 * D, main + 5 * D
-        o = fetch("/v1beta1/options/bars", [occ(k) for k in (near, main, far)], at(d, m), at(d, 960))
-        legs = {n: [b for b in o.get(occ(k), []) if b[1] < 960] for n, k in (("near", near), ("main", main), ("far", far))}
-        if not legs["main"] or not legs["near"]: continue
+        mate = near if pr.get(near, 9) <= 2.5 else far
+        c1 = next((k for k in ks[:-1] if k in pr and k + 5 * D in pr and pr[k] + pr[k + 5 * D] <= 2.5), None)
+        names = {"main": main, "mate": mate, **({"p1": c1, "p2": c1 + 5 * D} if c1 else {})}
+        o = fetch("/v1beta1/options/bars", sorted({occ(k) for k in names.values()}), at(d, m), at(d, 960))
+        legs = {n: [b for b in o.get(occ(names[n]), []) if b[1] < 960] if n in names else [] for n in ("main", "mate", "p1", "p2")}
+        if not legs["main"] or not legs["mate"]: continue
         pre = [S[d][z] for z in S[d] if 240 <= z < 570]; ph, pl = max(z[1] for z in pre), min(z[2] for z in pre)
         tg = [("premkt", ph if D > 0 else pl)] + [(n, S[p][959 if 959 in S[p] else max(S[p])][3] * (1 + D * v[p] / 1587)) for n, v in (("v1", v1), ("v3", v3))]
         T.append(dict(d=d, kind=kind, m=m, D=D, px=px, legs=legs, k=main, tg=tg, ahead=(tg[0][1] - px) * D > 0))
@@ -93,7 +98,7 @@ def leg(t, name, stop, plan, tp=10.0):
             if h >= e * (1 + tp): return e * tp * 100
         prev = c
     return (max(prev - .05, 0) - e) * 100
-STRUCT = {"1 contract": ("main",), "2 same strike": ("main", "main"), "2 neighbors, 1 closer": ("near", "main"), "2 neighbors, 1 further": ("main", "far")}
+STRUCT = {"1 contract": ("main",), "2 same strike": ("main", "main"), "2 neighbors": ("mate", "main"), "2 neighbors, $250 total": ("p1", "p2")}
 def rep(tag, A, names, stop, plan, tps=(10.0, 10.0)):
     pl, wk, cost = {}, defaultdict(float), []
     for t in A:
@@ -111,7 +116,7 @@ for kind in ("hold", "retest"):
     A = [t for t in T if t["kind"] == kind]
     if not A: continue
     print("==", kind, len(A), "days", A[0]["d"], A[-1]["d"], "calls", sum(t["D"] > 0 for t in A))
-    for n in ("main", "near"):
+    for n in ("main", "mate"):
         P = [peak(t, n) for t in A]; f = lambda L, k: f"{sum(p[1][k] is not None for p in L)}/{len(L)}"
         print("H", kind, n, {f"+{k*100}%": f(P, k) for k in (1, 2, 5, 10)}, "dipped 50% first before +100%", sum(p[1][1] is not None and leg(t, n, .5, "close", 1.0) < 0 for p, t in zip(P, A)))
         for lab, g in (("premkt target ahead", [p for p, t in zip(P, A) if t["ahead"]]), ("premkt target passed", [p for p, t in zip(P, A) if not t["ahead"]]), ("calls", [p for p, t in zip(P, A) if t["D"] > 0]), ("puts", [p for p, t in zip(P, A) if t["D"] < 0])):
@@ -122,10 +127,14 @@ for kind in ("hold", "retest"):
     for sn, names in STRUCT.items():
         for stop in (None, .5):
             for plan in ("noon", "2h", "4h", "close"): rep(f"{kind} | {sn} | {'no stop' if stop is None else '-50% stop'} | {plan}", A, names, stop, plan)
-    for sn in ("1 contract", "2 same strike", "2 neighbors, 1 closer"):
+    for sn in STRUCT:
         for stop in (None, .5):
             for tn, tp in (("all at +100%", (1.0, 1.0)), ("all at +200%", (2.0, 2.0)), ("first +100%, second to +1000%", (1.0, 10.0)), ("first +200%, second to +1000%", (2.0, 10.0))):
                 if sn == "1 contract" and "first" in tn: continue
                 rep(f"{kind} | {sn} | {'no stop' if stop is None else '-50% stop'} | {tn}", A, STRUCT[sn], stop, "close", tp)
+    for lab, g in (("in by 11:00 ET", [t for t in A if t["m"] <= 660]), ("in after 11:00 ET", [t for t in A if t["m"] > 660]), ("calls", [t for t in A if t["D"] > 0]), ("puts", [t for t in A if t["D"] < 0])):
+        for sn in ("1 contract", "2 neighbors, $250 total"):
+            for plan in ("noon", "close"): rep(f"{kind} | {lab} | {sn} | -50% stop | {plan}", g, STRUCT[sn], .5, plan)
+            rep(f"{kind} | {lab} | {sn} | -50% stop | all at +200%", g, STRUCT[sn], .5, "close", (2.0, 2.0))
     for lab, g in (("premkt target ahead", [t for t in A if t["ahead"]]), ("premkt target passed", [t for t in A if not t["ahead"]])):
-        for plan in ("2h", "close"): rep(f"{kind} | {lab} | 2 neighbors, 1 closer | -50% stop | {plan}", g, STRUCT["2 neighbors, 1 closer"], .5, plan)
+        for plan in ("2h", "close"): rep(f"{kind} | {lab} | 2 neighbors | -50% stop | {plan}", g, STRUCT["2 neighbors"], .5, plan)
