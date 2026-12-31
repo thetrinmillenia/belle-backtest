@@ -407,6 +407,12 @@ def brief(sym, side, entry, day, hm):
         L.append(four_hour(day, hm, up))
     except Exception as e:
         L.append(f"4H profile: not available ({type(e).__name__})")
+    if root == "SPX" and hm < "13:30":   # Dec 30 (Titi): "log this so max learned". Text only, his exit does not use it
+        try:
+            from exit_log import lesson
+            L.append(lesson())
+        except Exception as e:
+            L.append(f"Exit log: not available ({type(e).__name__})")
     for x in [x for x in _rows("morning_targets") if x["date"] == str(day) and x["side"] == side][-1:]:
         L.append(f"Belle's first targets today: {x['t1']} / {x['t2']} / {x['sym']}")
     g = next((x for x in reversed(_rows("gex_log")) if x["sym"] == "SPY"), None)
