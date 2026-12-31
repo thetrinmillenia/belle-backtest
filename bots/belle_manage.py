@@ -483,9 +483,25 @@ def save(entry, exitp, peak, reason):
                     f"{entry:.2f}", "" if exitp is None else f"{exitp:.2f}", f"{peak:.2f}", reason])
 
 
-def wait_fill(oid, quiet=False):
-    """Strict hold-open rule (Titi, Oct 19): the limit order stays at the entry price (a pullback fills it, never chase).
-    Up to 10 minutes, canceled at once if SPY hits Belle's stop or it is 15:57 or later (a 15:55 EOD entry still gets 2 minutes to fill, Titi Oct 27)."""
+def cancel_buy(oid):
+    """Cancel a buy and wait until Alpaca confirms it. Returns the final order, or None if it is still not final."""
+    requests.delete(f"{TRADE}/v2/orders/{oid}", headers=H, timeout=10)
+    for _ in range(20):
+        x = get_order(oid)
+        if x.get("status") in ("filled", "canceled", "expired", "rejected"):
+            return x
+        time.sleep(1)
+    return None
+
+
+def bought(o):
+    """Contracts really bought on this order (a canceled order can still be part filled)."""
+    return float((o or {}).get("filled_qty") or 0) > 0
+
+
+def wait_fill(oid, secs=600, last=True):
+    """Waits for the buy. Returns the order once anything is bought, None when the trade is off, or "waiting" when secs are over
+    and last is False (the order is still working then). Canceled at once if SPY hits Belle's stop or it is EXIT_MIN or later."""
     start = time.time()
     while True:
         o = get_order(oid)
@@ -493,8 +509,9 @@ def wait_fill(oid, quiet=False):
         if st == "filled":
             return o
         if st in ("canceled", "expired", "rejected"):
-            if not quiet:
-                post(f"PENNY {LABEL}: not filled ({st})")
+            if bought(o):
+                return o
+            post(f"PENNY {LABEL}: not filled ({st})")
             return None
         try:
             spy = spy_price()
@@ -502,16 +519,122 @@ def wait_fill(oid, quiet=False):
             spy = None
         late = now().hour * 60 + now().minute >= EXIT_MIN
         broke = spy and SPY_STOP and (spy - SPY_STOP) * DIR <= 0
-        if time.time() - start > 600 or broke or late:
-            requests.delete(f"{TRADE}/v2/orders/{oid}", headers=H, timeout=10)
-            why = "Belle's stop hit first" if broke else ("too late in the day" if late else "no pullback to the entry price in 10 min")
-            if not quiet:
-                post(f"PENNY {LABEL}: not filled, canceled ({why}). Penny does not chase")
+        over = time.time() - start > secs
+        if over and not (broke or late or last):
+            return "waiting"
+        if over or broke or late:
+            x = cancel_buy(oid)
+            if x is None:   # not confirmed: keep watching, it could still fill
+                continue
+            if bought(x):
+                return x
+            why = "Belle's stop hit first" if broke else ("too late in the day" if late else "no fill in 10 min")
+            post(f"PENNY {LABEL}: not filled, canceled ({why})")
             return None
         time.sleep(5)
 
 
-o = wait_fill(ORDER_ID)
+# Dec 31 (Titi): "make sure alpaca stop missing the first trade of the day and if the strike price is missed look at the same strike
+# or one more ITM". Belle's buys only (not ORB, the EOD bots or re-entries). Not filled in 30 seconds: the same strike again at the
+# price now, then one strike closer to the money. The old order must be confirmed canceled with nothing bought before a new one goes in,
+# so there are never two positions. Same price limits as the relay's: SPX $2.50 (before 12:30 ET) or $2.00, SPY $1.00 a contract.
+RETRY_SECS = 30
+
+
+def retry_cid(n):
+    return f"penny-{now():%Y-%m-%d}-{'SPX' if SYM.startswith('SPXW') else 'SPY'}-r{n}-{ORDER_ID[:8]}"   # fixed name: Alpaca refuses a second one
+
+
+def by_cid(cid):
+    r = requests.get(f"{TRADE}/v2/orders:by_client_order_id", headers=H, timeout=10, params={"client_order_id": cid})
+    x = r.json() if r.status_code == 200 else {}
+    return x if x.get("id") else None
+
+
+def use_contract(sym):
+    """The trade is now on this contract: the symbol and the name Max uses from here on."""
+    global SYM, LABEL
+    if sym != SYM:
+        LABEL = LABEL.replace(f"{int(SYM[-8:]) / 1000:g}{SYM[-9]}", f"{int(sym[-8:]) / 1000:g}{sym[-9]}", 1)
+        SYM = sym
+        print(f"RETRY_SYMBOL: {SYM}", flush=True)
+
+
+def retry_price(sym, old=0.0):
+    """Limit for a new try: the ask now (never under the missed limit) plus one tick, or None without a quote or over the price limit."""
+    r = requests.get(f"{DATA}/v1beta1/options/quotes/latest", params={"symbols": sym, "feed": "indicative"}, headers=H, timeout=10).json()
+    ask = ((r.get("quotes") or {}).get(sym) or {}).get("ap")
+    if not ask:
+        return None
+    spx, m = sym.startswith("SPXW"), now().hour * 60 + now().minute
+    n = 20 if spx else 100
+    lim = round((math.ceil(max(float(ask), old) * n - 1e-6) + 1) / n, 2)
+    return lim if lim <= ((2.50 if m <= 750 else 2.00) if spx else 1.00) else None
+
+
+def open_syms():
+    """Contracts Penny holds or has a working order on."""
+    p = requests.get(f"{TRADE}/v2/positions", headers=H, timeout=10).json()
+    w = requests.get(f"{TRADE}/v2/orders", headers=H, timeout=10, params={"status": "open", "limit": 500}).json()
+    return {x["symbol"] for x in p} | {x["symbol"] for x in w}
+
+
+def buy_missed(oid):
+    """wait_fill, with up to two new tries. Returns the filled (or part filled) order or None."""
+    first = get_order(oid)
+    cid = str(first.get("client_order_id") or "")
+    if not (cid.startswith("penny-") and cid[6:10].isdigit()):
+        return wait_fill(oid)
+    cur, n0 = first, 0
+    for n in (1, 2):   # Max restarted: carry on with the newest try
+        x = by_cid(retry_cid(n))
+        if x:
+            cur, n0 = x, n
+    use_contract(cur["symbol"])
+    for n in range(n0 + 1, 3):
+        o = wait_fill(cur["id"], RETRY_SECS, last=False)
+        if o != "waiting":
+            return o
+        try:
+            sym = SYM
+            if n == 2:
+                sym = f"{SYM[:-8]}{int(SYM[-8:]) - DIR * (5000 if SYM.startswith('SPXW') else 1000):08d}"
+                if sym in open_syms():
+                    print("RETRY: the next strike in is already held, the order keeps waiting")
+                    break
+            lim = retry_price(sym, float(cur.get("limit_price") or 0) if n == 1 else 0.0)
+        except Exception as e:
+            print("RETRY: check failed, the order keeps waiting", type(e).__name__)
+            break
+        if not lim:
+            print(f"RETRY: no price for {sym} inside the limit, the order keeps waiting")
+            break
+        x = cancel_buy(cur["id"])
+        if x is None:
+            print("RETRY: cancel not confirmed, no new order")
+            break
+        if bought(x):
+            return x
+        body = {"symbol": sym, "qty": str(first["qty"]), "side": "buy", "type": "limit", "limit_price": f"{lim:.2f}",
+                "time_in_force": "day", "client_order_id": retry_cid(n)}
+        try:
+            new = requests.post(f"{TRADE}/v2/orders", headers=H, timeout=10, json=body).json()
+        except Exception:
+            new = {}
+        if not new.get("id"):   # the answer can get lost although the order went in
+            print("RETRY: no order id", str(new)[:200])
+            time.sleep(2)
+            new = by_cid(retry_cid(n))
+            if not new:
+                post(f"PENNY {LABEL}: not filled, canceled (retry rejected)")
+                return None
+        print(f"RETRY {n}: {sym} at {lim:.2f} ({'same strike' if sym == SYM else 'one strike closer to the money'})", flush=True)
+        cur = new
+        use_contract(sym)
+    return wait_fill(cur["id"])
+
+
+o = buy_missed(ORDER_ID)
 if not o:
     sys.exit(0)
 entry = float(o["filled_avg_price"])

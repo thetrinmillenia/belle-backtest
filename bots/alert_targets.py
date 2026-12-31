@@ -27,6 +27,10 @@ def parse(day, started, log):
             env.setdefault(m[1], m[2].strip())
     if not env.get("SYMBOL") or not env.get("SPY_T1"):
         return None
+    m = re.findall(r"RETRY_SYMBOL: (\S+)", log)   # Dec 31: the first strike never filled and Max bought the next one in
+    if m:
+        k = lambda y: f"{int(y[-8:]) / 1000:g}{y[-9]}"
+        env["LABEL"], env["SYMBOL"] = env.get("LABEL", "").replace(k(env["SYMBOL"]), k(m[-1]), 1), m[-1]
     r = dict.fromkeys(COLS, "")
     r.update(date=str(day), time_et=started, side=env.get("SIDE", ""), contract=env["SYMBOL"], label=env.get("LABEL", ""),
              spy_stop=env.get("SPY_STOP", ""), t1=env["SPY_T1"], t2=env.get("SPY_T2", ""), why=env.get("WHY", ""))
