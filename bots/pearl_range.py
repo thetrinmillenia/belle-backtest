@@ -34,6 +34,10 @@ def both(t):
     return f"{t:%H:%M} ET ({(t.hour - 1) % 24:02d}:{t.minute:02d} CT)"
 
 
+def pts(x):
+    return f"{x:,.0f} pt{'' if round(x) == 1 else 's'}"
+
+
 def money(x):
     return f"{'+' if x >= 0 else '-'}${abs(x):,.0f}"
 
@@ -179,7 +183,7 @@ def option_bars(sym, day):
 
 def report(bars=None, trades=None, opt=option_bars):
     day = dt.date.fromisoformat(DAY) if DAY else now().date()
-    if not DAY and not DRY and not dt.time(16, 5) <= now().time() < dt.time(18, 0):
+    if not DAY and not DRY and not dt.time(16, 5) <= now().time() < dt.time(17, 20):
         print("not after the close, skipping")
         return
     bars = bars or spx_today(day)
@@ -212,8 +216,8 @@ def report(bars=None, trades=None, opt=option_bars):
         far = max((b[2] - lv) if d > 0 else (lv - b[3]) for b in after)
         back = max((lv - b[3]) if d > 0 else (b[2] - lv) for b in after)
         end = (close - lv) * d
-        rev.append(f"**{n} {'high' if d > 0 else 'low'} {lv:,.0f}**\nWent {far:,.0f} pts past it, came back {max(back, 0):,.0f} pts inside, "
-                   f"closed {abs(end):,.0f} pts {'past' if end >= 0 else 'inside'}")
+        rev.append(f"**{n} {'high' if d > 0 else 'low'} {lv:,.0f}**\nWent {pts(far)} past it, came back {pts(max(back, 0))} inside, "
+                   f"closed {pts(abs(end))} {'past' if end >= 0 else 'inside'}")
     for r in trades:
         e, x = float(r["entry"]), float(r["exit"])
         s = [f"**{name_of(r['contract'])}** · {r['time_in']} to {r['time_out']} ET\nBought {e:.2f}, average sale {x:.2f} ({x / e * 100 - 100:+.0f}%), {money(float(r['pl']))}, out on: {r['reason']}"]
