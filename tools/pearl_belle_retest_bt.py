@@ -97,7 +97,7 @@ def ex(t, stop, plan, tp=10.0):
         u = dict(t); u["legs"] = {"main": [q for q in b if q[1] < lim]}
         if u["legs"]["main"] and abs(leg(u, "main", stop, plan, tp) - pl) < .01 and (lim == 960 or stop and pl <= -.4 * e * 100 or pl >= e * tp * 100 - .01 or plan == "noon" and lim > max(720, t["m"] + 30)): return pl, lim
     return pl, 960
-def combo(tag, pick, one=False):
+def combo(tag, pick, one=False, cap=None):
     for stop in (.5, None):
         for lb, plan, tp in (("noon", "noon", 10.0), ("close", "close", 10.0), ("4h", "4h", 10.0), ("2h", "2h", 10.0), ("+100%", "close", 1.0), ("+200%", "close", 2.0)):
             pl, wk, n = {}, defaultdict(float), 0
@@ -105,6 +105,7 @@ def combo(tag, pick, one=False):
                 free, v = 0, []
                 for t in pick(d):
                     if one and t["m"] < free: continue
+                    if cap and sum(v) <= cap: break
                     if one: x, free = ex(t, stop, plan, tp)
                     else: x = leg(t, "main", stop, plan, tp)
                     v.append(x)
@@ -121,21 +122,22 @@ for lbl, ok in (("all days", set(days)), ("same days", full)):
         print("==", lbl, "trade", n, "bought", len(A), "ORB", sum(G[d][n-1]["orb"] for d in days if d in ok and len(G[d]) >= n)); show(f"BELLE #{n} {lbl}", A)
     combo(f"ALL THREE {lbl}", lambda d: [g["t"] for g in G[d][:3] if g["t"] and d in ok]); combo(f"FIRST TWO {lbl}", lambda d: [g["t"] for g in G[d][:2] if g["t"] and d in ok])
 combo("COPY BELLE all morning, one at a time", lambda d: [g["t"] for g in G[d] if g["t"]], one=True)
+combo("COPY BELLE all morning, one at a time, done for the day at 2 full losses (about -200)", lambda d: [g["t"] for g in G[d] if g["t"]], one=True, cap=-130)
 combo("ALL THREE, one at a time", lambda d: [g["t"] for g in G[d][:3] if g["t"]], one=True)
 for name in ("9:30 open", "ORB edge", "5m IRL"):
     for mode in ("held", "touch"):
-        for last in (660, 720):
+        for lastm in (660, 720):
             R = {}
             for d, t in BEL.items():
-                L = level(d, t["m"], t["D"], name); z = L and retest(d, t["m"], t["D"], L, mode, last)
+                L = level(d, t["m"], t["D"], name); z = L and retest(d, t["m"], t["D"], L, mode, lastm)
                 if z:
                     m, D, k, e = AL[d]; r = trade(d, z, D, k if e <= 5 else None)
                     if r: R[d] = r
-            tag = f"RETEST {name} {mode} by {last//60}:00"; miss = [BEL[d] for d in BEL if d not in R]; got = [BEL[d] for d in R]
+            tag = f"RETEST {name} {mode} by {lastm//60}:00"; miss = [BEL[d] for d in BEL if d not in R]; got = [BEL[d] for d in R]
             print("==", tag, "| past the level at the alert", sum((S[d][BEL[d]['m'] - 1][3] - (level(d, BEL[d]['m'], BEL[d]['D'], name) or 0)) * BEL[d]['D'] > 0 for d in BEL), "of", len(BEL))
             f0 = [d for d in BEL if fell(BEL[d])]
             print(f"F {tag}: Belle -50% drops {len(f0)}: skipped (no retest) {sum(d not in R for d in f0)}, bought on retest and did not fall {sum(d in R and not fell(R[d]) for d in f0)}, still fell {sum(d in R and fell(R[d]) for d in f0)} | new drops {sum(fell(R[d]) for d in R if d not in f0)}")
             mp = [peak(t, "main")[1] for t in miss]; w = [t for t in miss if not fell(t) and peak(t, "main")[1][1] is not None]
             print(f"F {tag}: no retest {len(miss)} days, alert trade there: +100% {sum(p[1] is not None for p in mp)} +200% {sum(p[2] is not None for p in mp)} +1000% {sum(p[10] is not None for p in mp)} | winners missed (doubled before -50%) {len(w)}: noon {sum(leg(t,'main',.5,'noon') for t in w):+.0f}, at +100% {sum(leg(t,'main',.5,'close',1.0) for t in w):+.0f}, at +200% {sum(leg(t,'main',.5,'close',2.0) for t in w):+.0f}, close {sum(leg(t,'main',.5,'close') for t in w):+.0f} | all missed days noon {sum(leg(t,'main',.5,'noon') for t in miss):+.0f}")
             show(tag, list(R.values()))
-            if last == 720: show(f"BELLE at the alert, days with that retest ({name} {mode})", got)
+            if lastm == 720: show(f"BELLE at the alert, days with that retest ({name} {mode})", got)
