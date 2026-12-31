@@ -17,7 +17,7 @@ Safety:
   - A signal older than 3 minutes is ignored (no stale entries).
   - She only buys options, so the most one trade can lose is what she paid (never more than $400).
   - DRY=1: reads prices and prints what she would do, places no orders (works before the live keys exist).
-  - Discord: only the approved messages (entry, sold, out, done for the day; bots/tp_watch.py posts the targets and TP hits) go to the Pearl channel
+  - Discord: only the approved messages (entry, sold, out, done for the day; bots/tp_watch.py posts the targets at 10:00 and 14:00 ET) go to the Pearl channel
     (secret PEARL_WEBHOOK_URL, Titi adds it herself). Everything else stays in the GitHub log.
 """
 import datetime as dt

@@ -1,14 +1,14 @@
-"""TARGET POSTS for Pearl's chat (Titi, Dec 31 2026, approved layout). Reads prices only: no orders, no keys that can trade live money.
+"""TARGET POSTS for Pearl's chat (Titi, Dec 31 2026: "just send targets twice a day in pearl alerts, once 30-60 min after open then one at 14:00").
+Reads prices only: no orders, no keys that can trade live money.
 
-  10:00 ET: the big trend and its locked TP1 to TP5 (bots/tp_levels.py). 13:30 and 14:30 ET: the EOD sets (14:30 only when it changed).
-  Each target posts once when SPX reaches it, with the next one. The numbers never move.
-  When a 1H close flips the big trend, the other side of the same locked set is posted.
-Runs with Pearl on or off. Posts only through the PEARL_WEBHOOK_URL secret (Titi adds it); without it the text stays in the GitHub log.
-Two runs a day (about 09:20 and 13:20 ET) because one GitHub run cannot last the whole session.
+  10:00 ET: the big trend and its locked TP1 to TP5 (bots/tp_levels.py, the morning set).
+  14:00 ET: the same post with the EOD set that was locked at 13:30 ET. Only the targets price has not reached yet.
+Nothing else is posted: no target hit messages, no trend change messages.
+Runs with Pearl on or off. Posts only through the PEARL_WEBHOOK_URL secret; without it the text stays in the GitHub log.
+Started early by Vercel's clock (belle-cron/vercel.json); it waits for the time, posts once and ends.
 """
 import datetime as dt
 import os
-import sys
 import time
 
 import requests
@@ -18,10 +18,16 @@ from penny_common import ET, H, TRADE, spx_ratio, spy_bars
 
 HOOK = os.environ.get("PEARL_WEBHOOK_URL", "").strip()
 WORD = {1: "BULLISH", -1: "BEARISH"}
+# name, set, starts allowed from, post time, last minute it may still go out (New York minutes)
+POSTS = (("AM", "AM", 535, 600, 630), ("PM", "E1", 775, 840, 870))
 
 
 def now():
     return dt.datetime.now(ET)
+
+
+def minute():
+    return now().hour * 60 + now().minute
 
 
 def read_msg(big, lev, tps):
@@ -29,82 +35,63 @@ def read_msg(big, lev, tps):
     return "\n\n".join([head] + [f"TP{x['tp']}: {x['spx']:.2f}" for x in tps])
 
 
-def hit_msg(x, nxt):
-    return f"**TP{x['tp']} HIT:** SPX {x['spx']:.2f}" + (f"\n\nNext: TP{nxt['tp']} {nxt['spx']:.2f}" if nxt else "")
-
-
-def post(text):
-    print(f"[{now():%H:%M:%S}]\n{text}\n", flush=True)
-    if HOOK:
-        try:
-            requests.post(HOOK, json={"content": text[:1900]}, timeout=10)
-        except Exception as e:
-            print("discord failed", type(e).__name__)
-
-
-def spy_last():
+def spx_now(day):
+    """SPX right now: SPY's last price times today's real SPX / SPY ratio. None when it can't be read."""
     try:
-        return float(requests.get("https://data.alpaca.markets/v2/stocks/SPY/trades/latest", headers=H, params={"feed": "iex"}, timeout=10).json()["trade"]["p"])
-    except Exception:
+        p = float(requests.get("https://data.alpaca.markets/v2/stocks/SPY/trades/latest", headers=H, params={"feed": "iex"}, timeout=10).json()["trade"]["p"])
+        r = tp_levels.spx_per_spy({dt.datetime.combine(day, dt.time(*divmod(b["m"], 60)), ET): b["c"] for b in spy_bars(day)})
+        return p * (r or spx_ratio(day))
+    except Exception as e:
+        print("SPX price failed", type(e).__name__)
         return None
 
 
-def ratio_now(day, old):
-    try:
-        r = tp_levels.spx_per_spy({dt.datetime.combine(day, dt.time(*divmod(b["m"], 60)), ET): b["c"] for b in spy_bars(day)})
-        return r or old
-    except Exception:
-        return old
+def lists():
+    w = requests.get(f"{TRADE}/v2/watchlists", headers=H, timeout=10).json()
+    return w if isinstance(w, list) else []
 
 
 def main():
-    day, m0 = now().date(), now().hour * 60 + now().minute
+    day, m = now().date(), minute()
     cal = requests.get(f"{TRADE}/v2/calendar", headers=H, params={"start": str(day), "end": str(day)}, timeout=15).json()
     if not cal or cal[0].get("date") != str(day):
         print("market closed today")
         return
     close = int(cal[0]["close"][:2]) * 60 + int(cal[0]["close"][3:5])
-    if not 535 <= m0 < min(close, 950):
-        print(f"target posts: {now():%H:%M} ET is outside the session, nothing to do")
+    job = next((p for p in POSTS if p[2] <= m < p[4] and p[3] < close), None)
+    if not job:
+        print(f"target posts: {now():%H:%M} ET is not a posting time, nothing to do")
         return
-    steps, end = ([("AM", 600)], 810) if m0 < 800 else ([("E1", 810), ("E2", 870)], 960)
-    end = min(end, close)
-    steps = [s for s in steps if s[1] < end - 10]
-    plan, big, todo, r, last_h, r_t = None, 0, [], spx_ratio(day), None, 0.0
-    while now().hour * 60 + now().minute < end:
-        m = now().hour * 60 + now().minute
-        if steps and m >= steps[0][1] and (now().second >= 5 or m > steps[0][1]):
-            kind = steps.pop(0)[0]
-            new = tp_levels.locked(day, kind)
-            if new and new["trend"]:
-                r = ratio_now(day, r)
-                px = (spy_last() or 0) * r
-                side = new["up" if new["trend"] == 1 else "down"]
-                same = plan and [x["spx"] for x in side] == [x["spx"] for x in plan["up" if new["trend"] == 1 else "down"]]
-                plan, big = new, new["trend"]
-                left = [x for x in side if not px or (x["spx"] - px) * big > 0]
-                if not same:
-                    todo = left
-                    post(read_msg(big, plan["trend_es"], side))
-            last_h = m // 60
-        if plan and time.time() - r_t > 300:
-            r, r_t = ratio_now(day, r), time.time()
-        if plan and m // 60 != last_h and m % 60 >= 1:   # one check after every 1H close
-            last_h = m // 60
-            t, lev = tp_levels.trend_now()
-            if t and t != big:
-                big = t
-                px = (spy_last() or 0) * r
-                todo = [x for x in plan["up" if big == 1 else "down"] if not px or (x["spx"] - px) * big > 0]
-                post(read_msg(big, lev, todo))
-        spy = spy_last() if todo else None
-        while spy and todo and (spy * r - todo[0]["spx"]) * big >= 0:
-            x = todo.pop(0)
-            post(hit_msg(x, todo[0] if todo else None))
+    name, kind, _, at, last = job
+    mark = f"tppost-{day}-{name}"   # an empty paper watchlist, so a second start never posts twice
+    while minute() < at or (minute() == at and now().second < 5):
         time.sleep(10)
-    print("done")
+    if any(w.get("name") == mark for w in lists()):
+        print("already posted")
+        return
+    while minute() < last:
+        plan = tp_levels.locked(day, kind)
+        big, lev = tp_levels.trend_now()
+        if plan and not big:
+            big, lev = plan["trend"], plan["trend_es"]
+        if plan and big:
+            px = spx_now(day) if name == "PM" else None
+            side = [x for x in plan["up" if big == 1 else "down"] if not px or (x["spx"] - px) * big > 0]
+            text = read_msg(big, lev, side)
+            print(text)
+            if HOOK and requests.post(HOOK, json={"content": text[:1900]}, timeout=10).status_code >= 300:
+                print("discord refused the post, trying again")
+            else:
+                break
+        time.sleep(60)
+    else:
+        print("no targets in time, nothing posted")
+        return
+    for w in lists():
+        if str(w.get("name", "")).startswith("tppost-") and not w["name"].startswith(f"tppost-{day}"):
+            requests.delete(f"{TRADE}/v2/watchlists/{w['id']}", headers=H, timeout=10)
+    requests.post(f"{TRADE}/v2/watchlists", headers=H, timeout=10, json={"name": mark, "symbols": []})
 
 
 if __name__ == "__main__":
     main()
-    sys.exit(0)

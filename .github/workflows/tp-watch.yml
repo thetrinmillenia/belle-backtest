@@ -1,5 +1,5 @@
 name: Target posts (Pearl's chat, no orders)
-# Started by Vercel's clock (belle-cron/vercel.json) about 09:20 and 13:20 ET. Every start checks the time itself, extra starts just end.
+# Started by Vercel's clock (belle-cron/vercel.json) before 10:00 and 14:00 ET. Every start checks the time itself, extra starts just end.
 on:
   workflow_dispatch:
 concurrency:
@@ -10,7 +10,7 @@ permissions:
 jobs:
   watch:
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
