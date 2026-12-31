@@ -1,11 +1,13 @@
 """MAX'S EXIT LOG (Titi, Dec 30 2026: "yes log this so max learned"). Runs in Nora's job after the close. No orders, no Discord, no exit uses it.
 
 1. results/exit_log.csv: every SPX morning trade (results/alert_targets.csv), what Max really made, and what each exit rule would have made.
-     max_rule  Max's fast drop rule as it is now (1-minute bars, so it can differ a little from the real sale)
+     max_rule  Max's old fast drop rule, Dec 17 to 31 (1-minute bars, so it can differ a little from the real sale)
      irl       the fast drop sells only once a 5m SPY candle has closed through the IRL
      news      no fast drop on a red news day when VIX closed under 17 the day before
      time4h    room by the time left in the 4H candle: over 2h only the IRL or Belle's stop (5m close), then half, 30%, 20% of the best gain
      ema50     no fast drop while the 5m 50 EMA is respected since 10:00 ET
+     hold2h    Max's exit from Jan 2027 (Titi, Dec 31): the IRL exit, and the day's first two SPX trades sell nothing for two hours
+     hold2h_stop  the same, but a 5m close past Belle's stop can sell in the two hours
      hold      no early sale, only the +1,000% rule or 15:59
    Totals count with-trend first entries. Re-entries and against-the-trend trades leave by other rules, so they are logged but not counted.
 2. results/eod_signal_log.csv: SPX 50+ points past the first 15m candle (fair price) at 15:00 ET, bought back at 15:00 and 15:30, and Belle's
@@ -25,7 +27,7 @@ ET = ZoneInfo("America/New_York")
 LOG, EOD, MD = "results/exit_log.csv", "results/eod_signal_log.csv", "results/exit_log.md"
 FIRST = "2026-12-16"   # the fast drop rule is from Dec 17, the replay starts the day before
 RED = {"2026-12-16", "2026-12-23", "2026-12-30"}   # red news days before this log started; later ones come from results/news_calendar.json
-RULES = {"max_rule": "Max's rule now", "irl": "Fast drop needs an IRL break", "news": "No fast drop on red news, VIX under 17",
+RULES = {"max_rule": "Max's old rule", "hold2h": "IRL + first two held 2h", "hold2h_stop": "Same, Belle's stop can sell", "irl": "Fast drop needs an IRL break", "news": "No fast drop on red news, VIX under 17",
          "time4h": "4H time left", "ema50": "50 EMA respected", "hold": "No early sale"}
 COLS = ["date", "time_et", "contract", "kind", "entry", "real"] + [c for r in RULES for c in (r, r + "_out")]
 ECOLS = ["date", "time_et", "signal", "side", "spx", "points_to_fair", "contract", "paid", "best", "best_time", "sell_at_100", "hold_1559", "chart_stop"]
@@ -126,7 +128,7 @@ def chart(DAY, day, m, s):
     return irl is not None and (c5 - irl) * s < 0, ema, c5, adr
 
 
-def play(rule, DAY, day, s, e, t0, stop, B, quiet_news):
+def play(rule, DAY, day, s, e, t0, stop, B, quiet_news, first2=False):
     """(price, minute, reason) this rule sells at. A sale fills at the next minute's open."""
     ks = [m for m in sorted(B) if m > t0]
     best = lb = 0.0
@@ -144,6 +146,11 @@ def play(rule, DAY, day, s, e, t0, stop, B, quiet_news):
         if m - t0 < 5 or rule == "hold":
             continue
         irl, ema, c5, level = chart(DAY, day, m + 1, s)
+        if first2 and rule in ("hold2h", "hold2h_stop") and m - t0 < 120:
+            adr = adr or (level and not adr0)
+            if rule == "hold2h_stop" and m % 5 == 4 and stop and c5 and (c5 - stop) * s <= 0:
+                return *out, "chart stop"
+            continue
         if rule == "time4h":
             end = 600 if m < 600 else 840 if m < 840 else 1080
             left = end - m
@@ -162,7 +169,7 @@ def play(rule, DAY, day, s, e, t0, stop, B, quiet_news):
         adr = adr or (level and not adr0)
         hit = ((best >= e * 2.5 and px <= best - (e * 3 if best >= e * 6 else e)) or (adr and best >= e * 1.5 and px <= best - e * 0.5)
                or (lb >= e * 2 and px <= lb - (e * 3 if lb >= e * 6 else e)))
-        if hit and not ((rule == "irl" and not irl) or (rule == "news" and quiet_news) or (rule == "ema50" and ema)):
+        if hit and not ((rule in ("irl", "hold2h", "hold2h_stop") and not irl) or (rule == "news" and quiet_news) or (rule == "ema50" and ema)):
             return *out, "fast drop"
     return B[ks[-1]]["c"], ks[-1], "last price"
 
@@ -174,6 +181,10 @@ def morning():
             and (r["date"], r["time_et"], r["contract"]) not in done]
     if not todo:
         return have
+    order = defaultdict(list)   # every SPX fill of the day, any kind, by time: the first two are the held ones
+    for r in rows("results/alert_targets.csv"):
+        if r["contract"].startswith("SPXW") and r["entry"]:
+            order[r["date"]].append((r["time_et"], r["contract"]))
     DAY = spy_days(min(r["date"] for r in todo))
     vix = {str(t.date()): c for t, _, _, _, c in yahoo("%5EVIX", "1d", "3mo")}
     red = set(RED)
@@ -194,7 +205,7 @@ def morning():
         n = dict(date=r["date"], time_et=r["time_et"], contract=r["contract"], kind=kind, entry=r["entry"],
                  real=round(((float(r["sold"]) if r["sold"] else end) - e) * 100))
         for k in RULES:
-            x, m, why = play(k, DAY, r["date"], s, e, t0, float(r["spy_stop"] or 0), B, quiet)
+            x, m, why = play(k, DAY, r["date"], s, e, t0, float(r["spy_stop"] or 0), B, quiet, (r["time_et"], r["contract"]) in sorted(order[r["date"]])[:2])
             n[k], n[k + "_out"] = round((x - e) * 100), f"{hm(m)} {why}"
         have.append(n)
     have.sort(key=lambda r: (r["date"], r["time_et"], r["contract"]))
@@ -283,7 +294,7 @@ def lesson():
     if not n:
         return "Exit log: nothing saved yet"
     return (f"Exit log ({n} SPX morning trades since {FIRST}, 1 contract; without the best day in brackets): Max really {b['real'][0]:+,.0f} | "
-            + " | ".join(f"{t} {b[k][0]:+,.0f} ({b[k][2]:+,.0f})" for k, t in RULES.items()) + ". Log only, Max's exit has not changed")
+            + " | ".join(f"{t} {b[k][0]:+,.0f} ({b[k][2]:+,.0f})" for k, t in RULES.items()) + ". Log only, no exit reads this")
 
 
 def write(M, E):
