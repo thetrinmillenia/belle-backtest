@@ -116,3 +116,6 @@ date,time_et,tf,type,dir,range_x_avg,body_pct,vol_x_avg,close
 2026-12-30,10:00,15m,sweep back inside,up,0.56,34,0.54,7390.59
 2026-12-30,10:25,5m,close outside,down,1.58,96,1.19,7383.11
 2026-12-30,10:15,15m,close outside,down,1.48,68,0.65,7383.11
+2026-12-31,10:20,5m,close outside,down,1.24,91,1.28,7281.0
+2026-12-31,10:15,15m,sweep back inside,up,0.88,58,0.82,7287.13
+2026-12-31,10:30,15m,close outside,down,1.08,77,1.39,7268.64
