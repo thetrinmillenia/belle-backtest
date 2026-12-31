@@ -12,7 +12,7 @@ concurrency:
   group: eod-bots
   cancel-in-progress: false
 permissions:
-  contents: read
+  contents: write   # Dec 31: saves the locked targets (results/tp_locks)
   actions: write
 jobs:
   eod:

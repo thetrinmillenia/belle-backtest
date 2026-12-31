@@ -1,0 +1,25 @@
+name: Target posts (Pearl's chat, no orders)
+# Started by Vercel's clock (belle-cron/vercel.json) about 09:20 and 13:20 ET. Every start checks the time itself, extra starts just end.
+on:
+  workflow_dispatch:
+concurrency:
+  group: tp-watch
+  cancel-in-progress: false
+permissions:
+  contents: write   # saves the locked targets (results/tp_locks)
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests
+      - run: python bots/tp_watch.py
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          PEARL_WEBHOOK_URL: ${{ secrets.PEARL_WEBHOOK_URL }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

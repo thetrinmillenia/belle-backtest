@@ -1,4 +1,5 @@
 name: Max (position manager)
+run-name: "Max ${{ github.event.inputs.label }} ${{ github.event.inputs.side }}"   # Dec 31: ends with CALLS or PUTS, Pearl reads it to see a flip
 
 # Started by the Penny relay (Vercel) right after each paper entry. Posts updates and manages the exit.
 on:
