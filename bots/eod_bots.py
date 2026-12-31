@@ -325,6 +325,10 @@ def lod_hod_rule(B, upto):
         return 0, None, ""
     d = 1 if new_l else -1
     px = B[-1]["c"]
+    # Dec 31 (Titi, approved after the Oct 5 to Dec 29 test): only when the 2 PM 50% is still ahead of price at entry.
+    # Already past it -> the move is used up (5 of 9, -84 pts); the bots keep their old logic that day (no trade is skipped).
+    if ((hi + lo) / 2 - px) * d <= 0:
+        return 0, None, ""
     T = [(v, n) for v, n in (((hi + lo) / 2, "2 PM 50%"), (o, "2 PM open")) if (v - px) * d > 0]
     why = (f"2 PM candle made a new {'low' if d == 1 else 'high'} of day ({lo if d == 1 else hi:.2f}): "
            f"{'calls' if d == 1 else 'puts'} only from 15:00, back to the 2 PM 50% / open")
