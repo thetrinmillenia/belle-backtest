@@ -1,0 +1,49 @@
+name: Pearl range targets (messages only, no orders)
+# Titi, Dec 31: a message when SPX reaches Pearl's VIX1D and VIX targets, then her report card and review after the close.
+# Two watch runs cover the day. Later tries wait in line and take over when the first one ends.
+on:
+  schedule:
+    - cron: "15,35 13,14 * * 1-5"
+    - cron: "40 16,17 * * 1-5"
+    - cron: "25 20,21 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "watch or report"
+        default: "report"
+      day:
+        description: "Test day YYYY-MM-DD (prints only)"
+        default: ""
+      dry:
+        description: "1 = print only"
+        default: "1"
+concurrency:
+  group: pearl-range-${{ github.event.schedule == '25 20,21 * * 1-5' && 'report' || 'watch' }}
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests
+      - run: |
+          git config user.name pearl
+          git config user.email actions@users.noreply.github.com
+          git pull --rebase || true
+          python bots/pearl_range.py "$MODE"
+        env:
+          MODE: ${{ github.event.schedule == '25 20,21 * * 1-5' && 'report' || inputs.mode || 'watch' }}
+          DAY: ${{ inputs.day }}
+          DRY: ${{ inputs.dry }}
+          PEARL_ON: ${{ vars.PEARL_ON }}
+          PEARL_WEBHOOK_URL: ${{ secrets.PEARL_WEBHOOK_URL }}
+          PEARL_KEY_ID: ${{ secrets.PEARL_KEY_ID }}
+          PEARL_SECRET_KEY: ${{ secrets.PEARL_SECRET_KEY }}
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
