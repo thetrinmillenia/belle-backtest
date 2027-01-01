@@ -22,7 +22,7 @@ jobs:
       - name: No undefined names in the trading bots
         run: |
           pip install pyflakes
-          python -m pyflakes bots/penny_common.py bots/belle_or.py bots/belle_stall.py bots/pearl.py bots/shadow.py bots/peaks.py bots/exit_log.py bots/tp_levels.py bots/es_data.py bots/tp_watch.py bots/report_card.py
+          python -m pyflakes bots/penny_common.py bots/belle_or.py bots/belle_stall.py bots/pearl.py bots/shadow.py bots/peaks.py bots/exit_log.py bots/tp_levels.py bots/es_data.py bots/tp_watch.py bots/report_card.py bots/notion_report.py
       - uses: actions/setup-node@v4
         with:
           node-version: "20"

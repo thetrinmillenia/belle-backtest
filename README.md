@@ -359,7 +359,7 @@ The 10 things each bot always remembers. Press a name to open it. Times are ET.
 5. Keep the loss library
 6. Tag trades by setup and window
 7. Update the win rate of each pattern
-8. Post the daily report card
+8. Save the daily report card for Penny and Pearl to Notion
 9. Check that the timed bots started on time
 10. Never place or change a trade
 

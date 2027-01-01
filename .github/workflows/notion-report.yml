@@ -1,0 +1,29 @@
+name: Notion report (one day, by hand)
+# Saves one day's report card for Penny and Pearl to Notion (Titi, Dec 31). No orders, no Discord.
+# A day that is already in Notion is left alone.
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Day to save, YYYY-MM-DD"
+        default: "2026-12-31"
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests
+      - name: Stop here when the Notion key is missing
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+        run: test -n "$NOTION_TOKEN" || { echo "Add the NOTION_TOKEN secret first"; exit 1; }
+      - run: python bots/report_card.py
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          CARD_DATE: ${{ inputs.date }}

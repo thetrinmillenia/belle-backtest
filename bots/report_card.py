@@ -1,11 +1,12 @@
-"""BELLE REPORT CARD (Titi, Dec 14 2026; new layout Dec 31, approved). Posts to #belle-reports after the close.
+"""BELLE REPORT CARD (Titi, Dec 14 2026; new layout Dec 31, approved). Saved to Notion after the close, never to Discord
+(Titi, Dec 31): one page a day for Penny and Pearl under "Belle Reports". bots/notion_report.py does the saving.
 
 Runs in Nora's job right after Peaks (results/peaks.csv has every contract of the day, bought or skipped). No orders.
   MORNING = bought before 12:00 ET. EOD = bought from 14:00 ET. 12:00 to 13:59 is one Midday line.
   Won = the contract ran to +100% or more. Grades by how far it ran: +100% win, +200% A, +500% A+, +1,000% A++.
   OVERALL: best contract, left on the table, skipped alerts.
-Titi: other people see this channel, so no profit for a session or the day is posted, and no lesson line. The dollars stay in
-results/peaks.csv and in Harper's review. HARPER LOSS REVIEW shows percentages only.
+Penny's part keeps the approved layout: no profit for a session or the day. The dollars stay in results/peaks.csv and in
+Harper's review. HARPER LOSS REVIEW shows percentages only. Pearl's part comes from results/pearl_trades.csv.
 """
 import csv
 import datetime as dt
@@ -13,10 +14,9 @@ import os
 import sys
 from zoneinfo import ZoneInfo
 
-import requests
+import notion_report
 
 ET = ZoneInfo("America/New_York")
-HOOK = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
 day = os.environ.get("CARD_DATE") or dt.datetime.now(ET).date().isoformat()
 
 
@@ -36,7 +36,10 @@ def contract(sym):
 
 
 rows = [r for r in csv.DictReader(open("results/peaks.csv")) if r["date"] == day and r["source"] != "manual"]
-if not rows:
+pearl = []
+if os.path.exists("results/pearl_trades.csv"):
+    pearl = [r for r in csv.DictReader(open("results/pearl_trades.csv")) if r["date"] == day]
+if not rows and not pearl:
     print("no contracts today, no report card")
     sys.exit(0)
 
@@ -47,7 +50,7 @@ skipped = sum(1 for rs in alerts.values() if all(x["source"].startswith("skipped
 
 bought = sorted((r for r in rows if not r["source"].startswith("skipped") and num(r["entry"])), key=lambda r: r["time_et"])
 left = sum(num(r["left_on_table"]) or 0 for r in bought)
-best = max(rows, key=lambda r: num(r["peak_pct"]) or -999)
+best = max(rows, key=lambda r: num(r["peak_pct"]) or -999, default=None)
 d = dt.date.fromisoformat(day)
 
 
@@ -92,7 +95,7 @@ if mid:
     top = max(mid, key=ran)
     lines.append(f"**MIDDAY** {len(mid)} trades, {sum(ran(r) >= 100 for r in mid)} won, best {contract(top['contract'])} {pc(ran(top))}")
 lines += [session("EOD", [r for r in bought if r["time_et"] >= "14:00"], True),
-          f"**OVERALL**\n\nBest: {contract(best['contract'])} {pc(ran(best))}\nLeft on the table: ${left:,.0f}\nSkipped: {skipped}"]
+          f"**OVERALL**\n\nBest: {contract(best['contract']) + ' ' + pc(ran(best)) if best else 'none'}\nLeft on the table: ${left:,.0f}\nSkipped: {skipped}"]
 card = "\n\n\n".join(lines)
 
 
@@ -135,9 +138,20 @@ if losers:
         fix.append(f"Morning/Lunch entry: {early_am} loser(s). Test the 5m EMA stack filter.")
     rev.append("**Fix to test:** " + " ".join(fix))
     review = "\n".join(rev)
-for text in (card, review):
-    print(text + "\n")
-    while HOOK and text:   # a long day goes out in two posts, cut at an empty line
-        n = len(text) if len(text) <= 1900 else (text.rfind("\n\n", 0, 1900) if text.rfind("\n\n", 0, 1900) > 0 else 1900)
-        requests.post(HOOK, json={"content": text[:n]}, timeout=15)
-        text = text[n:].lstrip("\n")
+
+
+def pearl_card():
+    if not pearl:
+        return "No trades"
+    total = sum(num(r["pl"]) or 0 for r in pearl)
+    out = [f"Trades: {len(pearl)}\nWon: {sum((num(r['pl']) or 0) > 0 for r in pearl)}\nDay: {'-' if total < 0 else '+'}${abs(total):,.0f}"]
+    for r in pearl:
+        e, x, b, pl = (num(r[k]) or 0 for k in ("entry", "exit", "best", "pl"))
+        move = (lambda v: pc((v / e - 1) * 100)) if e else (lambda v: "n/a")
+        out.append(f"**{contract(r['contract'])}** {ct(r['time_in'])}, {r['qty']} contracts: {'-' if pl < 0 else '+'}${abs(pl):,.0f}\n"
+                   f"In ${e:.2f} | Out ${x:.2f} ({move(x)}) | Best ${b:.2f} ({move(b)})\nSold at {r['time_out']} ET: {r['reason']}")
+    return "\n\n".join(out)
+
+
+print(card + "\n\n" + review)
+notion_report.save(f"Belle report {day}", [("Penny (paper)", card), ("Penny loss review", review), ("Pearl (real money)", pearl_card())])
