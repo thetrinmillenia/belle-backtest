@@ -34,6 +34,14 @@ function et(d = new Date()) {
   return { y: p.year, m: p.month, d: p.day, h: Number(p.hour) % 24, min: Number(p.minute), wd: p.weekday };
 }
 const H = () => ({ 'APCA-API-KEY-ID': process.env.ALPACA_KEY_ID.trim(), 'APCA-API-SECRET-KEY': process.env.ALPACA_SECRET_KEY.trim(), 'Content-Type': 'application/json' });
+// Jan 1 (Titi): the repo is going private, so results files are read with the GitHub token. Throws when a file can't be read.
+async function repoFile(path) {
+  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}?ref=main`, { cache: 'no-store', headers: {
+    Accept: 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'penny',
+    ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN.trim()}` } : {}) } });
+  if (!r.ok) { console.error('repo file not read', path, r.status); throw new Error(`repo file ${r.status}`); }
+  return r.text();
+}
 async function discord(text) {
   if (!process.env.DISCORD_WEBHOOK_URL) return 'no DISCORD_WEBHOOK_URL';
   try { const r = await fetch(process.env.DISCORD_WEBHOOK_URL.trim(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: text.slice(0, 1900) }) }); return r.status; } catch (e) { return 'discord error ' + String(e).slice(0, 80); }
@@ -307,7 +315,7 @@ export default async function handler(req, res) {
     let newsDay = NEWS_DAYS.includes(`${t.y}-${t.m}-${t.d}`);
     // Dec 9 (Titi): any red (high impact) USD news on Forex Factory makes it a news day (bots/news_calendar.py, every weekday morning)
     try {
-      const nc = await (await fetch('https://raw.githubusercontent.com/thetrinmillenia/belle-backtest/main/results/news_calendar.json', { cache: 'no-store' })).json();
+      const nc = JSON.parse(await repoFile('results/news_calendar.json'));
       if ((nc.events || []).some(e => e.date === `${t.y}-${t.m}-${t.d}` && e.impact === 'red')) newsDay = true;
     } catch (e) { }
     let eodDrop = '', eodSweep = false;
@@ -518,7 +526,7 @@ export default async function handler(req, res) {
     // Dec 15 night (Titi): the next gamma levels ahead (GEX Dash, logged every morning) as a target line. Text only, no trading change
     let gam = [];
     try {
-      const gt = await (await fetch(`https://raw.githubusercontent.com/${REPO}/main/results/gex_log.csv`, { cache: 'no-store' })).text();
+      const gt = await repoFile('results/gex_log.csv');
       const gl = gt.trim().split('\n').map(x => x.trim().split(',')), gh = gl[0];
       const gr = gl.reverse().find(x => x[0] === `${t.y}-${t.m}-${t.d}` && x[1] === 'SPY');
       if (gr && a.spy) {
