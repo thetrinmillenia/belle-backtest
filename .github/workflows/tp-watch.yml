@@ -9,7 +9,7 @@ permissions:
   contents: write   # saves the locked targets (results/tp_locks)
 jobs:
   watch:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.BOT_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4

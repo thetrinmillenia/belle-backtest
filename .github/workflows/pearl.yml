@@ -40,7 +40,7 @@ permissions:
   actions: read   # Dec 31: sees when Penny is started for the other side (Belle flipped)
 jobs:
   pearl:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.BOT_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 380
     steps:
       - uses: actions/checkout@v4

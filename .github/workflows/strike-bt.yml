@@ -9,7 +9,7 @@ permissions:
   contents: write
 jobs:
   t:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.BOT_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

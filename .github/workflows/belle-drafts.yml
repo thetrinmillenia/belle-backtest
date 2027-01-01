@@ -11,7 +11,7 @@ on:
         default: "1"
 jobs:
   drafts:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.BOT_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4

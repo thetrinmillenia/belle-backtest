@@ -19,7 +19,7 @@ permissions:
   actions: write
 jobs:
   stall:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.BOT_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 270   # Nov 2: in standard time (EST) the first run starts at 12:15 ET and must last to 15:57 ET
     steps:
       - uses: actions/checkout@v4

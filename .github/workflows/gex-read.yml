@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
 jobs:
   post:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.BOT_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
